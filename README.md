@@ -51,6 +51,7 @@ Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 �
 - [AGENTS.md](AGENTS.md): 개발·협업·검증 규칙
 - [docs/SPEC.md](docs/SPEC.md): 제품 정책과 요구사항 ID
 - [docs/MVP.md](docs/MVP.md): P0/P1 범위와 인수 시나리오
+- [docs/week1-navigation-plan.md](docs/week1-navigation-plan.md): IA 화면별 목표 경로와 1주차 내비게이션·PR 구현 순서
 - [docs/API.md](docs/API.md), [docs/ERD.md](docs/ERD.md), [docs/SETUP.md](docs/SETUP.md): 현행 구현 계약과 전환 전 실행 기록
 - [Notion HSU 진로로드맵 개발 공모전](https://app.notion.com/p/411776f72047803db6b1d8821851f90b): 프로젝트와 최신 통합 기획 문서의 상위 페이지
 
