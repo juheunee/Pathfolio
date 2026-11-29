@@ -1,6 +1,10 @@
 # 의존성
 node_modules/
 
+# 빌드·검증 결과
+dist/
+coverage/
+
 # secret keys (커밋 금지)
 .env
 .env.*
@@ -11,4 +15,10 @@ server/src/generated/
 
 # 기타
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
 *.log
+
+# 개인 작업 메모
+/notes/
