@@ -4,10 +4,10 @@
 
 ## 1. 요약
 
-- 기존 모델 12개 중 10개는 새 테이블로 이어지고, `CategorySubscription`(비교과 이메일 구독)은 제외 기능이라 옮기지 않는다. `Roadmap.aiExplanation`처럼 범위에서 빠진 칸도 옮기지 않는다.
+- 기존 모델 12개 중 11개는 새 테이블로 이어지고, `CategorySubscription`(비교과 이메일 구독)은 제외 기능이라 옮기지 않는다. `Roadmap.aiExplanation`처럼 범위에서 빠진 칸도 옮기지 않는다.
 - P0 새 테이블은 8개다: departments, course_offered_terms, academic_programs, jobs, extracurricular_records, roadmap_import_events, roadmap_terms, milestones.
 - 실제 DB에 만든 테이블과 옮길 데이터는 없다. 옮길 것은 **시드 원본(`academic-data.json`)의 내용**뿐이다(3개 트랙, 22과목, 24개 인정 규칙, 비교과 3개 카테고리).
-- 통합 데이터 설계에 없지만 현재 계산이나 데이터 계약에 쓰는 칸이 5개 있다. 3장에서 팀이 정해야 DDL을 쓸 수 있다.
+- 통합 데이터 설계와 다르거나 빠져서 팀이 정할 차이가 7가지 있다(현재 계산, 데이터 계약에 쓰는 칸 포함). 3장에서 팀이 정해야 DDL을 쓸 수 있다.
 
 ## 2. 모델별 대응
 
@@ -50,7 +50,8 @@
 | summary, profileUrl, syllabusUrl | 없음 | 삭제 | 교과목 상세 프로파일은 제외 기능 |
 | sourceUrl | source_note | 이름 변경 | |
 | isSample | is_sample | 유지 | |
-| | department_id, recommended_year, is_industry_project | 추가 | recommended_year는 지금 TrackCourseRule에 있음(아래) |
+| | department_id, is_industry_project | 추가 | |
+| | recommended_year | 확인 필요 | 3장 ⑦. 지금은 TrackCourseRule에 트랙별로 있음 |
 
 ### TrackCourseRule → track_course_rules
 
@@ -59,7 +60,7 @@
 | trackId, courseId | track_id, course_id | 유지 | |
 | category(MAJOR_BASIC, MAJOR_REQUIRED, MAJOR_ELECTIVE) | recognition_category(전기, 전필, 전선, 산학협력) | 이름 변경 | 값에 산학협력 추가. courses.is_industry_project와 겹침, 3장 ⑤ |
 | catalogYear | 없음 | 확인 필요 | 3장 ④. 지금 UQ에 들어 있음 |
-| recommendedYear, recommendedSemester | courses.recommended_year | 이동 | 트랙마다 권장 학년이 다르면 규칙 쪽에 남겨야 함 |
+| recommendedYear, recommendedSemester | 미정 | 확인 필요 | 3장 ⑦. 데이터 설계의 courses.recommended_year에는 권장 학기를 담을 칸이 없음 |
 | sourceUrl, note | 없음 | 확인 필요 | 설계에 없음. 공식 출처 기록 원칙상 source_note 추가 제안 |
 | | is_required | 추가 | |
 
@@ -151,6 +152,7 @@
 | ④ | track_course_rules에 적용 교육과정 연도(catalogYear)가 없다 | 과목 분류는 2026-2 책자 기준이고 과거 이수분에 소급하지 않는 원칙을 데이터로 표현할 수 없음. 교육과정이 바뀌는 해에 규칙이 섞임 | `catalog_year` 유지하고 UQ에 포함 |
 | ⑤ | 산학협력이 courses.is_industry_project와 track_course_rules의 recognition_category 두 곳에 있다 | 같은 사실을 두 번 저장하면 값이 어긋날 수 있음 | 한 곳만 둔다. 트랙마다 다르면 규칙 쪽, 과목 자체 속성이면 courses 쪽 |
 | ⑥ | 출처·검증 칸이 일부 테이블에서 빠졌다(규칙의 source/note, 졸업 요건 verifiedAt, 비교과 카테고리 source/isSample), 공통 created_at도 일부만 있다 | AGENTS.md의 "출처, 적용 학번, 변경일 기록" 원칙과 맞지 않음 | 학사 기준 테이블 전부에 `source_note`, `is_sample`을 두고, 졸업 요건에는 `verified_at` 유지 |
+| ⑦ | 데이터 설계는 권장 학년을 courses.recommended_year 하나로만 두고, 지금 track_course_rules에 있는 권장 학기(recommendedSemester)를 둘 곳이 없다 | 같은 과목도 트랙마다 권장 시기가 다를 수 있음. 권장 학기는 개설 학기(course_offered_terms, 과목이 열리는 학기)와 의미가 다름(트랙 공식 로드맵이 권하는 수강 시기) | track_course_rules에 `recommended_year`, `recommended_term_code`를 두고 courses.recommended_year는 두지 않음. 현재 시드 JSON에는 두 값이 없어 비어 있음 |
 
 ## 4. 시드와 코드에 미치는 영향
 
