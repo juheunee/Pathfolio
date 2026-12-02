@@ -6,7 +6,7 @@
 | 프로그램 | 버전 | 설치 확인 명령 |
 | --- | --- | --- |
 | Git | 최신 버전 | `git --version` |
-| Node.js | **24 LTS** (22.18 이상이면 동작) | `node -v` |
+| Node.js | **24 LTS** (22.22 이상이면 동작) | `node -v` |
 | pnpm | **12** | `pnpm -v` |
 | Docker Desktop | 최신 | `docker --version` |
 
