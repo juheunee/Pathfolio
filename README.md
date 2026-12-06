@@ -57,3 +57,15 @@ Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 �
 - [Notion HSU 진로로드맵 개발 공모전](https://app.notion.com/p/411776f72047803db6b1d8821851f90b): 프로젝트와 최신 통합 기획 문서의 상위 페이지
 
 요구사항은 최신 Notion 통합본을 기준으로, 구현 상태는 원격 main의 실제 코드로 확인했다. 둘의 차이는 [MVP.md](docs/MVP.md)에 남겼다.
+
+## 자동 검사(CI)
+
+main 대상 PR과 main 푸시마다 GitHub Actions(.github/workflows/ci.yml)가 Node.js 24, pnpm 12로 아래 명령을 차례로 실행하고 결과를 PR의 검사 항목에 표시한다. DB가 필요 없는 검사만 실행하며 서버 통합 테스트는 로컬에서 실행한다.
+
+~~~sh
+pnpm install --frozen-lockfile
+pnpm build:client
+pnpm --filter server data:check
+~~~
+
+실패하면 PR 검사 항목의 로그에서 실패한 명령을 찾아 로컬에서 같은 명령으로 재현한다. 의존성을 바꿨다면 pnpm install로 갱신한 pnpm-lock.yaml을 함께 커밋한다.
