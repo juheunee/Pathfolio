@@ -12,7 +12,7 @@
 
 - Node.js: https://nodejs.org → LTS 버전 설치
 - pnpm: Node 설치 후 터미널에서 `npm install -g pnpm@12`
-- Docker Desktop: https://www.docker.com/products/docker-desktop → 설치 후 **실행해 둔다** (창 닫지 않고 내려두기)
+- Docker Desktop: https://www.docker.com/products/docker-desktop → 설치 후 **실행해 둔다** (창 닫지 않고 내려두기). Oracle 컨테이너가 메모리를 쓰므로 Docker 메모리는 4GB 이상 권장
 
 ### 1-2. 저장소 받기와 설정
 
@@ -26,16 +26,35 @@ pnpm install
 
 | 키 | 넣을 값 |
 | --- | --- |
-| `DATABASE_URL` | 그대로 둠 |
 | `PORT` | 그대로 둠 (4000) |
 | `JWT_SECRET` | 긴 영문·숫자 (각자 달라도 됨) |
 | `DEMO_PASSWORD` | 팀에서 따로 공유한 시연용 비밀번호 |
 | `CLIENT_ORIGIN` | 그대로 둠 (화면 개발 서버 주소) |
+| `ORACLE_ADMIN_PASSWORD` | 내 컴퓨터 Oracle 관리자 비밀번호. 각자 정함 (영문·숫자, 따옴표·`@` 없이) |
+| `ORACLE_USER` | 그대로 둠 (`pathfolio`) |
+| `ORACLE_PASSWORD` | 앱 계정 비밀번호. 각자 정함 (영문·숫자, 따옴표·`@` 없이) |
+| `ORACLE_CONNECT_STRING` | 그대로 둠 (`localhost:1522/FREEPDB1`) |
+
+### 1-3. Oracle 컨테이너와 표 만들기
 
 ```bash
-pnpm db:up      # DB 켜기
-pnpm db:setup   # 표 만들기 + 코드 생성 + 시연 데이터 넣기
+pnpm db:up        # Oracle Free 컨테이너 만들기 (처음에는 이미지 약 2.7GB 내려받기)
 ```
+
+처음 실행하면 DB 를 만드는 데 몇 분 걸린다. 아래 명령의 마지막 줄에 `DATABASE IS READY TO USE!` 가 보이면 다음으로 넘어간다.
+
+```bash
+docker logs pathfolio-oracle --tail 20
+```
+
+```bash
+pnpm db:migrate   # 표 만들기 (server/db/migrations 의 SQL 을 순서대로 한 번씩 적용)
+pnpm db:seed      # 시연 데이터 넣기 (기존 데이터는 모두 지우고 다시 넣음)
+```
+
+- 컨테이너 이름 `pathfolio-oracle`, 내 컴퓨터 포트 1522, 데이터 볼륨 `pathfolio-oracle-data`
+- 앱 계정(`ORACLE_USER`)은 컨테이너가 켜질 때 `server/db/oracle-setup/01-app-user.sh` 가 없을 때만 만든다
+- `ORACLE_ADMIN_PASSWORD`, `ORACLE_PASSWORD` 는 **처음 DB 를 만들 때** 정해진다. 나중에 `.env` 만 바꾸면 접속이 안 된다(6장)
 
 ## 2. 서버 실행
 
@@ -44,7 +63,7 @@ pnpm db:up        # Docker Desktop 이 켜져 있어야 함
 pnpm dev:server   # 서버 실행
 ```
 
-브라우저에서 http://localhost:4000/api/health → `"status":"ok"` 가 보이면 성공.
+브라우저에서 http://localhost:4000/api/v1/health → `"status":"ok"` 가 보이면 성공.
 
 화면은 터미널을 하나 더 열어서:
 
@@ -52,13 +71,20 @@ pnpm dev:server   # 서버 실행
 pnpm dev:client   # 화면 실행 → http://localhost:5173
 ```
 
+## 3. 서버 테스트
+
+```bash
+pnpm test:server  # 로그인, /me, 401, 로드맵 저장·재조회 (db:migrate, db:seed 후 실행)
+```
+
 ## 4. 시연 계정
 
 | loginId | 설명 |
 | --- | --- |
-| `demo-y1` | 가상 1학년 |
-| `demo-y2` | 가상 2학년 |
-| `demo-m1` ~ `demo-m3` | 팀원 3명 자리 (실제 이수 내역 정리 후 교체) |
+| `demo-freshman` | 가상 신입생 (1학년, 트랙 선택 전) |
+| `demo-enrolled` | 가상 재학생 (3학년, 모바일소프트웨어·웹공학) |
+| `demo-alumni` | 가상 졸업생 (취준생 모드) |
+| `demo-admin` | 관리자 |
 
 비밀번호는 모두 `server/.env` 의 `DEMO_PASSWORD`. (실제 비밀번호가 커밋되지 않도록 주의)
 
@@ -66,20 +92,23 @@ pnpm dev:client   # 화면 실행 → http://localhost:5173
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `pnpm db:reset` | DB 를 비우고 처음 상태로 (시연 데이터 다시 넣기) |
-| `pnpm --filter server db:studio` | 브라우저에서 DB 표를 엑셀처럼 보기 |
-| `pnpm db:down` | DB 끄기 (데이터는 남음) |
-| `git pull` 후 표 구조가 바뀌었으면 | `pnpm install` → `pnpm db:setup` |
+| `pnpm db:seed` | 시연 데이터를 지우고 처음 상태로 다시 넣기 |
+| `pnpm db:migrate` | 아직 적용하지 않은 표 변경 SQL 적용 (이미 적용한 파일은 건너뜀) |
+| `pnpm --filter server data:check` | 학사 기준 JSON 형식만 검사 (DB 를 건드리지 않음) |
+| `pnpm db:down` | DB 끄기 (데이터는 볼륨에 남음) |
+| `git pull` 후 표 구조가 바뀌었으면 | `pnpm install` → `pnpm db:migrate` → `pnpm db:seed` |
 
 ## 6. 문제 해결
 
 | 증상 | 해결 |
 | --- | --- |
 | `pnpm db:up` 에서 `Cannot connect to the Docker daemon` / `docker: command not found` | Docker Desktop 을 실행하고 1분 뒤 다시 |
-| `port is already allocated` (5432) | 내 컴퓨터에 다른 PostgreSQL 이 켜져 있음 → 끄거나 팀에 공유 |
-| `Cannot resolve environment variable: DATABASE_URL` | `server/.env` 파일이 없음 → 2단계 |
+| `pnpm db:up` 에서 `server/.env 에 ... 필요` | `server/.env` 에 `ORACLE_*` 값이 없음 → 1-2 |
+| `port is already allocated` (1522) | 다른 Oracle 이 1522 를 쓰고 있음 → 끄거나 팀에 공유 |
+| `NJS-503` / `ORA-12541` 연결 실패 | 컨테이너가 꺼져 있거나 아직 준비 중 → `pnpm db:up`, `docker logs pathfolio-oracle --tail 20` |
+| `ORA-01017` 로그인 거부 | `.env` 의 `ORACLE_PASSWORD` 가 DB 를 처음 만들 때와 다름 → 처음 값으로 되돌리거나, 데이터를 버려도 되면 `docker rm -f pathfolio-oracle`, `docker volume rm pathfolio-oracle-data` 후 1-3 다시 |
+| `ORA-00942` 표 없음 | `pnpm db:migrate` 를 안 함 |
 | `EADDRINUSE: address already in use :::4000` | 서버가 이미 켜져 있음 → 다른 터미널의 서버를 Ctrl + C |
-| `Cannot find module './generated/prisma/client.ts'` | `pnpm --filter server db:generate` |
-| `pnpm install` 에서 `ERR_PNPM_IGNORED_BUILDS` | 최신 main 을 받았는지 확인 (`pnpm-workspace.yaml` 의 `allowBuilds` 에 `esbuild` 가 있어야 함) |
+| `pnpm install` 에서 `ERR_PNPM_IGNORED_BUILDS` | 최신 main 을 받았는지 확인 (`pnpm-workspace.yaml` 의 `allowBuilds` 에 `esbuild`, `oracledb` 가 있어야 함) |
 | `client` 폴더에서 `npm install` 을 했음 | 화면도 pnpm 으로 설치한다. `client/package-lock.json`, `client/node_modules` 를 지우고 맨 위 폴더에서 `pnpm install` |
-| 로그인하면 401 | 비밀번호가 `.env` 의 `DEMO_PASSWORD` 와 다름. 바꿨다면 `pnpm db:reset` |
+| 로그인하면 401 | 비밀번호가 `.env` 의 `DEMO_PASSWORD` 와 다름. 바꿨다면 `pnpm db:seed` |
