@@ -37,8 +37,10 @@ pnpm install
 
 ### 1-3. Oracle 컨테이너와 표 만들기
 
+서버(`pnpm dev:server`)를 실행하거나 서버 테스트를 돌릴 사람만 한다. 화면만 개발할 때는 이 단계와 2장의 서버 실행 없이 `pnpm dev:client` 만으로 된다.
+
 ```bash
-pnpm db:up        # Oracle Free 컨테이너 만들기 (처음에는 이미지 약 2.7GB 내려받기)
+pnpm db:up        # Oracle Free 컨테이너 만들기 (처음 한 번 이미지를 내려받음, 디스크 약 2.7GB)
 ```
 
 처음 실행하면 DB 를 만드는 데 몇 분 걸린다. 아래 명령의 마지막 줄에 `DATABASE IS READY TO USE!` 가 보이면 다음으로 넘어간다.
