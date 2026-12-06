@@ -60,7 +60,7 @@ Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 �
 
 ## 자동 검사(CI)
 
-main 대상 PR과 main 푸시마다 GitHub Actions(.github/workflows/ci.yml)가 Node.js 24, pnpm 12로 아래 명령을 차례로 실행하고 결과를 PR의 검사 항목에 표시한다. DB가 필요 없는 검사만 실행하며 서버 통합 테스트는 로컬에서 실행한다.
+main 대상 PR과 main 푸시마다 GitHub Actions(.github/workflows/ci.yml)가 Node.js 24, pnpm 12로 아래 명령을 차례로 실행하고 결과를 PR의 검사 항목에 표시한다. DB가 필요 없는 검사만 실행하며 서버 통합 테스트는 로컬에서 실행한다. 한 번 실행에 30초 안팎이 걸린다(첫 실행 약 20초).
 
 ~~~sh
 pnpm install --frozen-lockfile
