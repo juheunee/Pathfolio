@@ -17,12 +17,12 @@
 | 영역 | 목표·결정 | 현재 main (2026-11-28 확인) |
 | --- | --- | --- |
 | 프런트엔드 | React PC 웹 | React 19, Vite 6, React Router와 4개 sample 화면 |
-| 백엔드 | Node.js·Express JSON API | Express 5, JWT·bcryptjs, 일부 조회·저장 API |
-| DB | **Oracle 확정** | PostgreSQL·Prisma 코드가 남아 있음. Oracle 전환 미구현 |
+| 백엔드 | Node.js·Express JSON API | Express 5, JWT·bcryptjs, `/api/v1` 로그인·`/me` API |
+| DB | **Oracle 확정** | Oracle Free 23ai 이상 로컬 컨테이너, node-oracledb와 SQL 파일(P0 스키마·시드) |
 | 패키지 | JavaScript·pnpm workspace | 루트 package.json, client·server 패키지 |
 | 배포 | 미확정. Vercel·OCI는 검토안 | 공개 시연 URL 확인되지 않음 |
 
-현재 화면 경로는 /, /academic, /courses, /roadmap이다. 화면의 로드맵 초안은 React 메모리에 있어 새로고침하면 초기화된다. 서버에 일부 로드맵 API가 있지만 화면과 연결되지 않았다. 졸업·추천 예시 응답은 실제 계산이 아니다. Notion의 최신 정책은 Oracle을 기준으로 하며 현행 PostgreSQL/Prisma 스크립트는 전환 전 코드로만 남아 있다.
+현재 화면 경로는 /, /academic, /courses, /roadmap이다. 화면의 로드맵 초안은 React 메모리에 있어 새로고침하면 초기화된다. 서버는 Oracle에 P0 스키마와 시연 데이터를 두고 로그인, 본인 정보 API만 제공하며 아직 화면과 연결되지 않았다. 로드맵 저장, 공유, 졸업 계산 API는 구현 전이다.
 
 ## 저장소 구조
 
@@ -30,7 +30,8 @@
 | --- | --- |
 | client/src/ | 화면, 컴포넌트, sample 데이터 |
 | server/src/ | Express 라우트, 인증, DB 접근 |
-| server/prisma/ | 현행 PostgreSQL/Prisma 스키마·시드·마이그레이션(전환 대상) |
+| server/db/ | Oracle 스키마 SQL(migrations), 시드, 학사 기준 JSON(data), 컨테이너 계정 생성 스크립트 |
+| server/test/ | 서버 통합 테스트(node --test) |
 | docs/ | 제품 명세, MVP, 현행 API·ERD·실행 안내 |
 
 ## 로컬에서 확인하기
@@ -42,9 +43,9 @@ pnpm install
 pnpm dev:client
 ~~~
 
-Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 빌드, pnpm --filter server data:check는 학사 JSON 데이터 검사를 실행한다. 서버 실행 스크립트 pnpm dev:server도 존재하지만 **현재 PostgreSQL/Prisma 환경용**이다. Oracle 연결·DDL·시드·서버 실행 절차는 아직 구현·검증되지 않았으므로 이 README에 Oracle 실행 명령을 제시하지 않는다. [docs/SETUP.md](docs/SETUP.md)는 전환 전 환경의 상세 기록이다.
+Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 빌드, pnpm --filter server data:check는 학사 JSON 데이터 검사를 실행한다. 서버는 Docker Desktop과 Oracle 컨테이너가 필요하며 pnpm db:up → pnpm db:migrate → pnpm db:seed → pnpm dev:server 순서로 실행하고, pnpm test:server로 로그인과 저장을 확인한다. 자세한 절차와 문제 해결은 [docs/SETUP.md](docs/SETUP.md)에 있다.
 
-현재 server/.env.example에는 DATABASE_URL, PORT, JWT_SECRET, DEMO_PASSWORD, CLIENT_ORIGIN이 정의돼 있다. 값은 실제 파일을 확인해 각자 설정하고 비밀 값이나 .env 파일을 커밋하지 않는다. Oracle 전환 시 변수 이름과 설정 방법을 코드·예제 파일·이 문서에 함께 반영한다.
+현재 server/.env.example에는 PORT, JWT_SECRET, DEMO_PASSWORD, CLIENT_ORIGIN, ORACLE_ADMIN_PASSWORD, ORACLE_USER, ORACLE_PASSWORD, ORACLE_CONNECT_STRING이 정의돼 있다. 값은 각자 설정하고 비밀 값이나 .env 파일을 커밋하지 않는다.
 
 ## 문서와 출처
 

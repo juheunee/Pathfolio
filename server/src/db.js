@@ -1,7 +1,35 @@
-// DB 연결을 만들어 서버 전체에서 같이 쓴다.
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/client.ts";
+// Oracle 연결 풀: 서버 시작 때 한 번 만들고 요청마다 연결을 빌려 씀
+import oracledb from "oracledb";
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+// 조회 결과를 { 칸이름: 값 } 객체로 받음(SQL 별칭을 큰따옴표로 감싸면 camelCase 유지)
+oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 
-export const prisma = new PrismaClient({ adapter });
+export async function initPool() {
+  await oracledb.createPool({
+    user: process.env.ORACLE_USER,
+    password: process.env.ORACLE_PASSWORD,
+    connectString: process.env.ORACLE_CONNECT_STRING,
+  });
+  // 풀 생성만으로는 접속하지 않으므로 잘못된 접속 정보를 시작 시점에 확인
+  await withConnection((conn) => conn.ping());
+}
+
+export async function closePool() {
+  await oracledb.getPool().close(10);
+}
+
+// 연결을 빌려 fn 실행 후 반납. 여러 문장을 한 트랜잭션으로 묶을 때 사용(커밋은 fn 안에서)
+export async function withConnection(fn) {
+  const conn = await oracledb.getConnection();
+  try {
+    return await fn(conn);
+  } finally {
+    await conn.close();
+  }
+}
+
+// SQL 한 문장 실행 후 행 목록 반환
+export async function query(sql, binds = {}) {
+  const result = await withConnection((conn) => conn.execute(sql, binds));
+  return result.rows ?? [];
+}

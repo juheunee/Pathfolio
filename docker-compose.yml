@@ -1,15 +1,17 @@
-# PostgreSQL 16 실행 설정 (개발/시연용)
+# 로컬 개발용 Oracle Free 컨테이너. 실행: pnpm db:up (server/.env 의 ORACLE_* 값 사용)
 services:
-  db:
-    image: postgres:16
-    container_name: pathfolio-db
+  oracle:
+    image: container-registry.oracle.com/database/free:latest-lite
+    container_name: pathfolio-oracle
     environment:
-      POSTGRES_USER: pathfolio
-      POSTGRES_PASSWORD: pathfolio
-      POSTGRES_DB: pathfolio
+      ORACLE_PWD: ${ORACLE_ADMIN_PASSWORD:?server/.env 에 ORACLE_ADMIN_PASSWORD 필요}
+      APP_USER: ${ORACLE_USER:?server/.env 에 ORACLE_USER 필요}
+      APP_USER_PASSWORD: ${ORACLE_PASSWORD:?server/.env 에 ORACLE_PASSWORD 필요}
     ports:
-      - "5432:5432"
+      - "1522:1521"
     volumes:
-      - pathfolio-db-data:/var/lib/postgresql/data
+      - oracle-data:/opt/oracle/oradata
+      - ./server/db/oracle-setup:/opt/oracle/scripts/startup:ro
 volumes:
-  pathfolio-db-data:
+  oracle-data:
+    name: pathfolio-oracle-data
