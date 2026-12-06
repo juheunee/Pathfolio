@@ -1,5 +1,5 @@
 -- P0 스키마: 학사 기준 데이터, 계정, 학사 원장, 로드맵
--- 대상: Oracle Database 23ai(BOOLEAN 칸 사용). 학기 코드는 '1', '2', 'SUMMER', 'WINTER', 'SANGSANG'
+-- 대상: Oracle Database 23ai 이상(BOOLEAN 칸 사용). 학기 코드는 '1', '2', 'SUMMER', 'WINTER', 'SANGSANG'
 
 -- ───────── 학사 기준 데이터 ─────────
 
