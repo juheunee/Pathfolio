@@ -2,7 +2,5 @@ packages:
   - "server"
   - "client"
 allowBuilds:
-  '@prisma/engines': true
-  prisma: true
   esbuild: true
   oracledb: false

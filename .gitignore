@@ -10,9 +10,6 @@ coverage/
 .env.*
 !.env.example
 
-# Prisma 코드
-server/src/generated/
-
 # 기타
 .DS_Store
 Thumbs.db
