@@ -1,4 +1,8 @@
 // 오류 응답 모양 통일: { error: { code, message, details? } }
+import { z } from "zod";
+
+// 입력 검사 기본 메시지를 한국어로
+z.config(z.locales.ko());
 
 export class HttpError extends Error {
   constructor(status, code, message, details) {
@@ -12,6 +16,7 @@ export class HttpError extends Error {
 export const badRequest = (message, details) => new HttpError(400, "INVALID_REQUEST", message, details);
 export const unauthorized = (message = "로그인이 필요합니다.") => new HttpError(401, "UNAUTHENTICATED", message);
 export const notFound = (message = "찾을 수 없습니다.") => new HttpError(404, "NOT_FOUND", message);
+export const conflict = (code, message) => new HttpError(409, code, message);
 
 // 등록되지 않은 주소로 요청했을 때
 export function notFoundHandler(req, res) {
