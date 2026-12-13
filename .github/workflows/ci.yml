@@ -1,0 +1,30 @@
+# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 학사 기준 JSON 형식 검사(DB 불필요)
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+          cache: true
+      # 실행 안내 문서의 권장 버전(24 LTS)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # 잠금 파일과 package.json 이 다르면 실패
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:client
+      - run: pnpm --filter server data:check
