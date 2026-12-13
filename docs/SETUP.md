@@ -73,7 +73,7 @@ pnpm dev:server   # 서버 실행
 pnpm dev:client   # 화면 실행 → http://localhost:5173
 ```
 
-개발 서버는 `/api` 요청을 `http://localhost:4000`으로 전달한다. 로그인 화면은 실제 `POST /api/v1/auth/login`과 `GET /api/v1/me`가 필요하므로 Oracle 서버가 꺼져 있으면 연결 오류를 표시한다. 다른 API 주소를 쓰는 배포 환경에서는 `VITE_API_BASE_URL`을 `/api/v1`을 포함한 주소로 설정한다. 브라우저 탭의 `sessionStorage`에 토큰을 보관하며 로그아웃 시 삭제한다. `/roadmaps`의 목록 조회는 서버 API가 구현될 때까지 오류 상태로 보인다.
+개발 서버는 `/api` 요청을 `http://localhost:4000`으로 전달한다. 로그인 화면은 실제 `POST /api/v1/auth/login`과 `GET /api/v1/me`가 필요하므로 Oracle 서버가 꺼져 있으면 연결 오류를 표시한다. 다른 API 주소를 쓰는 배포 환경에서는 `VITE_API_BASE_URL`을 `/api/v1`을 포함한 주소로 설정한다. 브라우저 탭의 `sessionStorage`에 토큰을 보관하며 로그아웃 시 삭제한다. `/roadmaps`는 `GET /api/v1/me/roadmaps`로 목록을 조회한다. 로드맵 생성·편집 화면은 아직 서버 CRUD API와 연결되지 않았다.
 
 ## 3. 검증
 

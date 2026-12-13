@@ -22,7 +22,7 @@
 | 패키지 | JavaScript·pnpm workspace | 루트 package.json, client·server 패키지 |
 | 배포 | 미확정. Vercel·OCI는 검토안 | 공개 시연 URL 확인되지 않음 |
 
-현재 화면은 /login에서 실제 /api/v1/auth/login과 /api/v1/me를 사용한다. 인증한 학생은 모드별 홈(/)과 내 로드맵(/roadmaps)에, 관리자는 /admin에 진입한다. 토큰은 브라우저 탭의 sessionStorage에 보관하고 새로고침 때 /me로 다시 확인한다. /roadmaps는 목표 목록 API를 호출하지만 서버 구현 전이라 오류를 표시한다. /academic, /courses, /sample/roadmap은 별도 표기한 sample 화면이며 초안은 페이지 실행 중 메모리에만 있다. 로드맵 저장, 공유, 졸업 계산 API는 구현 전이다.
+현재 화면은 /login에서 실제 /api/v1/auth/login과 /api/v1/me를 사용한다. 인증한 학생은 모드별 홈(/)과 내 로드맵(/roadmaps)에, 관리자는 /admin에 진입한다. 토큰은 브라우저 탭의 sessionStorage에 보관하고 새로고침 때 /me로 다시 확인한다. /roadmaps는 /api/v1/me/roadmaps로 실제 목록을 조회한다. /academic, /courses, /sample/roadmap은 별도 표기한 sample 화면이며 초안은 페이지 실행 중 메모리에만 있다. 로드맵 CRUD는 서버 API가 구현됐지만 생성·편집 화면은 아직 연결 전이다. 공유·졸업 계산 API는 구현 전이다.
 
 ## 저장소 구조
 

@@ -24,7 +24,7 @@ export default function Dashboard({ profile }) {
     </section>}
     <section className="panel">
       <h2>현재 연결 상태</h2>
-      <p>로그인과 본인 프로필은 서버 API를 사용합니다. 로드맵 목록·학업 이수·교과 추천은 아직 실제 API와 연결되지 않았습니다.</p>
+      <p>로그인·본인 프로필·내 로드맵 목록은 서버 API를 사용합니다. 학업 이수와 교과 추천은 아직 실제 API와 연결되지 않았습니다.</p>
       <Link to="/academic">학업 현황 sample 보기 →</Link>
     </section>
   </>;
