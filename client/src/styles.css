@@ -23,6 +23,7 @@ button:not(:disabled) { cursor: pointer; }
   padding: .75rem 1.75rem; background: white; border-bottom: 1px solid var(--border);
 }
 .site-header > span { color: var(--muted); border-left: 1px solid var(--border); padding-left: 1.25rem; }
+.site-header .logout { margin-left: auto; }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
 .brand span { color: var(--blue); font-weight: 900; font-style: italic; }
 .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100vh - 68px); }
@@ -34,6 +35,11 @@ nav a[aria-current] { border-left-color: var(--blue); }
 .nav-disabled small { font-size: .68rem; font-weight: 400; }
 main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align-content: start; gap: 1rem; padding: 1.5rem 2rem 2rem; }
 .sample-notice { color: var(--muted); font-size: .85rem; }
+.login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
+.login-panel form { display: grid; gap: .55rem; margin-top: 1rem; }
+.login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
+.login-panel .button { margin-top: .5rem; }
+.form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
 .split { justify-content: space-between; }
 .page-title > .button { margin-left: auto; }

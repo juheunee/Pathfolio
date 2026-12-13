@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { courses, profile, terms } from '../data/sample.js';
+import { courses, terms } from '../data/sample.js';
 import PageTitle from '../components/PageTitle.jsx';
 
-export default function Roadmap({ draft }) {
+export default function Roadmap({ draft, profile }) {
   return <>
     <PageTitle title="나의 로드맵">{draft.length > 0 && <span className="badge amber">저장 전 변경 있음</span>}</PageTitle>
     <section className="panel split">
-      <div><strong>계획 대상 트랙</strong><p>{profile.tracks.join(' · ')}</p></div>
+      <div><strong>본인 트랙</strong><p>{[profile.actualPrimaryTrack?.name, profile.actualSecondaryTrack?.name].filter(Boolean).join(' · ') || '아직 선택된 트랙이 없습니다.'}</p></div>
       <Link to="/courses" className="button secondary">교과 추가</Link>
     </section>
     <p className="callout">현재 페이지 실행 중에만 유지되는 임시 초안입니다. 새로고침하면 초기화됩니다.</p>

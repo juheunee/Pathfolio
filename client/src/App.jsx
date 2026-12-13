@@ -1,61 +1,196 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Routes, Route, Link, NavLink, useNavigate, useLocation } from 'react-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router';
 import { courses, terms } from './data/sample.js';
+import { ApiError, getMe, login } from './api.js';
+import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
+import MyRoadmaps from './pages/MyRoadmaps.jsx';
 import Roadmap from './pages/Roadmap.jsx';
 import NotFound from './pages/NotFound.jsx';
 
-const routes = [
-  { path: '/', title: '대시보드', icon: '⌂' },
-  { path: '/academic', title: '학업 현황', icon: '▥' },
-  { path: '/courses', title: '교과목', icon: '▤' },
-  { path: '/roadmap', title: '로드맵', icon: '◇' },
-];
+const TOKEN_KEY = 'pathfolio.accessToken';
+const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
+  '/academic': '학업 현황', '/sample/roadmap': 'sample 로드맵', '/admin': '관리자 홈' };
 
-export default function App() {
+function requireProfile(profile) {
+  if (typeof profile?.id !== 'string' || !['STUDENT', 'ALUMNI', 'ADMIN'].includes(profile.role))
+    throw new ApiError('본인 정보 응답에 계정 ID 또는 역할이 없습니다.', 0, 'PROFILE_FAILED');
+  return profile;
+}
+
+function Workspace({ profile, token, onUnauthenticated, onLogout }) {
   const [draft, setDraft] = useState([]);
   const main = useRef(null);
   const moved = useRef(false);
   const navigate = useNavigate();
   const path = useLocation().pathname;
+  const admin = profile.role === 'ADMIN';
 
-  const route = routes.find(item => item.path === path);
   useEffect(() => {
-    document.title = `${route?.title ?? '페이지 없음'} · Pathfolio`;
-    if (moved.current) main.current.querySelector('h1')?.focus();
+    document.title = `${titles[path] ?? '페이지 없음'} · Pathfolio`;
+    if (moved.current) main.current?.querySelector('h1')?.focus();
     moved.current = true;
-  }, [path, route]);
+  }, [path]);
 
   function addCourse(code, term) {
     if (!courses.some(course => course.code === code) || !terms.some(option => option.id === term)) return;
     setDraft(items => items.some(item => item.code === code) ? items : [...items, { code, term }]);
-    navigate('/roadmap');
+    navigate('/sample/roadmap');
   }
 
   return <>
     <header className="site-header">
-      <Link to="/" className="brand"><span aria-hidden="true">P</span> Pathfolio</Link>
-      <span>대학 학업 로드맵</span>
+      <Link to={admin ? '/admin' : '/'} className="brand"><span aria-hidden="true">P</span> Pathfolio</Link>
+      <span>{profile.displayName}</span>
+      <button type="button" className="button secondary logout" onClick={() => {
+        onLogout();
+        navigate('/login', { replace: true });
+      }}>로그아웃</button>
     </header>
     <div className="layout">
       <nav aria-label="주 메뉴">
-        {routes.map(item => <NavLink key={item.path} to={item.path} end>
-          <span aria-hidden="true">{item.icon}</span>{item.title}
-        </NavLink>)}
-        <span className="nav-disabled"><span aria-hidden="true">□</span>비교과 <small>준비 중</small></span>
+        {admin ? <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink> : <>
+          <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
+          <span className="nav-disabled"><span aria-hidden="true">◇</span>트랙 탐색 <small>준비 중</small></span>
+          <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
+          <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
+          <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목 <small>sample</small></NavLink>
+        </>}
       </nav>
       <main ref={main}>
-        <p className="sample-notice"><strong>시연용 sample 데이터</strong> · 공식 학업 자료나 학사 판정으로 사용할 수 없습니다.</p>
         <Routes>
-          <Route path="/" element={<Dashboard draft={draft} />} />
-          <Route path="/academic" element={<Academic />} />
-          <Route path="/courses" element={<Courses draft={draft} onAdd={addCourse} />} />
-          <Route path="/roadmap" element={<Roadmap draft={draft} />} />
+          <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} />} />
+          <Route path="/admin" element={admin
+            ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
+            : <Navigate to="/" replace />} />
+          <Route path="/roadmaps" element={admin ? <Navigate to="/admin" replace />
+            : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
+          <Route path="/academic" element={admin ? <Navigate to="/admin" replace /> : <>
+            <p className="sample-notice"><strong>시연용 sample 학업 현황</strong> · 본인 원장 API와 연결되지 않았습니다.</p>
+            <Academic profile={profile} />
+          </>} />
+          <Route path="/courses" element={admin ? <Navigate to="/admin" replace /> : <>
+            <p className="sample-notice"><strong>시연용 sample 교과목</strong> · 실제 교과 검색 API와 연결되지 않았습니다.</p>
+            <Courses draft={draft} onAdd={addCourse} />
+          </>} />
+          <Route path="/sample/roadmap" element={admin ? <Navigate to="/admin" replace /> : <>
+            <p className="sample-notice"><strong>시연용 sample 로드맵</strong> · 이 초안은 계정에 저장되지 않습니다.</p>
+            <Roadmap draft={draft} profile={profile} />
+          </>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
     </div>
   </>;
+}
+
+export default function App() {
+  const [auth, setAuth] = useState({ status: 'checking', profile: null, token: null, notice: '' });
+  const generation = useRef(0);
+  const navigate = useNavigate();
+
+  const clearAuth = useCallback((notice = '') => {
+    generation.current += 1;
+    sessionStorage.removeItem(TOKEN_KEY);
+    setAuth({ status: 'signedOut', profile: null, token: null, notice, preserveTarget: false });
+  }, []);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem(TOKEN_KEY);
+    if (!saved) {
+      setAuth({ status: 'signedOut', profile: null, token: null, notice: '', preserveTarget: true });
+      return;
+    }
+    const request = ++generation.current;
+    getMe(saved).then(requireProfile).then(profile => {
+      if (request === generation.current) setAuth({ status: 'ready', profile, token: saved, notice: '' });
+    }).catch(error => {
+      if (request !== generation.current) return;
+      if (error.status === 401) clearAuth('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+      else setAuth({ status: 'error', profile: null, token: saved, notice: error.message });
+    });
+  }, [clearAuth]);
+
+  useEffect(() => {
+    if (!auth.token) return;
+    try {
+      const encoded = auth.token.split('.')[1];
+      const expiry = JSON.parse(atob(encoded.replace(/-/g, '+').replace(/_/g, '/'))).exp;
+      if (!Number.isFinite(expiry)) return;
+      const remaining = expiry * 1000 - Date.now();
+      if (remaining <= 0) {
+        clearAuth('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+        return;
+      }
+      const timeout = setTimeout(() => clearAuth('로그인이 만료되었습니다. 다시 로그인해 주세요.'), remaining);
+      return () => clearTimeout(timeout);
+    } catch {
+      // JWT 형식 확인은 서버의 /me 요청이 담당한다.
+    }
+  }, [auth.token, clearAuth]);
+
+  const signIn = useCallback(async (loginId, password, requested) => {
+    const result = await login(loginId, password);
+    if (!result?.accessToken) throw new ApiError('로그인 응답에 토큰이 없습니다.', 0, 'PROFILE_FAILED');
+    let profile;
+    try {
+      profile = requireProfile(await getMe(result.accessToken));
+      if (String(profile?.id) !== String(result.account?.id)) throw new Error();
+    } catch (error) {
+      throw new ApiError('로그인은 되었지만 본인 정보를 확인하지 못했습니다. 다시 시도해 주세요.', 0, 'PROFILE_FAILED');
+    }
+    generation.current += 1;
+    sessionStorage.setItem(TOKEN_KEY, result.accessToken);
+    const allowed = requested && (profile.role === 'ADMIN' ? requested === '/admin' : requested !== '/admin');
+    const redirect = allowed ? requested : profile.role === 'ADMIN' ? '/admin' : '/';
+    setAuth({ status: 'ready', profile, token: result.accessToken, notice: '', redirect });
+    return profile;
+  }, []);
+
+  const retryProfile = useCallback(async () => {
+    if (!auth.token) return clearAuth();
+    const request = ++generation.current;
+    setAuth(current => ({ ...current, status: 'checking' }));
+    try {
+      const profile = requireProfile(await getMe(auth.token));
+      if (request === generation.current) setAuth({ status: 'ready', profile, token: auth.token, notice: '' });
+    } catch (error) {
+      if (request !== generation.current) return;
+      if (error.status === 401) clearAuth('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+      else setAuth({ status: 'error', profile: null, token: auth.token, notice: error.message });
+    }
+  }, [auth.token, clearAuth]);
+
+  const onUnauthenticated = useCallback(() => clearAuth('로그인이 만료되었습니다. 다시 로그인해 주세요.'), [clearAuth]);
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname === '/login' && auth.status === 'signedOut' && !auth.preserveTarget)
+      setAuth(current => ({ ...current, preserveTarget: true }));
+  }, [location.pathname, auth.status, auth.preserveTarget]);
+
+  if (auth.status === 'checking') return <main role="status">본인 정보를 확인하는 중입니다.</main>;
+  if (auth.status === 'error') return <main className="login-main">
+    <h1>본인 정보를 확인하지 못했습니다</h1><p role="alert">{auth.notice}</p>
+    <div className="actions"><button className="button" onClick={retryProfile}>다시 시도</button>
+      <button className="button secondary" onClick={() => {
+        clearAuth();
+        navigate('/login', { replace: true });
+      }}>로그아웃</button></div>
+  </main>;
+
+  if (!auth.profile && location.pathname !== '/login')
+    return <Navigate to="/login" state={auth.preserveTarget ? { from: location.pathname } : null} replace />;
+
+  if (auth.profile && location.pathname === '/login')
+    return <Navigate to={auth.redirect ?? (auth.profile.role === 'ADMIN' ? '/admin' : '/')} replace />;
+
+  return <Routes>
+    <Route path="/login" element={<Login signIn={signIn} notice={auth.notice} />} />
+    <Route path="/*" element={<Workspace key={auth.profile?.id} profile={auth.profile} token={auth.token}
+      onUnauthenticated={onUnauthenticated} onLogout={() => clearAuth()} />} />
+  </Routes>;
 }

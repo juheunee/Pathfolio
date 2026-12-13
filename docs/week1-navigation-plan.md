@@ -2,6 +2,8 @@
 
 > 문서 작업 기준: 2026-11-29, 현재 로컬 main. 이 문서는 **목표 화면과 이후 PR 순서**를 정한다. 아래 목표 경로·API는 구현 완료 표시가 아니다. 기능 범위는 [SPEC](SPEC.md)과 [MVP](MVP.md), 화면 ID·경로는 [Notion 정보구조·화면 흐름도 통합본](https://app.notion.com/p/425776f72047800392b2f5e2e2db8471), 목표 API는 [Notion API 계약 통합본](https://app.notion.com/p/425776f7204780f7b0d1c81d631ca7cb)을 따른다. 현행 API는 [API.md](API.md)에 있다.
 
+> 2026-12-14 작업 확인: `/login`에서 실제 Oracle 로그인·프로필 API를 호출하고, 학생 모드별 홈·관리자 분기·`/roadmaps` 목록 조회를 화면에 연결했다. 아래 “현재 출발점” 표는 11/29 당시 기록이다. 로드맵 CRUD는 서버 API가 구현됐지만 생성·편집 화면은 연결 전이다. 모드 변경·대시보드 API는 없으며 `/academic`, `/courses`, `/sample/roadmap`은 sample 화면이다.
+
 ## 현재 출발점
 
 - [main.jsx](../client/src/main.jsx)의 BrowserRouter 안에서 [App.jsx](../client/src/App.jsx)가 `/`, `/academic`, `/courses`, `/roadmap`과 `*`만 렌더링한다. 로그인·권한 가드·관리자 메뉴가 없고 왼쪽 내비게이션과 브라우저 메모리 `draft`를 사용한다.

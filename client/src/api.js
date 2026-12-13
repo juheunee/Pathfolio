@@ -1,0 +1,45 @@
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '');
+
+export class ApiError extends Error {
+  constructor(message, status = 0, code = 'NETWORK_ERROR') {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function apiRequest(path, { token, onUnauthenticated, ...options } = {}) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch {
+    throw new ApiError('서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도해 주세요.');
+  }
+
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status >= 500 && !body?.error)
+      throw new ApiError('서버가 응답하지 않습니다. 서버 실행 상태를 확인해 주세요.');
+    const code = body?.error?.code ?? 'REQUEST_FAILED';
+    if (response.status === 401 && token) onUnauthenticated?.();
+    throw new ApiError(body?.error?.message ?? '요청을 처리하지 못했습니다.', response.status, code);
+  }
+  return body;
+}
+
+export const login = (loginId, password) => apiRequest('/auth/login', {
+  method: 'POST', body: JSON.stringify({ loginId, password }),
+});
+
+export const getMe = (token, onUnauthenticated) =>
+  apiRequest('/me', { token, onUnauthenticated });
+
+export const getMyRoadmaps = (token, onUnauthenticated) =>
+  apiRequest('/me/roadmaps', { token, onUnauthenticated });
