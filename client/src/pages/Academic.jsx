@@ -5,14 +5,14 @@ import PageTitle from '../components/PageTitle.jsx';
 import ProfileStrip from '../components/ProfileStrip.jsx';
 import CreditTable from '../components/CreditTable.jsx';
 
-export default function Academic() {
+export default function Academic({ profile }) {
   const [showCompleted, setShowCompleted] = useState(false);
   return <>
     <PageTitle title="학업 현황">
       <span className="badge">조회 전용</span>
       <Link to="/courses" className="button secondary">교과 추천 보기 →</Link>
     </PageTitle>
-    <ProfileStrip />
+    <ProfileStrip profile={profile} />
     <div className="view-controls" role="group" aria-label="학업 현황 보기">
       <button type="button" aria-pressed={!showCompleted} onClick={() => setShowCompleted(false)}>졸업 요건</button>
       <button type="button" aria-pressed={showCompleted} onClick={() => setShowCompleted(true)}>이수 내역</button>
