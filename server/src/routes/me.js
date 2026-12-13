@@ -1,7 +1,8 @@
 // 로그인한 본인 정보
 import { Router } from "express";
-import { query } from "../db.js";
+import { query, withConnection } from "../db.js";
 import { requireAuth, defaultMode, effectiveMode } from "../auth.js";
+import { listRoadmaps } from "../roadmap-store.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -47,4 +48,11 @@ meRouter.get("/", async (req, res) => {
     company: a.company,
     isSample: a.isSample,
   });
+});
+
+// GET /api/v1/me/roadmaps: 내 로드맵 목록(대표 여부, 공개 상태 포함)
+// 계정당 로드맵이 몇 개뿐이라 한 번에 반환, 응답 모양만 목록 공통 형식({ items, nextCursor })
+meRouter.get("/roadmaps", async (req, res) => {
+  const items = await withConnection((conn) => listRoadmaps(conn, req.accountId));
+  res.json({ items, nextCursor: null });
 });

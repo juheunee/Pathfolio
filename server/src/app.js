@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { authRouter } from "./routes/auth.js";
 import { meRouter } from "./routes/me.js";
+import { roadmapsRouter } from "./routes/roadmaps.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -17,6 +18,7 @@ app.get("/api/v1/health", (req, res) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/me", meRouter);
+app.use("/api/v1/roadmaps", roadmapsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

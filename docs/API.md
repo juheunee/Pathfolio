@@ -31,7 +31,9 @@
 | 200 | - | 성공 |
 | 400 | `INVALID_REQUEST` | 필수 칸 누락, 형식 오류, JSON 형식 오류 |
 | 401 | `UNAUTHENTICATED` | 토큰 없음·틀림·만료, 아이디·비밀번호 불일치, 비활성 계정 |
-| 404 | `NOT_FOUND` | 없는 주소 |
+| 404 | `NOT_FOUND` | 없는 주소, 없거나 다른 사람의 로드맵, 학기 칸, 카드, 마일스톤(존재 여부를 알리지 않음) |
+| 409 | `ALREADY_EXISTS` | 같은 학년에 이미 있는 학기 칸 추가 |
+| 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제 |
 | 500 | `INTERNAL_ERROR` | 서버 내부 오류 |
 
 ## 2. 목록
@@ -41,6 +43,13 @@
 | GET | `/api/v1/health` | 서버 실행 여부 | 불필요 |
 | POST | `/api/v1/auth/login` | 로그인, 토큰 발급 | 불필요 |
 | GET | `/api/v1/me` | 내 프로필, 학적 요약, 실제 트랙, 모드 | 필요 |
+| GET | `/api/v1/me/roadmaps` | 내 로드맵 목록 | 필요 |
+| POST | `/api/v1/roadmaps` | 로드맵 생성(정규학기 칸 8개 자동 생성) | 필요 |
+| GET, PATCH, DELETE | `/api/v1/roadmaps/{id}` | 로드맵 상세, 제목, 트랙, 직무 수정, 삭제 | 필요 |
+| PUT | `/api/v1/roadmaps/{id}/representative` | 대표 로드맵 변경 | 필요 |
+| POST, DELETE | `/api/v1/roadmaps/{id}/terms[/{termId}]` | 계절학기, 상상더학기 칸 추가, 빈 칸 삭제 | 필요 |
+| POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/items[/{itemId}]` | 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제 | 필요 |
+| POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/milestones[/{milestoneId}]` | 졸업 후 1~5년 마일스톤 추가, 수정, 삭제 | 필요 |
 
 ## 3. 상세
 
@@ -101,3 +110,93 @@
 - 트랙을 고르기 전인 1학년은 `actualPrimaryTrack`, `actualSecondaryTrack` 이 `null`
 - 관리자는 `department`, 학년, 트랙이 `null`
 - `track.code` 는 시드와 테스트용 내부 식별자다. 화면에는 `name` 을 보여 준다.
+
+## 4. 로드맵
+
+- 모든 로드맵 API 는 토큰 계정의 로드맵만 다룬다. 다른 사람의 로드맵 ID 를 보내면 404 `NOT_FOUND`.
+- 요청 본문의 ID 는 응답과 같은 문자열(`"12"`)과 숫자 모두 받는다. 정의되지 않은 칸을 보내면 400.
+- 카드 저장 때 개설 학기, 중복, 기이수, 재수강 자격, 학점 상한 검사(ROAD-02)는 아직 하지 않는다.
+
+### GET /api/v1/me/roadmaps
+
+```json
+{ "items": [ { "id": "12", "title": "첫 로드맵", "isRepresentative": true, "visibility": "FRIENDS", "...": "아래 요약 칸" } ], "nextCursor": null }
+```
+
+### POST /api/v1/roadmaps
+
+요청: `{ "title": "첫 로드맵", "primaryTrackId": "1", "secondaryTrackId": "2", "jobId": "3" }` (`jobId` 생략 가능)
+
+응답 201(로드맵 상세):
+
+```json
+{
+  "id": "12",
+  "title": "첫 로드맵",
+  "primaryTrack": { "id": "1", "code": "MOBILE", "name": "모바일소프트웨어트랙" },
+  "secondaryTrack": { "id": "2", "code": "WEB", "name": "웹공학트랙" },
+  "job": null,
+  "isRepresentative": true,
+  "visibility": "FRIENDS",
+  "showName": false,
+  "showEmail": false,
+  "copiedFromId": null,
+  "createdAt": "2026-12-14T03:00:00.000Z",
+  "updatedAt": "2026-12-14T03:00:00.000Z",
+  "terms": [
+    { "id": "51", "planYear": 1, "termCode": "1", "items": [
+      { "id": "201", "termId": "51", "kind": "COURSE", "courseId": "1", "programId": null, "academicProgramId": null,
+        "customTitle": null, "title": "컴퓨터프로그래밍", "courseCode": "CTE0001", "credits": 3, "sortOrder": 0,
+        "isCompleted": false, "resultNote": null, "completedAt": null, "isRetake": false }
+    ] }
+  ],
+  "milestones": [
+    { "id": "7", "yearAfterGraduation": 1, "kind": "CERTIFICATE", "title": "정보처리기사", "memo": null, "sortOrder": 0 }
+  ]
+}
+```
+
+- 새 로드맵은 1~4학년 1, 2학기 칸 8개를 만들고, 공개 범위는 `FRIENDS`. 계정의 첫 로드맵이면 대표가 된다.
+- 1트랙과 2트랙이 같거나 없는 트랙, 직무 ID 면 400(`details[].field` 에 칸 이름).
+- `terms` 는 학년, 학기(1학기, 여름, 2학기, 겨울, 상상더학기) 순서. 카드는 칸 안 `sortOrder` 순서.
+
+### GET, PATCH, DELETE /api/v1/roadmaps/{id}
+
+- GET: 위와 같은 상세.
+- PATCH: `title`, `primaryTrackId`, `secondaryTrackId`, `jobId`(null 이면 해제) 중 보낸 칸만 수정, 상세 반환. 빈 본문은 400. 공개 범위는 별도 API(구현 전).
+- DELETE: 204. 학기 칸, 카드, 마일스톤도 함께 삭제. 대표였으면 대표 없음 상태가 된다.
+
+### PUT /api/v1/roadmaps/{id}/representative
+
+응답: `{ "representativeRoadmapId": "12" }`. 이전 대표 해제와 새 대표 지정을 한 트랜잭션으로 처리해 계정당 대표는 하나.
+
+### POST, DELETE /api/v1/roadmaps/{id}/terms
+
+- POST `{ "planYear": 1, "termCode": "SUMMER" }` → 201 `{ "id", "planYear", "termCode", "items": [] }`. `termCode` 는 `SUMMER`, `WINTER`, `SANGSANG` 만. 같은 학년에 이미 있으면 409 `ALREADY_EXISTS`.
+- DELETE `/terms/{termId}` → 204. 정규학기(`1`, `2`) 칸이나 카드가 있는 칸은 409 `STATE_CONFLICT`.
+
+### POST, PATCH, DELETE /api/v1/roadmaps/{id}/items
+
+POST 요청(종류별로 대상 칸 하나만):
+
+| kind | 필요한 칸 |
+| --- | --- |
+| `COURSE` | `courseId`, `isRetake`(생략 시 false) |
+| `EXTRACURRICULAR` | `programId` |
+| `ACADEMIC_PROGRAM` | `academicProgramId` |
+| `EXTERNAL` | `customTitle`(1~200자) |
+
+```json
+{ "termId": "51", "kind": "COURSE", "courseId": "1", "isRetake": false }
+```
+
+- 201, 칸 맨 뒤에 추가한 카드(위 상세의 `items` 한 줄 모양).
+- 400: 종류와 맞지 않는 칸, 다른 로드맵의 `termId`, 없는 대상 ID(`details[].field` 에 칸 이름).
+- PATCH `/items/{itemId}`: `termId`(학기 이동), `sortOrder`(대상 칸 안 0부터 위치, 생략하면 이동 시 맨 뒤), `isCompleted`, `resultNote`(null 이면 지움), `completedAt`(`isCompleted: true` 일 때만, 생략하면 처음 완료한 시각) 중 보낸 칸만 수정. 서버가 이동한 칸과 원래 칸의 순서를 0부터 다시 매긴다. 수정된 카드 반환.
+- DELETE `/items/{itemId}` → 204. 같은 칸의 순서를 다시 매긴다.
+
+### POST, PATCH, DELETE /api/v1/roadmaps/{id}/milestones
+
+- POST `{ "yearAfterGraduation": 1, "kind": "CERTIFICATE", "title": "정보처리기사", "memo": "필기 3월", "sortOrder": 0 }` → 201 마일스톤. `yearAfterGraduation` 1~5, `kind` 는 `CERTIFICATE`, `EXAM`, `GRAD_SCHOOL`, `EMPLOYMENT`, `JOB_CHANGE`, `OTHER`. `memo`, `sortOrder` 생략 가능(순서 생략 시 같은 연차 맨 뒤).
+- PATCH `/milestones/{milestoneId}`: 보낸 칸만 수정, 마일스톤 반환. 빈 본문은 400.
+- DELETE `/milestones/{milestoneId}` → 204.
