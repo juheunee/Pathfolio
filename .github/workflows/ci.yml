@@ -1,4 +1,4 @@
-# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 학사 기준 JSON 형식 검사(DB 불필요)
+# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 학사 기준 JSON 형식 검사, Oracle 컨테이너 기반 서버 통합 테스트
 name: CI
 
 on:
@@ -28,3 +28,40 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:client
       - run: pnpm --filter server data:check
+
+  server-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # 실행마다 새로 만드는 임시 접속 정보(저장소에 비밀 값 없음)
+      - name: server/.env 생성
+        run: |
+          cat > server/.env <<EOF
+          PORT=4000
+          JWT_SECRET=$(openssl rand -hex 32)
+          DEMO_PASSWORD=ci$(openssl rand -hex 8)
+          CLIENT_ORIGIN=http://localhost:5173
+          ORACLE_ADMIN_PASSWORD=Ci$(openssl rand -hex 12)
+          ORACLE_USER=pathfolio
+          ORACLE_PASSWORD=Ci$(openssl rand -hex 12)
+          ORACLE_CONNECT_STRING=localhost:1522/FREEPDB1
+          EOF
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12
+          cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # DB 생성이 가장 오래 걸려 의존성 설치보다 먼저 시작
+      - run: pnpm db:up
+      - run: pnpm install --frozen-lockfile
+      # 앱 계정 생성 스크립트는 DB 준비 뒤에 실행되므로 그 완료 줄까지 대기
+      - name: Oracle 준비 대기
+        run: |
+          timeout 600 bash -c 'until docker logs pathfolio-oracle 2>&1 | grep -q "DONE: Executing user defined scripts"; do sleep 10; done' \
+            || { docker logs pathfolio-oracle --tail 50; exit 1; }
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm test:server

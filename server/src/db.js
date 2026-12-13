@@ -28,6 +28,15 @@ export async function withConnection(fn) {
   }
 }
 
+// fn 을 한 트랜잭션으로 실행 후 커밋. 중간에 오류가 나면 커밋 없이 연결을 반납해 롤백
+export function inTransaction(fn) {
+  return withConnection(async (conn) => {
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  });
+}
+
 // SQL 한 문장 실행 후 행 목록 반환
 export async function query(sql, binds = {}) {
   const result = await withConnection((conn) => conn.execute(sql, binds));
