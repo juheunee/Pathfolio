@@ -5,7 +5,7 @@
 ## 작업 시작
 
 1. [README.md](README.md)에서 목적·실행 상태, [docs/SPEC.md](docs/SPEC.md)에서 동작·권한·학사 정책, [docs/MVP.md](docs/MVP.md)에서 우선순위·인수 기준을 읽는다.
-2. 변경할 계약은 [Notion 기능명세서](https://app.notion.com/p/425776f7204780ceacaaf925a4d4fef4), [데이터 설계](https://app.notion.com/p/425776f72047800bb1c4edbd1e3edea3), [API 계약](https://app.notion.com/p/425776f7204780f7b0d1c81d631ca7cb)과 대조한다. 기존 [docs/API.md](docs/API.md)·[docs/ERD.md](docs/ERD.md)는 현행 PostgreSQL/Prisma 구현 기록이다.
+2. 변경할 계약은 [Notion 기능명세서](https://app.notion.com/p/425776f7204780ceacaaf925a4d4fef4), [데이터 설계](https://app.notion.com/p/425776f72047800bb1c4edbd1e3edea3), [API 계약](https://app.notion.com/p/425776f7204780f7b0d1c81d631ca7cb)과 대조한다. [docs/API.md](docs/API.md)·[docs/ERD.md](docs/ERD.md)는 현행 구현 기록이다.
 3. git status로 미커밋 변경을 확인한다. 다른 사람의 파일을 stash·삭제·재작성하지 않는다. 문서·코드·Notion이 다르면 채택된 최신 결정과 실제 구현을 분리해 적고, 정책을 임의로 확정하지 않는다.
 
 ## 작업 위치와 현재 전환점
@@ -13,12 +13,12 @@
 | 위치 | 담당 내용 |
 | --- | --- |
 | client/src/App.jsx, client/src/pages/, client/src/components/, client/src/data/ | React·Vite·React Router 화면. 현재 4개 경로와 sample 메모리 초안이 있다 |
-| server/src/routes/, server/src/auth.js, server/src/db.js | Express API·인증·DB 접근. 현재 일부 API는 PostgreSQL/Prisma 기반 |
-| server/prisma/, server/.env.example, docker-compose.yml | 기존 DB 스키마·시드·환경. **Oracle 전환 전 구현**이며 새 기능의 기준으로 확장하지 않는다 |
+| server/src/routes/, server/src/auth.js, server/src/db.js | Express API(`/api/v1`)·인증·Oracle 연결 풀 |
+| server/db/, server/test/, server/.env.example, docker-compose.yml | Oracle 스키마 SQL·시드·학사 기준 JSON, 서버 테스트, 환경 변수, 로컬 Oracle 컨테이너 |
 | docs/SPEC.md, docs/MVP.md | 제품 동작과 시연 범위 |
-| docs/API.md, docs/ERD.md, docs/SETUP.md | 현행 구현 기록·실행 안내. Oracle 코드가 바뀔 때 함께 갱신한다 |
+| docs/API.md, docs/ERD.md, docs/SETUP.md | 현행 구현 기록·실행 안내. API·스키마·실행 방법이 바뀔 때 함께 갱신한다 |
 
-**목표 DB는 Oracle로 확정**됐다. PostgreSQL/Prisma 코드를 유지하는 새 설계를 진행하지 않는다. Oracle 인스턴스·드라이버 연결, DDL·마이그레이션, 시드, 로그인·저장·재조회 순으로 작게 검증한다. node-oracledb·Knex는 후보이며 연결 검증 전 확정 구현으로 쓰지 않는다. 변경 시 현행 PostgreSQL 안내와 환경 변수 이름을 실제 Oracle 설정에 맞게 정리한다. 파괴적 데이터 마이그레이션은 별도 합의가 필요하다.
+**DB는 Oracle(23ai 이상)이다.** 접근은 node-oracledb(Thin 모드)와 SQL로 하며 ORM·쿼리 빌더는 쓰지 않는다. 조회 결과의 칸 이름은 SQL 별칭(`AS "camelCase"`)으로 API 형식에 맞춘다. 스키마 변경은 server/db/migrations/에 번호를 붙인 **새 SQL 파일**로 추가하고, 이미 main에 병합된 마이그레이션 파일은 고치지 않는다(적용 기록으로 건너뛰기 때문). 파괴적 데이터 마이그레이션은 별도 합의가 필요하다.
 
 ## 기능 변경 규칙
 
@@ -32,7 +32,7 @@
 
 ## 검증과 보고
 
-현재 저장소에서 확인한 명령은 루트의 pnpm build:client, server 패키지의 pnpm --filter server data:check다. pnpm dev:client와 pnpm dev:server는 개발 서버 실행 명령이다. 테스트 스크립트는 아직 없다. pnpm db:setup·db:reset은 **PostgreSQL/Prisma 전용**이므로 Oracle 검증 명령으로 사용하지 않는다. Oracle 전환 뒤 실제 스크립트와 환경을 확인하고 README·docs/SETUP.md를 갱신한다.
+검증 명령은 루트의 pnpm build:client(화면 빌드), pnpm --filter server data:check(학사 JSON 검사), pnpm test:server(서버 통합 테스트, node --test)다. 서버 테스트는 로컬 Oracle에 pnpm db:up, pnpm db:migrate, pnpm db:seed를 실행한 뒤 돌린다. pnpm dev:client와 pnpm dev:server는 개발 서버 실행 명령이다. 실행 절차는 [docs/SETUP.md](docs/SETUP.md)를 따른다.
 
 변경에 따라 빌드·데이터 검사와 수동 시연을 실행한다. 최소 확인 대상은 인증·계정 격리, 학기 학점·재수강, 로드맵 저장·재조회, 공개 권한, 전체/카드 가져오기 집계, 빈 상태·오류다. 실행하지 않은 검증은 통과로 적지 않는다. 작업 종료 시 **변경 파일과 이유 → 실행한 명령·결과 → 미검증 사항·남은 결정** 순서로 보고한다.
 

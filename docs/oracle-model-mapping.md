@@ -1,6 +1,6 @@
 # 기존 Prisma 모델과 통합 데이터 설계 대응표
 
-> 기준: 현재 `main`의 [server/prisma/schema.prisma](../server/prisma/schema.prisma)(모델 12개), [academic-data.json](../server/prisma/data/academic-data.json), Notion [데이터 설계 통합본](https://app.notion.com/p/425776f72047800bb1c4edbd1e3edea3). 이 문서는 Oracle DDL을 새로 쓰기 전에 **기존 칸이 새 설계의 어디로 가는지, 무엇이 빠지거나 새로 생기는지**를 정리한다. DDL과 구현이 아니며, 표의 이름은 데이터 설계 통합본의 논리 이름(snake_case)이다.
+> 기준: Oracle 전환 전 `main`(`3c0971f`)의 [server/prisma/schema.prisma](https://github.com/juheunee/Pathfolio/blob/3c0971f/server/prisma/schema.prisma)(모델 12개), [academic-data.json](https://github.com/juheunee/Pathfolio/blob/3c0971f/server/prisma/data/academic-data.json), Notion [데이터 설계 통합본](https://app.notion.com/p/425776f72047800bb1c4edbd1e3edea3). 이 문서는 Oracle DDL을 새로 쓰기 전에 **기존 칸이 새 설계의 어디로 가는지, 무엇이 빠지거나 새로 생기는지**를 정리한다. DDL과 구현이 아니며, 표의 이름은 데이터 설계 통합본의 논리 이름(snake_case)이다.
 
 ## 1. 요약
 

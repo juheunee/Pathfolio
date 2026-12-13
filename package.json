@@ -2,10 +2,11 @@
   "name": "pathfolio",
   "private": true,
   "scripts": {
-    "db:up": "docker compose up -d",
-    "db:down": "docker compose down",
-    "db:setup": "pnpm --filter server db:setup",
-    "db:reset": "pnpm --filter server db:reset",
+    "db:up": "docker compose --env-file server/.env up -d",
+    "db:down": "docker compose --env-file server/.env down",
+    "db:migrate": "pnpm --filter server db:migrate",
+    "db:seed": "pnpm --filter server db:seed",
+    "test:server": "pnpm --filter server test",
     "dev:server": "pnpm --filter server dev",
     "dev:client": "pnpm --filter pathfolio-client dev",
     "build:client": "pnpm --filter pathfolio-client build"

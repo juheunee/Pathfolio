@@ -1,4 +1,4 @@
-// 학사 기준 데이터(prisma/data/academic-data.json) 읽기와 형식 검사
+// 학사 기준 데이터(db/data/academic-data.json) 읽기와 형식 검사
 // 시드에서 불러 쓰고, `pnpm --filter server data:check` 로 단독 실행 가능
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

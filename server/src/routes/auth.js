@@ -1,9 +1,9 @@
-// 로그인·로그아웃
+// 로그인
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "../db.js";
-import { signToken, requireAuth } from "../auth.js";
+import { query } from "../db.js";
+import { signToken, defaultMode, effectiveMode } from "../auth.js";
 import { parseOrThrow, unauthorized } from "../errors.js";
 
 export const authRouter = Router();
@@ -13,22 +13,27 @@ const loginSchema = z.object({
   password: z.string({ error: "비밀번호를 입력해 주세요." }).min(1, "비밀번호를 입력해 주세요."),
 });
 
-// POST /api/auth/login
+// POST /api/v1/auth/login
 authRouter.post("/login", async (req, res) => {
   const { loginId, password } = parseOrThrow(loginSchema, req.body ?? {});
-  const account = await prisma.account.findUnique({ where: { loginId } });
+  const [account] = await query(
+    `SELECT id AS "id", password_hash AS "passwordHash", role AS "role", display_name AS "displayName",
+            grade_level AS "gradeLevel", mode_override AS "modeOverride"
+       FROM accounts WHERE login_id = :loginId AND status = 'ACTIVE'`,
+    { loginId },
+  );
+  // 없는 아이디와 틀린 비밀번호를 같은 오류로 응답(아이디 존재 여부 비공개)
   const ok = account && (await bcrypt.compare(password, account.passwordHash));
   if (!ok) throw unauthorized("아이디 또는 비밀번호가 올바르지 않습니다.");
 
   res.json({
-    data: {
-      token: signToken(account.id),
-      account: { id: account.id, loginId: account.loginId, displayName: account.displayName },
+    accessToken: signToken(account.id),
+    account: {
+      id: String(account.id),
+      role: account.role,
+      displayName: account.displayName,
+      defaultMode: defaultMode(account),
+      effectiveMode: effectiveMode(account),
     },
   });
-});
-
-// POST /api/auth/logout
-authRouter.post("/logout", requireAuth, (req, res) => {
-  res.status(204).end();
 });

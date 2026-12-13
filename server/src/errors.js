@@ -9,8 +9,8 @@ export class HttpError extends Error {
   }
 }
 
-export const badRequest = (message, details) => new HttpError(400, "BAD_REQUEST", message, details);
-export const unauthorized = (message = "로그인이 필요합니다.") => new HttpError(401, "UNAUTHORIZED", message);
+export const badRequest = (message, details) => new HttpError(400, "INVALID_REQUEST", message, details);
+export const unauthorized = (message = "로그인이 필요합니다.") => new HttpError(401, "UNAUTHENTICATED", message);
 export const notFound = (message = "찾을 수 없습니다.") => new HttpError(404, "NOT_FOUND", message);
 
 // 등록되지 않은 주소로 요청했을 때
@@ -24,10 +24,7 @@ export function errorHandler(err, req, res, next) {
     return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
   }
   if (err?.type === "entity.parse.failed") {
-    return res.status(400).json({ error: { code: "BAD_REQUEST", message: "JSON 형식이 올바르지 않습니다." } });
-  }
-  if (err?.code === "P2003") {
-    return res.status(400).json({ error: { code: "BAD_REQUEST", message: "존재하지 않는 과목·프로그램 번호가 들어 있습니다." } });
+    return res.status(400).json({ error: { code: "INVALID_REQUEST", message: "JSON 형식이 올바르지 않습니다." } });
   }
   console.error(err);
   res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "서버 오류가 발생했습니다." } });
