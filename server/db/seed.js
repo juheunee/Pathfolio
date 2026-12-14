@@ -1,6 +1,6 @@
 // 시연용 데이터 적재: 기존 행을 모두 지우고 다시 넣음(여러 번 실행해도 같은 결과)
 // - 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과: db/data/academic-data.json
-// - 졸업 요건, 시연 계정 4개, 계정별 이수 내역(가상): 이 파일
+// - 졸업 요건, 시연 계정 4개, 계정별 이수 내역, 직무, 공개·가져오기 시연용 로드맵과 친구 관계(가상): 이 파일
 import bcrypt from "bcryptjs";
 import oracledb from "oracledb";
 import { loadAcademicData } from "./academic-data.js";
@@ -13,7 +13,7 @@ const COLLEGE_BY_DEPARTMENT = {
 
 // 자식 테이블부터 삭제하는 순서
 const TABLES = [
-  "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
+  "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
   "extracurricular_records", "academic_records", "accounts", "jobs", "academic_programs",
   "extracurricular_programs", "extracurricular_categories", "graduation_requirements",
   "course_prerequisites", "track_course_rules", "course_offered_terms", "courses", "tracks", "departments",
@@ -206,11 +206,77 @@ try {
     });
   }
 
+  // 10) 희망 직무(가상)
+  const job = {};
+  for (const [name, category] of [["모바일 앱 개발자", "IT"], ["웹 백엔드 개발자", "IT"], ["데이터 분석가", "데이터"]]) {
+    job[name] = await insert("jobs", { name, category, is_sample: true });
+  }
+
+  // 11) 공개, 가져오기 시연용 로드맵(가상): 졸업생 PUBLIC(이름 공개), 재학생 ANONYMOUS, 재학생 FRIENDS
+  //     카드는 [학년, 학기, 과목 코드] 또는 [학년, 학기, null, 교외활동 제목], 마일스톤은 [졸업 후 연차, 종류, 제목]
+  const demoRoadmaps = [
+    {
+      owner: "demo-alumni", title: "모바일 앱 개발자 취업 로드맵", tracks: ["MOBILE", "WEB"], job: "모바일 앱 개발자",
+      visibility: "PUBLIC", showName: true, isRepresentative: true,
+      items: [[1, "1", "CTE0001"], [1, "2", "CTE0002"], [2, "1", "V020004"], [2, "2", "V020010"], [2, "2", "V024003"],
+        [3, "1", null, "앱 개발 동아리 활동"], [3, "2", "V021006"], [4, "2", null, "모바일 앱 공모전 출품"]],
+      milestones: [[1, "EMPLOYMENT", "모바일 앱 개발자 취업"], [2, "CERTIFICATE", "정보처리기사 취득"]],
+    },
+    {
+      owner: "demo-enrolled", title: "웹 백엔드 준비 계획", tracks: ["WEB", "MOBILE"], job: "웹 백엔드 개발자",
+      visibility: "ANONYMOUS", showName: false, isRepresentative: true,
+      items: [[1, "1", "CTE0001"], [1, "2", "CTE0002"], [2, "2", "V024003"], [3, "2", "V024005"], [4, "2", "V024009"],
+        [4, "1", null, "백엔드 인턴십 지원"]],
+      milestones: [[1, "EMPLOYMENT", "웹 백엔드 개발자 취업"]],
+    },
+    {
+      owner: "demo-enrolled", title: "모바일, 웹 기본 계획", tracks: ["MOBILE", "WEB"], job: null,
+      visibility: "FRIENDS", showName: false, isRepresentative: false,
+      items: [[2, "1", "V020004"], [3, "2", "V021006"]],
+      milestones: [],
+    },
+  ];
+  for (const r of demoRoadmaps) {
+    const roadmapId = await insert("roadmaps", {
+      owner_id: account[r.owner],
+      title: r.title,
+      primary_track_id: track[r.tracks[0]],
+      secondary_track_id: track[r.tracks[1]],
+      job_id: r.job ? job[r.job] : null,
+      is_representative: r.isRepresentative,
+      visibility: r.visibility,
+      show_name: r.showName,
+    });
+    const termId = {};
+    for (const planYear of [1, 2, 3, 4]) {
+      for (const termCode of ["1", "2"]) {
+        termId[`${planYear}-${termCode}`] = await insert("roadmap_terms", { roadmap_id: roadmapId, plan_year: planYear, term_code: termCode });
+      }
+    }
+    for (const [i, [planYear, termCode, code, customTitle]] of r.items.entries()) {
+      await insert("roadmap_items", {
+        roadmap_id: roadmapId,
+        term_id: termId[`${planYear}-${termCode}`],
+        kind: code ? "COURSE" : "EXTERNAL",
+        course_id: code ? course[code].id : null,
+        custom_title: code ? null : customTitle,
+        sort_order: i,
+      });
+    }
+    for (const [i, [year, kind, title]] of r.milestones.entries()) {
+      await insert("milestones", { roadmap_id: roadmapId, year_after_graduation: year, kind, title, sort_order: i });
+    }
+  }
+
+  // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
+  await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });
+
   await conn.commit();
   console.log(
     `시드 완료: 계정 ${accounts.length}개, 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
-      `이수 내역 ${records.length}개, 비교과 카테고리 ${data.extracurricular.length}개`,
+      `이수 내역 ${records.length}개, 비교과 카테고리 ${data.extracurricular.length}개, 직무 ${Object.keys(job).length}개, ` +
+      `공개 시연 로드맵 ${demoRoadmaps.length}개, 친구 관계 1쌍`,
   );
 } catch (e) {
   await conn.rollback();
