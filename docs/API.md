@@ -33,7 +33,7 @@
 | 401 | `UNAUTHENTICATED` | 토큰 없음·틀림·만료, 아이디·비밀번호 불일치, 비활성 계정 |
 | 404 | `NOT_FOUND` | 없는 주소, 없거나 다른 사람의 로드맵, 학기 칸, 카드, 마일스톤(존재 여부를 알리지 않음) |
 | 409 | `ALREADY_EXISTS` | 같은 학년에 이미 있는 학기 칸 추가 |
-| 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제 |
+| 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제, 가져오기 요청 키를 다른 요청에 재사용 |
 | 500 | `INTERNAL_ERROR` | 서버 내부 오류 |
 
 ## 2. 목록
@@ -50,6 +50,10 @@
 | POST, DELETE | `/api/v1/roadmaps/{id}/terms[/{termId}]` | 계절학기, 상상더학기 칸 추가, 빈 칸 삭제 | 필요 |
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/items[/{itemId}]` | 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제 | 필요 |
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/milestones[/{milestoneId}]` | 졸업 후 1~5년 마일스톤 추가, 수정, 삭제 | 필요 |
+| PATCH | `/api/v1/roadmaps/{id}/visibility` | 공개 범위, 이름·이메일 공개 변경 | 필요 |
+| GET | `/api/v1/public/roadmaps` | 공개 로드맵 목록(PUBLIC, ANONYMOUS) | 필요 |
+| GET | `/api/v1/shared/roadmaps/{id}` | 다른 사람 로드맵 읽기 전용 상세 | 필요 |
+| POST | `/api/v1/roadmaps/imports` | 다른 사람 로드맵 통째 가져오기 | 필요 |
 
 ## 3. 상세
 
@@ -163,7 +167,7 @@
 ### GET, PATCH, DELETE /api/v1/roadmaps/{id}
 
 - GET: 위와 같은 상세.
-- PATCH: `title`, `primaryTrackId`, `secondaryTrackId`, `jobId`(null 이면 해제) 중 보낸 칸만 수정, 상세 반환. 빈 본문은 400. 공개 범위는 별도 API(구현 전).
+- PATCH: `title`, `primaryTrackId`, `secondaryTrackId`, `jobId`(null 이면 해제) 중 보낸 칸만 수정, 상세 반환. 빈 본문은 400. 공개 범위는 `PATCH /roadmaps/{id}/visibility`.
 - DELETE: 204. 학기 칸, 카드, 마일스톤도 함께 삭제. 대표였으면 대표 없음 상태가 된다.
 
 ### PUT /api/v1/roadmaps/{id}/representative
@@ -200,3 +204,61 @@ POST 요청(종류별로 대상 칸 하나만):
 - POST `{ "yearAfterGraduation": 1, "kind": "CERTIFICATE", "title": "정보처리기사", "memo": "필기 3월", "sortOrder": 0 }` → 201 마일스톤. `yearAfterGraduation` 1~5, `kind` 는 `CERTIFICATE`, `EXAM`, `GRAD_SCHOOL`, `EMPLOYMENT`, `JOB_CHANGE`, `OTHER`. `memo`, `sortOrder` 생략 가능(순서 생략 시 같은 연차 맨 뒤).
 - PATCH `/milestones/{milestoneId}`: 보낸 칸만 수정, 마일스톤 반환. 빈 본문은 400.
 - DELETE `/milestones/{milestoneId}` → 204.
+
+## 5. 공유, 가져오기
+
+- 열람 가능한 로드맵: 작성자 본인, `PUBLIC`, `ANONYMOUS`, 수락된 친구의 `FRIENDS`. `PRIVATE` 는 친구도 볼 수 없다. 볼 수 없는 로드맵은 없는 로드맵과 같은 404.
+- 공유 응답에는 계정 ID, 성적 원장, 카드의 완료 메모·완료 시각·재수강 표시를 넣지 않는다. 작성자 이름·이메일은 `PUBLIC` 에서 작성자가 고른 것만, `ANONYMOUS` 는 둘 다 null.
+- 친구 요청·수락 API 는 아직 없다. 친구 관계는 시드(`demo-enrolled` 와 `demo-freshman` 수락)로만 있다.
+
+### PATCH /api/v1/roadmaps/{id}/visibility
+
+```json
+{ "visibility": "PUBLIC", "showName": true, "showEmail": false }
+```
+
+- `visibility`: `PRIVATE`, `FRIENDS`, `ANONYMOUS`, `PUBLIC`. `showName`, `showEmail` 은 생략 시 false.
+- `PUBLIC` 은 이름, 이메일 중 하나 이상 true, 그 외 범위에서 true 를 보내면 400. 다른 범위로 바꾸면 둘 다 false 로 저장.
+- 200 `{ "id": "12", "visibility": "PUBLIC", "showName": true, "showEmail": false }`. 본인 로드맵이 아니면 404.
+
+### GET /api/v1/public/roadmaps
+
+- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `sort`(`RECENT` 최근 수정순 기본, `IMPORTS` 가져오기 수순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
+- `nextCursor` 는 다음 쪽 요청에 그대로 보낸다(현재는 건너뛸 행 수라 목록을 넘기는 사이 새 공개 로드맵이 생기면 한 행이 겹칠 수 있음).
+
+```json
+{
+  "items": [
+    {
+      "id": "1", "title": "모바일 앱 개발자 취업 로드맵", "visibility": "PUBLIC",
+      "primaryTrack": { "id": "1", "code": "MOBILE", "name": "모바일소프트웨어트랙" },
+      "secondaryTrack": { "id": "2", "code": "WEB", "name": "웹공학트랙" },
+      "job": { "id": "1", "name": "모바일 앱 개발자" },
+      "isRecommended": false, "recommendationNote": null,
+      "author": { "type": "ALUMNI", "displayName": "가상 졸업생", "email": null },
+      "importCount": 0, "updatedAt": "2026-12-14T10:02:19.940Z"
+    }
+  ],
+  "nextCursor": "1"
+}
+```
+
+- `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
+
+### GET /api/v1/shared/roadmaps/{id}
+
+- 위 목록 한 줄 + `terms`(학기 칸과 카드), `milestones`. 카드 모양은 내 로드맵 상세의 `items` 에서 `resultNote`, `completedAt`, `isRetake` 를 뺀 것.
+
+### POST /api/v1/roadmaps/imports
+
+헤더 `Idempotency-Key: <요청마다 새로 만든 값>`(1~100자 영문, 숫자, 기호. 예: `crypto.randomUUID()`), 본문:
+
+```json
+{ "sourceRoadmapId": "1" }
+```
+
+- 201, 새로 만든 내 로드맵 상세(`GET /roadmaps/{id}` 와 같은 모양). `visibility: "PRIVATE"`, `isRepresentative: false`, `copiedFromId` 는 원본 ID.
+- 학기 칸, 카드, 마일스톤을 한 트랜잭션으로 복사한다. 카드의 완료 표시·메모·재수강 표시는 복사하지 않는다. 원본은 바뀌지 않는다.
+- 성공 1회마다 원본의 가져오기 수 +1. 응답을 못 받아 **같은 키로 다시 보내면** 처음 만든 로드맵을 그대로 201 로 돌려주고 수를 올리지 않는다.
+- 400: 키 없음·형식 오류, 내 로드맵. 404: 없거나 볼 수 없는 로드맵, 같은 키로 만든 복사본을 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 원본에 사용.
+- 카드 가져오기(`POST /roadmaps/{id}/items/import`)는 배치 검사(plan-check) 병합 후 추가 예정.
