@@ -5,6 +5,7 @@
 import { badRequest, conflict, unprocessable } from "./errors.js";
 
 // 학기별 계획 학점 상한(학업이수가이드 2026-2: 정규 18, 이월 포함 21 / 계절 6 / 상상더학기 9)
+// 상상더학기 학점은 2학기 학점으로 인정되므로 같은 학년의 2학기 + 상상더학기 합도 18(이월 포함 21)을 넘으면 안 됨(가이드 41쪽)
 export const CREDIT_LIMITS = {
   1: { limit: 18, carryoverMax: 21 },
   2: { limit: 18, carryoverMax: 21 },
@@ -18,6 +19,9 @@ export const RETAKE_GRADES = new Set(["C+", "C0", "D+", "D0", "F"]);
 
 // 한 해 안의 학기 순서(가장 최근 이수 기록을 고를 때 사용)
 const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
+
+// 학점 상한을 함께 계산하는 짝 학기(같은 학년)
+export const LINKED_TERM = { 2: "SANGSANG", SANGSANG: "2" };
 
 // 같은 과목의 이수 기록 중 가장 최근 것(재수강했다면 재수강 결과)
 export function latestRecord(records) {
@@ -41,11 +45,22 @@ const issue = (code, message, details) => ({ code, message, details });
  * @param input.isRetake 재수강으로 표시했는지
  * @param input.offeredTerms 과목 개설 학기 [{ termCode, academicYear, isSample }]. academicYear 가 null 인 행이 해마다 같은 개설 패턴
  * @param input.termCourseCredits 같은 학기 칸에 이미 있는 교과 카드 학점 목록(옮기는 카드 자신은 제외)
+ * @param input.linkedTermCredits 같은 학년 짝 학기(2학기 ↔ 상상더학기) 칸의 교과 카드 학점 목록(옮기는 카드 자신은 제외)
  * @param input.duplicateInRoadmap 같은 로드맵의 다른 칸이나 같은 칸에 같은 과목 카드가 이미 있는지
  * @param input.records 이 과목의 본인 이수 기록 [{ takenYear, termCode, gradeLetter }]
  * @param input.isMove 이미 저장된 카드를 다른 칸으로 옮기는지. 옮길 때는 중복, 이수 기록을 다시 보지 않음(넣을 때 이미 확인)
  */
-export function evaluatePlacement({ course, termCode, isRetake, offeredTerms, termCourseCredits, duplicateInRoadmap, records, isMove = false }) {
+export function evaluatePlacement({
+  course,
+  termCode,
+  isRetake,
+  offeredTerms,
+  termCourseCredits,
+  linkedTermCredits = [],
+  duplicateInRoadmap,
+  records,
+  isMove = false,
+}) {
   const blockingIssues = [];
   const warnings = [];
 
@@ -121,6 +136,24 @@ export function evaluatePlacement({ course, termCode, isRetake, offeredTerms, te
     );
   }
 
+  // 5) 2학기 + 상상더학기 합산 상한(경고만). 2학기 칸만으로 이미 넘었으면 같은 경고를 겹쳐 내지 않음
+  const linkedCredits = linkedTermCredits.reduce((sum, c) => sum + c, 0);
+  const combinedCredits = plannedCredits + linkedCredits;
+  const secondTerm = CREDIT_LIMITS[2];
+  const alreadyWarned = termCode === "2" && plannedCredits > secondTerm.limit;
+  if (LINKED_TERM[termCode] && linkedCredits > 0 && combinedCredits > secondTerm.limit && !alreadyWarned) {
+    const overCarryover = combinedCredits > secondTerm.carryoverMax;
+    warnings.push(
+      issue(
+        "CREDIT_LIMIT_EXCEEDED",
+        overCarryover
+          ? `2학기와 상상더학기를 합친 학점이 이월 포함 최대 ${secondTerm.carryoverMax}학점을 넘습니다.`
+          : `2학기와 상상더학기를 합친 학점이 ${secondTerm.limit}학점을 넘습니다. 학점 이월이 있으면 최대 ${secondTerm.carryoverMax}학점까지 신청할 수 있습니다.`,
+        { scope: "SECOND_TERM_WITH_SANGSANG", combinedCredits, plannedCredits, linkedCredits, ...secondTerm },
+      ),
+    );
+  }
+
   return { allowed: blockingIssues.length === 0, blockingIssues, warnings, plannedCredits, creditLimit };
 }
 
@@ -128,7 +161,7 @@ export function evaluatePlacement({ course, termCode, isRetake, offeredTerms, te
 // excludeItemId 를 주면 그 카드를 옮기는 경우로 보고, 그 카드 학점은 칸 합계에서 빼고 중복, 이수 기록 검사는 건너뜀
 export async function checkCoursePlacement(conn, { roadmapId, accountId, termId, courseId, isRetake, excludeItemId }) {
   const [term] = (
-    await conn.execute(`SELECT term_code AS "termCode" FROM roadmap_terms WHERE id = :termId AND roadmap_id = :roadmapId`, {
+    await conn.execute(`SELECT term_code AS "termCode", plan_year AS "planYear" FROM roadmap_terms WHERE id = :termId AND roadmap_id = :roadmapId`, {
       termId,
       roadmapId,
     })
@@ -160,6 +193,22 @@ export async function checkCoursePlacement(conn, { roadmapId, accountId, termId,
     )
   ).rows.map((r) => r.credits);
 
+  // 2학기 ↔ 상상더학기 짝 칸(같은 학년)의 교과 학점
+  const linkedTermCode = LINKED_TERM[term.termCode];
+  const linkedTermCredits = linkedTermCode
+    ? (
+        await conn.execute(
+          `SELECT c.credits AS "credits"
+             FROM roadmap_items i
+             JOIN roadmap_terms t ON t.id = i.term_id
+             JOIN courses c ON c.id = i.course_id
+            WHERE t.roadmap_id = :roadmapId AND t.plan_year = :planYear AND t.term_code = :linkedTermCode
+              AND i.kind = 'COURSE' AND i.id <> :exclude`,
+          { roadmapId, planYear: term.planYear, linkedTermCode, exclude },
+        )
+      ).rows.map((r) => r.credits)
+    : [];
+
   const duplicate = (
     await conn.execute(
       `SELECT 1 FROM roadmap_items WHERE roadmap_id = :roadmapId AND course_id = :courseId AND id <> :exclude`,
@@ -181,6 +230,7 @@ export async function checkCoursePlacement(conn, { roadmapId, accountId, termId,
     isRetake,
     offeredTerms,
     termCourseCredits,
+    linkedTermCredits,
     duplicateInRoadmap: duplicate,
     records,
     isMove: excludeItemId != null,

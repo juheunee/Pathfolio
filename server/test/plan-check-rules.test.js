@@ -63,6 +63,30 @@ test("계절학기 6학점, 상상더학기 9학점 초과 경고", () => {
   assert.deepEqual(sangsang.warnings, []);
 });
 
+test("2학기와 상상더학기는 합쳐서 18학점(이월 포함 21) 넘으면 경고", () => {
+  const offered = [{ termCode: "2", academicYear: null }, { termCode: "SANGSANG", academicYear: null }];
+  // 상상더 6 + 2학기 12 = 18 → 경고 없음
+  const ok = place({ termCode: "SANGSANG", offeredTerms: offered, termCourseCredits: [3], linkedTermCredits: [3, 3, 3, 3] });
+  assert.deepEqual(ok.warnings, []);
+  // 상상더 6 + 2학기 15 = 21 → 합산 경고(각 칸은 상한 안)
+  const over = place({ termCode: "SANGSANG", offeredTerms: offered, termCourseCredits: [3], linkedTermCredits: [3, 3, 3, 3, 3] });
+  assert.deepEqual(codes(over.warnings), ["CREDIT_LIMIT_EXCEEDED"]);
+  assert.equal(over.warnings[0].details.scope, "SECOND_TERM_WITH_SANGSANG");
+  assert.equal(over.warnings[0].details.combinedCredits, 21);
+  assert.match(over.warnings[0].message, /최대 21학점까지/);
+  // 2학기 칸에 넣을 때도 상상더 칸을 같이 봄: 2학기 15 + 상상더 9 = 24
+  const fromSecond = place({ termCourseCredits: [3, 3, 3, 3], linkedTermCredits: [3, 3, 3] });
+  assert.deepEqual(codes(fromSecond.warnings), ["CREDIT_LIMIT_EXCEEDED"]);
+  assert.match(fromSecond.warnings[0].message, /이월 포함 최대 21학점을 넘습니다/);
+  // 2학기 칸만으로 이미 넘었으면 합산 경고는 겹치지 않음
+  const single = place({ termCourseCredits: [3, 3, 3, 3, 3, 3], linkedTermCredits: [3] });
+  assert.equal(single.warnings.length, 1);
+  assert.equal(single.warnings[0].details.scope, undefined);
+  // 1학기는 상상더학기와 상관없음
+  const first = place({ termCode: "1", offeredTerms: [{ termCode: "1", academicYear: null }], termCourseCredits: [3, 3, 3, 3, 3], linkedTermCredits: [9] });
+  assert.deepEqual(first.warnings, []);
+});
+
 test("같은 로드맵에 이미 있는 과목은 막음", () => {
   assert.deepEqual(codes(place({ duplicateInRoadmap: true }).blockingIssues), ["DUPLICATE_COURSE"]);
 });
