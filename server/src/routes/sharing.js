@@ -98,7 +98,7 @@ const listSchema = z
     authorType: z.enum(["STUDENT", "ALUMNI", "ADMIN"]).optional(),
     sort: z.enum(["RECENT", "IMPORTS"]).default("RECENT"),
     limit: z.coerce.number().int().min(1).max(50).default(20),
-    cursor: z.string().regex(/^\d{1,6}$/, "cursor 형식이 아닙니다.").transform(Number).optional(),
+    cursor: z.string().max(30).optional(),
   })
   .strict();
 
@@ -110,13 +110,26 @@ const LIST_FILTERS = {
   authorType: "a.role",
 };
 
-const ORDER_BY = {
-  RECENT: `r.updated_at DESC, r.id DESC`,
-  IMPORTS: `"importCount" DESC, r.id DESC`,
+// 정렬별 순서와 커서. 커서는 앞 쪽 마지막 행의 정렬값이라 넘기는 사이 행이 추가, 삭제돼도 겹치거나 빠지지 않음
+// RECENT: 생성 역순(id), 커서 "id". IMPORTS: 가져오기 수 역순, 같으면 id 역순, 커서 "가져오기수_id"
+const SORTS = {
+  RECENT: {
+    orderBy: `t."id" DESC`,
+    pattern: /^(\d{1,10})$/,
+    after: `t."id" < :afterId`,
+    toBinds: ([, id]) => ({ afterId: Number(id) }),
+    toCursor: (row) => String(row.id),
+  },
+  IMPORTS: {
+    orderBy: `t."importCount" DESC, t."id" DESC`,
+    pattern: /^(\d{1,10})_(\d{1,10})$/,
+    after: `(t."importCount" < :afterCount OR (t."importCount" = :afterCount AND t."id" < :afterId))`,
+    toBinds: ([, count, id]) => ({ afterCount: Number(count), afterId: Number(id) }),
+    toCursor: (row) => `${row.importCount}_${row.id}`,
+  },
 };
 
 // GET /api/v1/public/roadmaps: 공개 목록. PUBLIC, ANONYMOUS만 노출(FRIENDS, PRIVATE 제외)
-// shortcut: cursor 는 건너뛸 행 수(offset)라 목록을 넘기는 사이 새 공개 로드맵이 생기면 한 행이 겹칠 수 있음, 목록이 커지면 (정렬값, id) 기준 커서로 교체
 sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
   const q = parseOrThrow(listSchema, req.query);
   const where = ["r.visibility IN ('PUBLIC', 'ANONYMOUS')", "a.status = 'ACTIVE'"];
@@ -127,20 +140,28 @@ sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
     binds[key] = q[key];
   }
 
-  const offset = q.cursor ?? 0;
-  // 다음 쪽이 있는지 알기 위해 한 행 더 읽음
+  const sort = SORTS[q.sort];
+  let after = "";
+  if (q.cursor !== undefined) {
+    const match = sort.pattern.exec(q.cursor);
+    if (!match) throw badRequest("입력값을 확인해 주세요.", [{ field: "cursor", message: "cursor 형식이 아닙니다." }]);
+    after = `WHERE ${sort.after}`;
+    Object.assign(binds, sort.toBinds(match));
+  }
+
+  // 가져오기 수 별칭으로 거르고 정렬하려고 한 번 감쌈. 다음 쪽이 있는지 알기 위해 한 행 더 읽음
   const rows = await withConnection(async (conn) => {
     const r = await conn.execute(
-      `${SHARED_SELECT} WHERE ${where.join(" AND ")} ORDER BY ${ORDER_BY[q.sort]}
-       OFFSET :offset ROWS FETCH NEXT :fetchRows ROWS ONLY`,
-      { ...binds, offset, fetchRows: q.limit + 1 },
+      `SELECT * FROM (${SHARED_SELECT} WHERE ${where.join(" AND ")}) t ${after}
+        ORDER BY ${sort.orderBy} FETCH FIRST :fetchRows ROWS ONLY`,
+      { ...binds, fetchRows: q.limit + 1 },
     );
     return r.rows;
   });
-  const hasMore = rows.length > q.limit;
+  const items = rows.slice(0, q.limit);
   res.json({
-    items: rows.slice(0, q.limit).map(toShared),
-    nextCursor: hasMore ? String(offset + q.limit) : null,
+    items: items.map(toShared),
+    nextCursor: rows.length > q.limit ? sort.toCursor(items.at(-1)) : null,
   });
 });
 

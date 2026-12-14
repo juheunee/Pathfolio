@@ -223,8 +223,8 @@ POST 요청(종류별로 대상 칸 하나만):
 
 ### GET /api/v1/public/roadmaps
 
-- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `sort`(`RECENT` 최근 수정순 기본, `IMPORTS` 가져오기 수순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
-- `nextCursor` 는 다음 쪽 요청에 그대로 보낸다(현재는 건너뛸 행 수라 목록을 넘기는 사이 새 공개 로드맵이 생기면 한 행이 겹칠 수 있음).
+- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `sort`(`RECENT` 공개 로드맵 생성 역순 기본, `IMPORTS` 가져오기 수 역순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
+- `nextCursor` 는 앞 쪽 마지막 행 기준 값이라 다음 쪽 요청에 그대로 보낸다. 쪽을 넘기는 사이 공개 로드맵이 추가, 삭제돼도 겹치거나 빠지지 않는다. 정렬마다 형식이 달라 다른 정렬의 커서를 보내면 400.
 
 ```json
 {
