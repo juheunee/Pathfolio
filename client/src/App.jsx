@@ -9,10 +9,15 @@ import Courses from './pages/Courses.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
 import Roadmap from './pages/Roadmap.jsx';
 import NotFound from './pages/NotFound.jsx';
+import TrackExplore from './pages/TrackExplore.jsx';
+import TrackDetail from './pages/TrackDetail.jsx';
+import TrackCompare from './pages/TrackCompare.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
-  '/academic': '학업 현황', '/sample/roadmap': 'sample 로드맵', '/admin': '관리자 홈' };
+  '/academic': '학업 현황', '/sample/roadmap': 'sample 로드맵', '/admin': '관리자 홈',
+  '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
+const titleOf = path => titles[path] ?? (/^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
 function requireProfile(profile) {
   if (typeof profile?.id !== 'string' || !['STUDENT', 'ALUMNI', 'ADMIN'].includes(profile.role))
@@ -29,7 +34,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
   const admin = profile.role === 'ADMIN';
 
   useEffect(() => {
-    document.title = `${titles[path] ?? '페이지 없음'} · Pathfolio`;
+    document.title = `${titleOf(path)} · Pathfolio`;
     if (moved.current) main.current?.querySelector('h1')?.focus();
     moved.current = true;
   }, [path]);
@@ -53,7 +58,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       <nav aria-label="주 메뉴">
         {admin ? <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink> : <>
           <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
-          <span className="nav-disabled"><span aria-hidden="true">◇</span>트랙 탐색 <small>준비 중</small></span>
+          {/* 학과 둘러보기, 트랙 분석, 조합 비교 모두 '트랙 탐색' 메뉴로 표시 */}
+          <Link to="/explore/departments" aria-current={/^\/(explore|tracks)(\/|$)/.test(path) ? 'page' : undefined}>
+            <span aria-hidden="true">◇</span>트랙 탐색</Link>
           <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
           <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목 <small>sample</small></NavLink>
@@ -80,6 +87,12 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <p className="sample-notice"><strong>시연용 sample 로드맵</strong> · 이 초안은 계정에 저장되지 않습니다.</p>
             <Roadmap draft={draft} profile={profile} />
           </>} />
+          <Route path="/explore/departments" element={admin ? <Navigate to="/admin" replace />
+            : <TrackExplore token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/tracks/compare" element={admin ? <Navigate to="/admin" replace />
+            : <TrackCompare token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/tracks/:trackId" element={admin ? <Navigate to="/admin" replace />
+            : <TrackDetail token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

@@ -33,3 +33,24 @@ test('network failure and an unavailable collection stay distinct from an empty 
     Response.json({ error: { code: 'NOT_FOUND', message: '주소 없음' } }, { status: 404 });
   await assert.rejects(apiRequest('/me/roadmaps'), error => error.status === 404);
 });
+
+test('track explore helpers call the catalog API paths with the token', async () => {
+  const calls = [];
+  globalThis.fetch = async (url, options) => {
+    calls.push([url, options.method ?? 'GET', options.headers.Authorization, options.body ?? null]);
+    return Response.json({ items: [] });
+  };
+  const { getDepartments, getTracks, getTrackCourses, getTrackComparison, createRoadmap } = await import('../src/api.js');
+  await getDepartments('t');
+  await getTracks('t');
+  await getTrackCourses('t', '3');
+  await getTrackComparison('t', '1', '2');
+  await createRoadmap('t', { title: 'x', primaryTrackId: '1', secondaryTrackId: '2' });
+  assert.deepEqual(calls, [
+    ['/api/v1/departments', 'GET', 'Bearer t', null],
+    ['/api/v1/tracks', 'GET', 'Bearer t', null],
+    ['/api/v1/tracks/3/courses', 'GET', 'Bearer t', null],
+    ['/api/v1/track-comparisons?firstTrackId=1&secondTrackId=2', 'GET', 'Bearer t', null],
+    ['/api/v1/roadmaps', 'POST', 'Bearer t', '{"title":"x","primaryTrackId":"1","secondaryTrackId":"2"}'],
+  ]);
+});

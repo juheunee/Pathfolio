@@ -43,3 +43,19 @@ export const getMe = (token, onUnauthenticated) =>
 
 export const getMyRoadmaps = (token, onUnauthenticated) =>
   apiRequest('/me/roadmaps', { token, onUnauthenticated });
+
+// 학사 기준 데이터(트랙 탐색 S-06~08). 서버 docs/API.md 5장
+export const getDepartments = (token, onUnauthenticated) =>
+  apiRequest('/departments', { token, onUnauthenticated });
+
+export const getTracks = (token, onUnauthenticated) =>
+  apiRequest('/tracks', { token, onUnauthenticated });
+
+export const getTrackCourses = (token, trackId, onUnauthenticated) =>
+  apiRequest(`/tracks/${encodeURIComponent(trackId)}/courses`, { token, onUnauthenticated });
+
+export const getTrackComparison = (token, firstTrackId, secondTrackId, onUnauthenticated) =>
+  apiRequest(`/track-comparisons?${new URLSearchParams({ firstTrackId, secondTrackId })}`, { token, onUnauthenticated });
+
+export const createRoadmap = (token, body, onUnauthenticated) =>
+  apiRequest('/roadmaps', { method: 'POST', body: JSON.stringify(body), token, onUnauthenticated });
