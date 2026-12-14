@@ -1,0 +1,287 @@
+// 로드맵 공개 범위 설정, 공개 목록, 공유 상세, 통째 가져오기
+// 열람 가능 여부는 모든 조회, 가져오기에서 서버가 같은 조건(VISIBLE_TO_VIEWER)으로 판정
+import { Router } from "express";
+import { z } from "zod";
+import { inTransaction, withConnection } from "../db.js";
+import { requireAuth } from "../auth.js";
+import { badRequest, conflict, notFound, parseOrThrow } from "../errors.js";
+import { idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+
+export const sharingRouter = Router();
+
+// 작성자 본인, PUBLIC, ANONYMOUS, 수락된 친구의 FRIENDS 로드맵만 열람 가능. 비활성 계정의 로드맵은 제외
+// 쓰는 쪽에서 roadmaps 별칭 r, accounts 별칭 a, 열람자 바인드 :viewerId 필요
+const VISIBLE_TO_VIEWER = `
+  a.status = 'ACTIVE' AND (
+    r.owner_id = :viewerId
+    OR r.visibility IN ('PUBLIC', 'ANONYMOUS')
+    OR (r.visibility = 'FRIENDS' AND EXISTS (
+      SELECT 1 FROM friendships f
+       WHERE f.status = 'ACCEPTED'
+         AND ((f.requester_id = r.owner_id AND f.addressee_id = :viewerId)
+           OR (f.requester_id = :viewerId AND f.addressee_id = r.owner_id))))
+  )`;
+
+// 공유 목록, 상세의 요약 칸. 가져오기 수는 성공한 통째, 카드 가져오기 기록 건수
+const SHARED_SELECT = `
+  SELECT r.id AS "id", r.title AS "title", r.visibility AS "visibility", r.show_name AS "showName",
+         r.show_email AS "showEmail", r.is_recommended AS "isRecommended",
+         r.recommendation_note AS "recommendationNote", r.updated_at AS "updatedAt",
+         a.role AS "authorRole", a.display_name AS "authorName", a.email AS "authorEmail",
+         p.id AS "primaryId", p.code AS "primaryCode", p.name AS "primaryName",
+         s.id AS "secondaryId", s.code AS "secondaryCode", s.name AS "secondaryName",
+         j.id AS "jobId", j.name AS "jobName",
+         (SELECT COUNT(*) FROM roadmap_import_events e WHERE e.source_roadmap_id = r.id) AS "importCount"
+    FROM roadmaps r
+    JOIN accounts a ON a.id = r.owner_id
+    JOIN tracks p ON p.id = r.primary_track_id
+    JOIN tracks s ON s.id = r.secondary_track_id
+    LEFT JOIN jobs j ON j.id = r.job_id`;
+
+// 작성자 이름, 이메일은 PUBLIC에서 작성자가 고른 것만. 계정 ID는 응답에 넣지 않음
+const toShared = (r) => ({
+  id: String(r.id),
+  title: r.title,
+  visibility: r.visibility,
+  primaryTrack: { id: String(r.primaryId), code: r.primaryCode, name: r.primaryName },
+  secondaryTrack: { id: String(r.secondaryId), code: r.secondaryCode, name: r.secondaryName },
+  job: r.jobId == null ? null : { id: String(r.jobId), name: r.jobName },
+  isRecommended: r.isRecommended,
+  recommendationNote: r.recommendationNote,
+  author: {
+    type: r.authorRole,
+    displayName: r.visibility === "PUBLIC" && r.showName ? r.authorName : null,
+    email: r.visibility === "PUBLIC" && r.showEmail ? r.authorEmail : null,
+  },
+  importCount: r.importCount,
+  updatedAt: r.updatedAt,
+});
+
+const visibilitySchema = z
+  .object({
+    visibility: z.enum(["PRIVATE", "FRIENDS", "ANONYMOUS", "PUBLIC"]),
+    showName: z.boolean().optional(),
+    showEmail: z.boolean().optional(),
+  })
+  .strict();
+
+// PATCH /api/v1/roadmaps/:roadmapId/visibility: 공개 범위 변경. 이름, 이메일 공개는 PUBLIC에서만, PUBLIC은 하나 이상
+sharingRouter.patch("/roadmaps/:roadmapId/visibility", requireAuth, async (req, res) => {
+  const roadmapId = toId(req.params.roadmapId);
+  const { visibility, showName = false, showEmail = false } = parseOrThrow(visibilitySchema, req.body ?? {});
+  if (visibility === "PUBLIC" && !showName && !showEmail) {
+    throw badRequest("입력값을 확인해 주세요.", [
+      { field: "showName", message: "전체 공개는 이름, 이메일 중 하나 이상을 공개해야 합니다." },
+    ]);
+  }
+  if (visibility !== "PUBLIC" && (showName || showEmail)) {
+    throw badRequest("입력값을 확인해 주세요.", [
+      { field: "showName", message: "이름, 이메일 공개는 전체 공개(PUBLIC)에서만 선택할 수 있습니다." },
+    ]);
+  }
+
+  await inTransaction(async (conn) => {
+    await lockOwnRoadmap(conn, roadmapId, req.accountId);
+    await conn.execute(
+      `UPDATE roadmaps SET visibility = :visibility, show_name = :showName, show_email = :showEmail WHERE id = :roadmapId`,
+      { visibility, showName, showEmail, roadmapId },
+    );
+  });
+  res.json({ id: String(roadmapId), visibility, showName, showEmail });
+});
+
+const listSchema = z
+  .object({
+    jobId: idField.optional(),
+    primaryTrackId: idField.optional(),
+    secondaryTrackId: idField.optional(),
+    authorType: z.enum(["STUDENT", "ALUMNI", "ADMIN"]).optional(),
+    sort: z.enum(["RECENT", "IMPORTS"]).default("RECENT"),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    cursor: z.string().regex(/^\d{1,6}$/, "cursor 형식이 아닙니다.").transform(Number).optional(),
+  })
+  .strict();
+
+// 목록 조건과 DB 칸. 값은 바인드로만 넣음
+const LIST_FILTERS = {
+  jobId: "r.job_id",
+  primaryTrackId: "r.primary_track_id",
+  secondaryTrackId: "r.secondary_track_id",
+  authorType: "a.role",
+};
+
+const ORDER_BY = {
+  RECENT: `r.updated_at DESC, r.id DESC`,
+  IMPORTS: `"importCount" DESC, r.id DESC`,
+};
+
+// GET /api/v1/public/roadmaps: 공개 목록. PUBLIC, ANONYMOUS만 노출(FRIENDS, PRIVATE 제외)
+// shortcut: cursor 는 건너뛸 행 수(offset)라 목록을 넘기는 사이 새 공개 로드맵이 생기면 한 행이 겹칠 수 있음, 목록이 커지면 (정렬값, id) 기준 커서로 교체
+sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
+  const q = parseOrThrow(listSchema, req.query);
+  const where = ["r.visibility IN ('PUBLIC', 'ANONYMOUS')", "a.status = 'ACTIVE'"];
+  const binds = {};
+  for (const [key, column] of Object.entries(LIST_FILTERS)) {
+    if (q[key] === undefined) continue;
+    where.push(`${column} = :${key}`);
+    binds[key] = q[key];
+  }
+
+  const offset = q.cursor ?? 0;
+  // 다음 쪽이 있는지 알기 위해 한 행 더 읽음
+  const rows = await withConnection(async (conn) => {
+    const r = await conn.execute(
+      `${SHARED_SELECT} WHERE ${where.join(" AND ")} ORDER BY ${ORDER_BY[q.sort]}
+       OFFSET :offset ROWS FETCH NEXT :fetchRows ROWS ONLY`,
+      { ...binds, offset, fetchRows: q.limit + 1 },
+    );
+    return r.rows;
+  });
+  const hasMore = rows.length > q.limit;
+  res.json({
+    items: rows.slice(0, q.limit).map(toShared),
+    nextCursor: hasMore ? String(offset + q.limit) : null,
+  });
+});
+
+// GET /api/v1/shared/roadmaps/:roadmapId: 공유 상세(읽기 전용). 볼 수 없는 로드맵은 존재를 숨기고 404
+// 카드의 완료 메모, 완료 시각, 재수강 표시는 작성자 개인 기록이라 제외
+sharingRouter.get("/shared/roadmaps/:roadmapId", requireAuth, async (req, res) => {
+  const roadmapId = toId(req.params.roadmapId);
+  const roadmap = await withConnection(async (conn) => {
+    const r = await conn.execute(`${SHARED_SELECT} WHERE r.id = :roadmapId AND ${VISIBLE_TO_VIEWER}`, {
+      roadmapId,
+      viewerId: req.accountId,
+    });
+    if (r.rows.length === 0) throw notFound("로드맵을 찾을 수 없습니다.");
+
+    const terms = await conn.execute(
+      `SELECT id AS "id", plan_year AS "planYear", term_code AS "termCode"
+         FROM roadmap_terms WHERE roadmap_id = :roadmapId
+        ORDER BY plan_year, CASE term_code WHEN '1' THEN 1 WHEN 'SUMMER' THEN 2 WHEN '2' THEN 3 WHEN 'WINTER' THEN 4 ELSE 5 END`,
+      { roadmapId },
+    );
+    const items = (await loadItems(conn, roadmapId)).map(
+      ({ resultNote, completedAt, isRetake, ...item }) => item,
+    );
+    return {
+      ...toShared(r.rows[0]),
+      terms: terms.rows.map((t) => ({
+        id: String(t.id),
+        planYear: t.planYear,
+        termCode: t.termCode,
+        items: items.filter((i) => i.termId === String(t.id)),
+      })),
+      milestones: await loadMilestones(conn, roadmapId),
+    };
+  });
+  res.json(roadmap);
+});
+
+// 가져오기 요청 키. 화면이 요청마다 새로 만들고 재전송 때 같은 값을 보냄
+const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,100}$/;
+
+function readIdempotencyKey(req) {
+  const key = req.get("Idempotency-Key");
+  if (!key || !IDEMPOTENCY_KEY.test(key)) {
+    throw badRequest("입력값을 확인해 주세요.", [
+      { field: "Idempotency-Key", message: "요청마다 1~100자의 영문, 숫자, 기호로 된 키를 헤더에 보내 주세요." },
+    ]);
+  }
+  return key;
+}
+
+// 같은 계정의 이전 가져오기 기록. 호출 전 계정 행을 잠가 같은 키의 동시 요청이 순서대로 처리됨
+async function findImportEvent(conn, accountId, requestKey) {
+  const r = await conn.execute(
+    `SELECT import_kind AS "kind", source_roadmap_id AS "sourceRoadmapId", target_roadmap_id AS "targetRoadmapId"
+       FROM roadmap_import_events WHERE imported_by_id = :accountId AND request_key = :requestKey`,
+    { accountId, requestKey },
+  );
+  return r.rows[0] ?? null;
+}
+
+const keyReused = () =>
+  conflict("STATE_CONFLICT", "이미 다른 가져오기 요청에 사용한 키입니다. 새 요청에는 새 키를 보내 주세요.");
+
+// 원본 행을 먼저 잠근 뒤 열람 가능 여부 확인. 확인과 복사 사이에 원본의 공개 범위, 카드가 바뀌지 않게 함
+async function lockVisibleSource(conn, sourceRoadmapId, viewerId) {
+  await conn.execute(`SELECT id FROM roadmaps WHERE id = :sourceRoadmapId FOR UPDATE`, { sourceRoadmapId });
+  const r = await conn.execute(
+    `SELECT r.owner_id AS "ownerId" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id
+      WHERE r.id = :sourceRoadmapId AND ${VISIBLE_TO_VIEWER}`,
+    { sourceRoadmapId, viewerId },
+  );
+  if (r.rows.length === 0) throw notFound("로드맵을 찾을 수 없습니다.");
+  if (r.rows[0].ownerId === viewerId) {
+    throw badRequest("입력값을 확인해 주세요.", [
+      { field: "sourceRoadmapId", message: "내 로드맵은 가져올 수 없습니다." },
+    ]);
+  }
+}
+
+const importSchema = z.object({ sourceRoadmapId: idField }).strict();
+
+// POST /api/v1/roadmaps/imports: 원본의 학기 칸, 카드, 마일스톤을 내 새 로드맵으로 복사(PRIVATE, 대표 아님)
+// 완료 표시, 완료 메모, 재수강 표시는 원본 작성자 기준이라 복사하지 않음. 성공 1회당 원본에 FULL 기록 1건
+sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
+  const requestKey = readIdempotencyKey(req);
+  const { sourceRoadmapId } = parseOrThrow(importSchema, req.body ?? {});
+
+  const roadmap = await inTransaction(async (conn) => {
+    // 같은 계정의 가져오기를 순서대로 처리해 같은 키 재전송이 두 번 기록되지 않게 함
+    await conn.execute(`SELECT id FROM accounts WHERE id = :accountId FOR UPDATE`, { accountId: req.accountId });
+
+    const previous = await findImportEvent(conn, req.accountId, requestKey);
+    if (previous) {
+      if (previous.kind !== "FULL" || previous.sourceRoadmapId !== sourceRoadmapId) throw keyReused();
+      if (previous.targetRoadmapId == null) throw notFound("이 요청으로 가져온 로드맵이 삭제되었습니다.");
+      return loadRoadmap(conn, previous.targetRoadmapId, req.accountId);
+    }
+
+    await lockVisibleSource(conn, sourceRoadmapId, req.accountId);
+    const [source] = (
+      await conn.execute(
+        `SELECT title AS "title", primary_track_id AS "primaryTrackId", secondary_track_id AS "secondaryTrackId",
+                job_id AS "jobId"
+           FROM roadmaps WHERE id = :sourceRoadmapId`,
+        { sourceRoadmapId },
+      )
+    ).rows;
+    const created = await conn.execute(
+      `INSERT INTO roadmaps (owner_id, title, primary_track_id, secondary_track_id, job_id, visibility, copied_from_id)
+       VALUES (:accountId, :title, :primaryTrackId, :secondaryTrackId, :jobId, 'PRIVATE', :sourceRoadmapId)
+       RETURNING id INTO :newId`,
+      { accountId: req.accountId, ...source, sourceRoadmapId, newId: newIdBind() },
+    );
+    const roadmapId = created.outBinds.newId[0];
+    const binds = { roadmapId, sourceRoadmapId };
+    await conn.execute(
+      `INSERT INTO roadmap_terms (roadmap_id, plan_year, term_code, sort_order)
+       SELECT :roadmapId, plan_year, term_code, sort_order FROM roadmap_terms WHERE roadmap_id = :sourceRoadmapId`,
+      binds,
+    );
+    // 학년, 학기가 같은 새 학기 칸으로 카드 연결
+    await conn.execute(
+      `INSERT INTO roadmap_items (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, sort_order)
+       SELECT :roadmapId, nt.id, i.kind, i.course_id, i.program_id, i.academic_program_id, i.custom_title, i.sort_order
+         FROM roadmap_items i
+         JOIN roadmap_terms ot ON ot.id = i.term_id
+         JOIN roadmap_terms nt ON nt.roadmap_id = :roadmapId AND nt.plan_year = ot.plan_year AND nt.term_code = ot.term_code
+        WHERE i.roadmap_id = :sourceRoadmapId`,
+      binds,
+    );
+    await conn.execute(
+      `INSERT INTO milestones (roadmap_id, year_after_graduation, kind, title, memo, sort_order)
+       SELECT :roadmapId, year_after_graduation, kind, title, memo, sort_order FROM milestones WHERE roadmap_id = :sourceRoadmapId`,
+      binds,
+    );
+    await conn.execute(
+      `INSERT INTO roadmap_import_events (source_roadmap_id, imported_by_id, target_roadmap_id, import_kind, request_key)
+       VALUES (:sourceRoadmapId, :accountId, :roadmapId, 'FULL', :requestKey)`,
+      { ...binds, accountId: req.accountId, requestKey },
+    );
+    return loadRoadmap(conn, roadmapId, req.accountId);
+  });
+  res.status(201).json(roadmap);
+});
