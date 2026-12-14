@@ -16,7 +16,9 @@ export class HttpError extends Error {
 export const badRequest = (message, details) => new HttpError(400, "INVALID_REQUEST", message, details);
 export const unauthorized = (message = "로그인이 필요합니다.") => new HttpError(401, "UNAUTHENTICATED", message);
 export const notFound = (message = "찾을 수 없습니다.") => new HttpError(404, "NOT_FOUND", message);
-export const conflict = (code, message) => new HttpError(409, code, message);
+export const conflict = (code, message, details) => new HttpError(409, code, message, details);
+// 형식은 맞지만 학사 규칙에 맞지 않는 요청(개설 학기 불일치, 재수강 불가 등)
+export const unprocessable = (code, message, details) => new HttpError(422, code, message, details);
 
 // 등록되지 않은 주소로 요청했을 때
 export function notFoundHandler(req, res) {

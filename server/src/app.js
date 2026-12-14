@@ -4,6 +4,7 @@ import cors from "cors";
 import { authRouter } from "./routes/auth.js";
 import { meRouter } from "./routes/me.js";
 import { roadmapsRouter } from "./routes/roadmaps.js";
+import { catalogRouter } from "./routes/catalog.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -19,6 +20,8 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/me", meRouter);
 app.use("/api/v1/roadmaps", roadmapsRouter);
+// 학부, 트랙, 과목 조회(/departments, /tracks, /courses, /track-comparisons)
+app.use("/api/v1", catalogRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

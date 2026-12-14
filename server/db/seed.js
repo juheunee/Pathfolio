@@ -84,6 +84,16 @@ try {
       }),
       credits: c.credits,
     };
+    // 개설 학기(연도 생략 시 해마다 같은 패턴)
+    for (const o of c.offeredTerms) {
+      await insert("course_offered_terms", {
+        course_id: course[c.code].id,
+        term_code: o.termCode,
+        academic_year: o.academicYear ?? null,
+        is_sample: o.isSample,
+        source_note: o.note ?? null,
+      });
+    }
   }
 
   // 4) 선수과목
