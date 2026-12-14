@@ -242,6 +242,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 400: `courseId` 와 `itemId` 를 둘 다 또는 모두 안 보냄, 다른 로드맵의 `termId`, 없는 과목. 404: 남의 로드맵, 이 로드맵의 교과 카드가 아닌 `itemId`.
 - 근거: 학업이수가이드 2026-2 5·10쪽(학기 학점), 11쪽(재수강 C+ 이하), 41쪽(상상더학기는 2학기 18학점 중 최대 9학점).
+- 계약의 `remainingRequirements`(남은 졸업 요건)는 아직 응답에 없다. 졸업 시뮬레이션 계산을 구현할 때 추가한다.
 
 ## 5. 학사 기준 데이터 조회
 
@@ -292,5 +293,5 @@ POST 요청(종류별로 대상 칸 하나만):
 - `first`, `second`: `{ track, catalogYear, byCategory: { MAJOR_BASIC: { courseCount, credits, courses: [{ id, code, name, credits }] }, ... } }`
 - `sameDepartment`, `sameCollege`: 같은 학부, 같은 단과대학인지
 - `sharedCourses`: 두 트랙 모두에 있는 과목(한 트랙에만 인정, 총학점에 한 번만 셈)
-- `trackRequirements`: 로그인한 계정 입학년도 기준 트랙별 졸업 요건 행(`targetKey`: `TOTAL`, `MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`, `requiredValue`)
+- `trackRequirements`: 로그인한 계정 입학년도 기준 트랙별 졸업 요건 행(`targetKey`: `TOTAL`, `MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`, `requiredValue`). 입학년도에 맞는 기준이 없으면 빈 목록(다른 학번 기준으로 대신하지 않음)
 - `firstTrackAllowed`: 1트랙이 계정의 입학 단과대학 트랙인지(상상력인재학부는 항상 true, 학적 정보가 없으면 null)

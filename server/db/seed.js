@@ -135,13 +135,15 @@ try {
     ["POINTS", "EXTRACURRICULAR", 800],
   ];
   for (const [requirementType, targetKey, value] of requirements) {
+    // 트랙별 39학점(전기 3, 전필 15, 전선 21)은 17학번 이후 기준(25쪽), 나머지는 24학번 이후 기준
+    const isTrack = requirementType === "TRACK_CREDITS";
     await insert("graduation_requirements", {
-      admission_year_from: 2024,
+      admission_year_from: isTrack ? 2017 : 2024,
       curriculum_type: "융합전공Ⅰ",
       requirement_type: requirementType,
       target_key: targetKey,
       required_value: value,
-      source_note: GUIDE,
+      source_note: isTrack ? `${GUIDE} 25쪽` : GUIDE,
     });
   }
 

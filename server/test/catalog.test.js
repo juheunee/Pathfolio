@@ -153,6 +153,18 @@ test("1·2트랙 조합 비교", async () => {
   assert.equal(same.status, 400);
 });
 
+test("조합 비교: 2020학번 졸업생도 17학번 이후 트랙 졸업 요건(트랙당 39학점)을 받음", async () => {
+  const alumni = await login("demo-alumni");
+  const { status, body } = await api(
+    alumni,
+    "GET",
+    `/track-comparisons?firstTrackId=${track.MOBILE}&secondTrackId=${track.WEB}`,
+  );
+  assert.equal(status, 200);
+  assert.ok(body.trackRequirements.every((r) => r.admissionYearFrom === 2017));
+  assert.ok(body.trackRequirements.some((r) => r.targetKey === "TOTAL" && r.requiredValue === 39));
+});
+
 test("plan-check 와 카드 저장: 개설 학기, 이수 기록, 재수강, 중복", async () => {
   const roadmap = await newRoadmap(enrolled);
   const y1t1 = termOf(roadmap, 1, "1");

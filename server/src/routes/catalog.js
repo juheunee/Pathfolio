@@ -301,7 +301,7 @@ catalogRouter.get("/track-comparisons", requireAuth, async (req, res) => {
       .flatMap((x) => x.courses)
       .filter((c) => inB.has(c.id));
 
-    // 트랙별 졸업 요건(계정 입학년도에 맞는 행, 없으면 가장 최근 기준)
+    // 트랙별 졸업 요건(계정 입학년도 이하 기준 중 가장 최근 행). 맞는 기준이 없으면 빈 목록(다른 학번 기준은 보여 주지 않음)
     const [me] = (
       await conn.execute(
         `SELECT a.admission_year AS "admissionYear", d.college_name AS "collegeName", d.name AS "departmentName"
