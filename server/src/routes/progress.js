@@ -20,6 +20,9 @@ export function stringifyIds(value) {
 }
 
 const statusOf = (rows, key) => rows.find((r) => r.key === key);
+// 입학년도에 맞는 졸업 요건이 없을 때 안내(basis: null 과 함께)
+export const NO_BASIS_NOTICE = "입학년도에 맞는 졸업 요건이 없어 판정하지 않음(확인 필요)";
+const noticeOf = (basis, result) => (basis ? result.notice : `${result.notice}. ${NO_BASIS_NOTICE}`);
 
 // GET /api/v1/roadmaps/:roadmapId/progress: 학점(실제·계획), 비교과 포인트, 로드맵 진행률, 포인트 채우기 가능 여부
 progressRouter.get("/progress", async (req, res) => {
@@ -51,7 +54,7 @@ progressRouter.get("/progress", async (req, res) => {
       pointGuide: points.guide,
       roadmapCompletion: completion,
       basis,
-      notice: result.notice,
+      notice: noticeOf(basis, result),
     }),
   );
 });
@@ -75,7 +78,7 @@ progressRouter.get("/graduation-simulation", async (req, res) => {
       convertedToGeneralElective: result.convertedToGeneralElective,
       plannedAssignments: result.plannedAssignments,
       basis,
-      notice: result.notice,
+      notice: noticeOf(basis, result),
     }),
   );
 });

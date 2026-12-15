@@ -372,7 +372,7 @@ POST 요청(종류별로 대상 칸 하나만):
 - 로드맵 교과 카드는 아직 취득·수강하지 않은 과목만 계획 학점에 더한다. 두 트랙 모두 인정되는 과목은 같은 구분에서 더 모자란 트랙(동률이면 1트랙)에 배정한다(`plannedAssignments[].assumed: true`, 학교 배정 규칙 확인 전 가정). 두 트랙 모두에 없는 과목은 일반선택.
 - 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않는다. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 요건으로 판정하지 않는다.
 - 비교과: 학기당 200pt 인정, 넘친 몫은 200pt 한도로 다음 학기까지만 이월, 8학기차 400pt.
-- 계정 입학년도에 맞는 졸업 요건이 없으면 가장 최근 기준으로 계산하고 `basis.fallback: true`.
+- 계정 입학년도에 맞는 졸업 요건이 없으면 다른 학번 기준으로 대신 계산하지 않는다. `basis: null`, `requiredCredits: null`, 요건 목록은 빈 배열, `eligibleActual`·`eligibleWithPlan` 은 null, `notice` 에 "입학년도에 맞는 졸업 요건이 없어 판정하지 않음(확인 필요)"를 덧붙인다(트랙 비교 API 와 같은 방식).
 
 ### GET /api/v1/roadmaps/{id}/progress
 
@@ -385,11 +385,11 @@ POST 요청(종류별로 대상 칸 하나만):
     { "key": "TRACK_MAJOR_ELECTIVE:1", "label": "모바일소프트웨어트랙 전공선택", "required": 21, "actual": 3, "withPlan": 6, "trackId": "1" }
   ],
   "generalElective": { "actual": 0, "withPlan": 0, "reference": 21 },
-  "extracurricular": { "required": 800, "recognized": 600, "raw": 700, "byCategory": [{ "category": "자기이해·진로탐색", "rawPoints": 260 }],
+  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "자기이해·진로탐색", "rawPoints": 260 }],
                        "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
-  "pointGuide": { "remainingPoints": 200, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
+  "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
   "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
-  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "fallback": false, "isSample": false, "sourceNote": "..." },
+  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "isSample": false, "sourceNote": "..." },
   "notice": "학교 공식 판정 아님"
 }
 ```

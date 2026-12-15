@@ -158,3 +158,20 @@ test("비교과: 학기당 200pt, 넘친 몫은 다음 학기까지만 200pt 한
   assert.equal(last.recognized, 400);
   assert.equal(last.guide, null);
 });
+
+test("입학년도에 맞는 졸업 요건이 없으면 졸업 가능 여부를 판정하지 않음(빈 요건으로 충족 처리 금지)", () => {
+  const records = [
+    { courseId: 5, courseCode: "X", courseName: "x", courseCredits: 3, takenYear: 2024, termCode: "1", gradeLetter: "A0", earnedCredits: 3, recordCategory: "MAJOR_ELECTIVE", recognizedTrackId: 1 },
+  ];
+  const r = computeGraduation({
+    requirements: buildRequirements([]),
+    tracks: [{ id: 1, name: "A" }, { id: 2, name: "B" }],
+    records,
+    plannedCourses: [],
+    requiredCourses: {},
+    points: computePoints([], { admissionYear: 2024, currentOrdinal: 6 }),
+  });
+  assert.equal(r.eligibleActual, null);
+  assert.equal(r.eligibleWithPlan, null);
+  assert.deepEqual(r.missingCredits, []);
+});

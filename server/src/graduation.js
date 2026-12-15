@@ -176,9 +176,11 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
     }
   }
 
+  // 졸업 요건 기준이 없으면 판정하지 않음(빈 요건으로 "충족"이 되지 않게)
+  const hasBasis = req.total != null;
   return {
-    eligibleActual: rows.every((r) => r.metActual),
-    eligibleWithPlan: rows.every((r) => r.metWithPlan),
+    eligibleActual: hasBasis ? rows.every((r) => r.metActual) : null,
+    eligibleWithPlan: hasBasis ? rows.every((r) => r.metWithPlan) : null,
     requirements: rows,
     missingCredits: missing,
     missingCourses,

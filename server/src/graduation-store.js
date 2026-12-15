@@ -73,31 +73,21 @@ export function pointsFor(account, extracurricular, required) {
   });
 }
 
-// 입학년도에 맞는 졸업 요건. 맞는 행이 없으면 가장 최근 기준으로 계산하고 fallback 으로 알림
+// 입학년도에 맞는 졸업 요건. 맞는 행이 없으면 다른 학번 기준으로 대신 계산하지 않고 빈 목록(트랙 비교 API 와 같은 방식)
+// 다른 학번 기준의 판정이 공식처럼 보이지 않게 하려는 것. 호출하는 쪽에서 basis: null 과 확인 필요 안내를 내보냄
 async function loadRequirementRows(conn, account) {
-  const select = `SELECT requirement_type AS "requirementType", target_key AS "targetKey", required_value AS "requiredValue",
-                         curriculum_type AS "curriculumType", admission_year_from AS "admissionYearFrom",
-                         is_sample AS "isSample", source_note AS "sourceNote"
-                    FROM graduation_requirements`;
-  const dep = { departmentId: account.departmentId ?? null };
-  if (account.admissionYear != null) {
-    const rows = (
-      await conn.execute(
-        `${select} WHERE admission_year_from <= :y AND (admission_year_to IS NULL OR admission_year_to >= :y)
-                     AND (department_id IS NULL OR department_id = :departmentId)`,
-        { y: account.admissionYear, ...dep },
-      )
-    ).rows;
-    if (rows.length > 0) return { rows, fallback: false };
-  }
-  const rows = (
+  if (account.admissionYear == null) return [];
+  return (
     await conn.execute(
-      `${select} WHERE admission_year_from = (SELECT MAX(admission_year_from) FROM graduation_requirements)
-                   AND (department_id IS NULL OR department_id = :departmentId)`,
-      dep,
+      `SELECT requirement_type AS "requirementType", target_key AS "targetKey", required_value AS "requiredValue",
+              curriculum_type AS "curriculumType", admission_year_from AS "admissionYearFrom",
+              is_sample AS "isSample", source_note AS "sourceNote"
+         FROM graduation_requirements
+        WHERE admission_year_from <= :y AND (admission_year_to IS NULL OR admission_year_to >= :y)
+          AND (department_id IS NULL OR department_id = :departmentId)`,
+      { y: account.admissionYear, departmentId: account.departmentId ?? null },
     )
   ).rows;
-  return { rows, fallback: true };
 }
 
 // 트랙별 가장 최근 교육과정 연도의 인정 규칙. courseIds 를 주면 그 과목만
@@ -137,7 +127,7 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
   ];
 
   const account = await loadAccount(conn, accountId);
-  const { rows: reqRows, fallback } = await loadRequirementRows(conn, account);
+  const reqRows = await loadRequirementRows(conn, account);
   const requirements = buildRequirements(reqRows);
   const records = await loadRecords(conn, accountId);
   const extracurricular = await loadExtracurricular(conn, accountId);
@@ -182,13 +172,15 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
     result,
     points,
     completion: { totalItems: items.length, completedItems: completed, rate: items.length ? Math.round((completed / items.length) * 100) : 0 },
-    basis: {
-      admissionYear: account.admissionYear,
-      curriculumType: reqRows[0]?.curriculumType ?? null,
-      admissionYearFrom: reqRows[0]?.admissionYearFrom ?? null,
-      fallback,
-      isSample: reqRows.some((r) => r.isSample),
-      sourceNote: reqRows[0]?.sourceNote ?? null,
-    },
+    basis:
+      reqRows.length === 0
+        ? null
+        : {
+            admissionYear: account.admissionYear,
+            curriculumType: reqRows[0].curriculumType ?? null,
+            admissionYearFrom: reqRows[0].admissionYearFrom ?? null,
+            isSample: reqRows.some((r) => r.isSample),
+            sourceNote: reqRows[0].sourceNote ?? null,
+          },
   };
 }
