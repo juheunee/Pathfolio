@@ -175,3 +175,14 @@ test("입학년도에 맞는 졸업 요건이 없으면 졸업 가능 여부를 
   assert.equal(r.eligibleWithPlan, null);
   assert.deepEqual(r.missingCredits, []);
 });
+
+test("입학년도에 맞는 비교과 기준이 없으면 필요 포인트와 달성 안내를 내지 않음", () => {
+  const p = computePoints([{ earnedYear: 2024, termCode: "1", earnedPoints: 150, categoryName: "A" }], {
+    admissionYear: 2024,
+    currentOrdinal: 6,
+    required: null,
+  });
+  assert.equal(p.required, null);
+  assert.equal(p.recognized, 150);
+  assert.equal(p.guide, null);
+});

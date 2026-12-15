@@ -231,8 +231,9 @@ export function computePoints(records, { admissionYear, currentOrdinal, required
   const rawTotal = [...byTerm.values()].reduce((s, v) => s + v, 0);
 
   // 남은 학기에 더 받을 수 있는 최대치로 800pt 달성 가능 여부(불가능한 추천을 하지 않기 위해)
+  // required 가 null(입학년도에 맞는 졸업 요건 없음)이면 기준이 없어 안내하지 않음
   let guide = null;
-  if (currentOrdinal != null) {
+  if (currentOrdinal != null && required != null) {
     const remainingTerms = Math.max(0, 8 - currentOrdinal + 1);
     let maxMore = 0;
     for (let ord = currentOrdinal; ord <= 8; ord++) maxMore += cap(ord);

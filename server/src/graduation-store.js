@@ -69,13 +69,13 @@ export function pointsFor(account, extracurricular, required) {
   return computePoints(extracurricular, {
     admissionYear: account.admissionYear ?? new Date().getFullYear(),
     currentOrdinal: currentOrdinal(account),
-    required: required ?? 800,
+    required: required ?? null,
   });
 }
 
 // 입학년도에 맞는 졸업 요건. 맞는 행이 없으면 다른 학번 기준으로 대신 계산하지 않고 빈 목록(트랙 비교 API 와 같은 방식)
 // 다른 학번 기준의 판정이 공식처럼 보이지 않게 하려는 것. 호출하는 쪽에서 basis: null 과 확인 필요 안내를 내보냄
-async function loadRequirementRows(conn, account) {
+export async function loadRequirementRows(conn, account) {
   if (account.admissionYear == null) return [];
   return (
     await conn.execute(
