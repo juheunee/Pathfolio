@@ -38,6 +38,17 @@ const schema = z.object({
       syllabusUrl: url,
       sourceUrl: url,
       isSample: z.boolean().default(false),
+      // 개설 학기. academicYear 를 비우면 해마다 같은 개설 패턴(로드맵 배치 검사가 이 행으로 막음)
+      offeredTerms: z
+        .array(
+          z.object({
+            termCode: z.enum(["1", "2", "SUMMER", "WINTER", "SANGSANG"]),
+            academicYear: year.nullish(),
+            isSample: z.boolean().default(false),
+            note: text.nullish(),
+          }),
+        )
+        .default([]),
     }),
   ),
   rules: z.array(
@@ -104,6 +115,15 @@ export function loadAcademicData() {
     if (ruleKeys.has(key)) problems.push(`rules[${i}]: 같은 트랙, 과목, 연도 규칙 중복 ${key}`);
     ruleKeys.add(key);
   });
+  // DB 의 (과목, 학기, 연도) 중복 금지 제약과 같은 기준
+  data.courses.forEach((c) => {
+    const keys = new Set();
+    for (const o of c.offeredTerms) {
+      const key = `${o.termCode}/${o.academicYear ?? "매년"}`;
+      if (keys.has(key)) problems.push(`courses(${c.code}).offeredTerms: 같은 학기, 연도 중복 ${key}`);
+      keys.add(key);
+    }
+  });
   data.prerequisites.forEach((p, i) => {
     for (const code of [p.course, p.prerequisite]) {
       if (!courseCodes.has(code)) problems.push(`prerequisites[${i}]: 없는 과목 코드 ${code}`);
@@ -121,7 +141,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const d = loadAcademicData();
     console.log(
       `academic-data.json 확인 완료: 트랙 ${d.tracks.length}개, 과목 ${d.courses.length}개, ` +
-        `인정 규칙 ${d.rules.length}개, 선수과목 ${d.prerequisites.length}개, 비교과 카테고리 ${d.extracurricular.length}개`,
+        `인정 규칙 ${d.rules.length}개, 개설 학기 ${d.courses.reduce((n, c) => n + c.offeredTerms.length, 0)}개, 선수과목 ${d.prerequisites.length}개, 비교과 카테고리 ${d.extracurricular.length}개`,
     );
   } catch (e) {
     console.error(e.message);

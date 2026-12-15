@@ -33,6 +33,15 @@ export async function lockOwnRoadmap(conn, roadmapId, accountId) {
   if (r.rowsAffected === 0) throw notFound("로드맵을 찾을 수 없습니다.");
 }
 
+// 본인 로드맵인지 확인만(잠금, 수정 시각 갱신 없음). 조회 전용 검사에 사용, 남의 로드맵은 404
+export async function assertOwnRoadmap(conn, roadmapId, accountId) {
+  const r = await conn.execute(`SELECT 1 FROM roadmaps WHERE id = :roadmapId AND owner_id = :accountId`, {
+    roadmapId,
+    accountId,
+  });
+  if (r.rows.length === 0) throw notFound("로드맵을 찾을 수 없습니다.");
+}
+
 // 참조할 대상이 있는지 확인. table 은 코드에 적은 표 이름만 사용
 export async function assertExists(conn, table, id, field) {
   const r = await conn.execute(`SELECT 1 FROM ${table} WHERE id = :id`, { id });

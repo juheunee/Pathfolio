@@ -4,7 +4,8 @@ import { z } from "zod";
 import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { badRequest, notFound, parseOrThrow } from "../errors.js";
-import { assertExists, atLeastOne, idField, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { assertExists, assertOwnRoadmap, atLeastOne, idField, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { checkCoursePlacement } from "../plan-check.js";
 import { termsRouter } from "./roadmap-terms.js";
 import { itemsRouter } from "./roadmap-items.js";
 import { milestonesRouter } from "./milestones.js";
@@ -134,4 +135,49 @@ roadmapsRouter.put("/:roadmapId/representative", async (req, res) => {
     await conn.execute(`UPDATE roadmaps SET is_representative = TRUE WHERE id = :roadmapId`, { roadmapId });
   });
   res.json({ representativeRoadmapId: String(roadmapId) });
+});
+
+// POST /api/v1/roadmaps/:roadmapId/plan-check: 교과 카드를 학기 칸에 놓기 전 확인(저장하지 않음, ROAD-02)
+// 새 카드는 courseId(+isRetake), 이미 있는 카드를 옮길 때는 itemId 를 보낸다. 카드 저장 API 도 같은 규칙으로 다시 검사
+const planCheckSchema = z
+  .object({
+    termId: idField,
+    courseId: idField.optional(),
+    isRetake: z.boolean().default(false),
+    itemId: idField.optional(),
+  })
+  .strict()
+  .refine((b) => (b.courseId === undefined) !== (b.itemId === undefined), {
+    message: "courseId 와 itemId 중 하나만 보내 주세요.",
+    path: ["courseId"],
+  });
+
+roadmapsRouter.post("/:roadmapId/plan-check", async (req, res) => {
+  const roadmapId = toId(req.params.roadmapId);
+  const body = parseOrThrow(planCheckSchema, req.body ?? {});
+
+  const result = await withConnection(async (conn) => {
+    await assertOwnRoadmap(conn, roadmapId, req.accountId);
+    let { courseId, isRetake } = body;
+    if (body.itemId !== undefined) {
+      const [item] = (
+        await conn.execute(
+          `SELECT course_id AS "courseId", is_retake AS "isRetake"
+             FROM roadmap_items WHERE id = :itemId AND roadmap_id = :roadmapId AND kind = 'COURSE'`,
+          { itemId: body.itemId, roadmapId },
+        )
+      ).rows;
+      if (!item) throw notFound("교과 카드를 찾을 수 없습니다.");
+      ({ courseId, isRetake } = item);
+    }
+    return checkCoursePlacement(conn, {
+      roadmapId,
+      accountId: req.accountId,
+      termId: body.termId,
+      courseId,
+      isRetake,
+      excludeItemId: body.itemId,
+    });
+  });
+  res.json(result);
 });
