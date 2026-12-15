@@ -30,9 +30,10 @@ async function login(loginId) {
   return (await res.json()).accessToken;
 }
 
-async function deleteAllRoadmaps(token) {
+// 계정의 로드맵 삭제. title 을 주면 그 제목만 삭제(demo-alumni 의 시드 공개 로드맵 보존)
+async function deleteAllRoadmaps(token, title) {
   const { body } = await api(token, "GET", "/me/roadmaps");
-  for (const r of body.items) await api(token, "DELETE", `/roadmaps/${r.id}`);
+  for (const r of body.items) if (!title || r.title === title) await api(token, "DELETE", `/roadmaps/${r.id}`);
 }
 
 const createRoadmap = (token, title = "테스트 로드맵") =>
@@ -49,12 +50,12 @@ before(async () => {
     (r) => String(r.id),
   );
   await deleteAllRoadmaps(me);
-  await deleteAllRoadmaps(other);
+  await deleteAllRoadmaps(other, "테스트 로드맵");
 });
 
 after(async () => {
   await deleteAllRoadmaps(me);
-  await deleteAllRoadmaps(other);
+  await deleteAllRoadmaps(other, "테스트 로드맵");
   server.close();
   await closePool();
 });
@@ -184,7 +185,7 @@ test("카드는 종류에 맞는 대상만 받고 저장 후 재조회해도 같
   const detail = (await api(me, "GET", `/roadmaps/${roadmap.id}`)).body;
   assert.deepEqual(detail.terms[0].items, [course.body]);
   await deleteAllRoadmaps(me);
-  await deleteAllRoadmaps(other);
+  await deleteAllRoadmaps(other, "테스트 로드맵");
 });
 
 test("카드 이동과 삭제 뒤 칸별 순서가 0부터 이어지고 완료 표시는 시각과 함께 저장", async () => {
