@@ -72,7 +72,8 @@ before(async () => {
   friend = await login("demo-freshman");
   stranger = await login("demo-admin");
   tracks = (await query(`SELECT id AS "id" FROM tracks ORDER BY id`)).map((r) => String(r.id));
-  courseId = String((await query(`SELECT id AS "id" FROM courses WHERE code = 'CTE0001'`))[0].id);
+  // 카드 추가는 배치 검사를 거치므로 demo-enrolled 가 이수하지 않은 과목 사용
+  courseId = String((await query(`SELECT id AS "id" FROM courses WHERE code = 'V020016'`))[0].id);
   await cleanUp();
 });
 
@@ -129,7 +130,7 @@ test("공유 상세: 작성자 신원은 고른 항목만, 계정 ID와 카드 �
   const shared = (await api(stranger, "GET", `/shared/roadmaps/${roadmap.id}`)).body;
   assert.deepEqual(shared.author, { type: "STUDENT", displayName: null, email: "demo-enrolled@example.com" });
   const card = shared.terms[0].items[0];
-  assert.equal(card.courseCode, "CTE0001");
+  assert.equal(card.courseCode, "V020016");
   for (const key of ["resultNote", "completedAt", "isRetake"]) assert.equal(key in card, false, key);
   for (const key of ["ownerId", "accountId", "showName", "showEmail"]) assert.equal(key in shared, false, key);
 

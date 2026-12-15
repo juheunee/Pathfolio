@@ -78,7 +78,7 @@ pnpm dev:client   # 화면 실행 → http://localhost:5173
 ## 3. 검증
 
 ```bash
-pnpm --filter pathfolio-client test  # API 요청·오류 처리 회귀 검사 (DB 불필요)
+pnpm test:client  # API 요청·오류 처리 회귀 검사 (DB 불필요)
 pnpm test:server  # 로그인, /me, 401, 로드맵 저장·재조회 (db:migrate, db:seed 후 실행)
 ```
 

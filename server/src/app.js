@@ -4,6 +4,7 @@ import cors from "cors";
 import { authRouter } from "./routes/auth.js";
 import { meRouter } from "./routes/me.js";
 import { roadmapsRouter } from "./routes/roadmaps.js";
+import { catalogRouter } from "./routes/catalog.js";
 import { sharingRouter } from "./routes/sharing.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
@@ -22,6 +23,8 @@ app.use("/api/v1/me", meRouter);
 // 공개 범위, 공개 목록, 공유 상세, 가져오기. /roadmaps/... 주소도 있어 roadmapsRouter 의 로그인 검사가 두 번 돌지 않게 먼저 연결
 app.use("/api/v1", sharingRouter);
 app.use("/api/v1/roadmaps", roadmapsRouter);
+// 학부, 트랙, 과목 조회(/departments, /tracks, /courses, /track-comparisons)
+app.use("/api/v1", catalogRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

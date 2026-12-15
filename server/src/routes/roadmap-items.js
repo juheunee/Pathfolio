@@ -1,9 +1,11 @@
 // 로드맵 카드: 교과, 비교과, 학사제도, 교외활동 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제
+// 교과 카드는 넣을 때와 다른 학기로 옮길 때 plan-check 와 같은 규칙으로 검사(ROAD-02)
 import { Router } from "express";
 import { z } from "zod";
 import { inTransaction } from "../db.js";
 import { notFound, parseOrThrow } from "../errors.js";
 import { assertExists, assertTerm, atLeastOne, idField, loadItems, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { checkCoursePlacement, throwIfBlocked } from "../plan-check.js";
 
 export const itemsRouter = Router({ mergeParams: true });
 
@@ -56,7 +58,8 @@ async function reorderTerm(conn, termId, placeId, position) {
 async function findItem(conn, roadmapId, itemId) {
   const [item] = (
     await conn.execute(
-      `SELECT term_id AS "termId", completed_at AS "completedAt"
+      `SELECT term_id AS "termId", completed_at AS "completedAt", kind AS "kind", course_id AS "courseId",
+              is_retake AS "isRetake"
          FROM roadmap_items WHERE id = :itemId AND roadmap_id = :roadmapId`,
       { itemId, roadmapId },
     )
@@ -75,6 +78,17 @@ itemsRouter.post("/", async (req, res) => {
     await assertTerm(conn, roadmapId, body.termId);
     const target = TARGETS[body.kind];
     if (target) await assertExists(conn, target[0], body[target[1]], target[1]);
+    if (body.kind === "COURSE") {
+      throwIfBlocked(
+        await checkCoursePlacement(conn, {
+          roadmapId,
+          accountId: req.accountId,
+          termId: body.termId,
+          courseId: body.courseId,
+          isRetake: body.isRetake,
+        }),
+      );
+    }
 
     const r = await conn.execute(
       `INSERT INTO roadmap_items
@@ -127,7 +141,21 @@ itemsRouter.patch("/:itemId", async (req, res) => {
 
     if (body.termId !== undefined || body.sortOrder !== undefined) {
       const termId = body.termId ?? current.termId;
-      if (termId !== current.termId) await assertTerm(conn, roadmapId, termId);
+      if (termId !== current.termId) {
+        await assertTerm(conn, roadmapId, termId);
+        if (current.kind === "COURSE") {
+          throwIfBlocked(
+            await checkCoursePlacement(conn, {
+              roadmapId,
+              accountId: req.accountId,
+              termId,
+              courseId: current.courseId,
+              isRetake: current.isRetake,
+              excludeItemId: itemId,
+            }),
+          );
+        }
+      }
       await reorderTerm(conn, termId, itemId, body.sortOrder);
       if (termId !== current.termId) await reorderTerm(conn, current.termId);
     }

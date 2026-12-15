@@ -51,6 +51,18 @@ pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기�
 | `liberalArea` | | 선택필수교양이면 배분이수 영역 |
 | `summary`, `profileUrl`, `syllabusUrl`, `sourceUrl` | | 교과목 프로파일 요약, 프로파일, 수업계획서, 출처 주소 |
 | `isSample` | | 시연용이면 `true` |
+| `offeredTerms` | | 개설 학기 목록. 아래 표 |
+
+`offeredTerms` 한 줄 = "이 과목은 이 학기에 열린다". 로드맵 배치 검사(`plan-check`)가 사용한다.
+
+| 칸 | 필수 | 설명 |
+| --- | --- | --- |
+| `termCode` | ✅ | `1`, `2`, `SUMMER`, `WINTER`, `SANGSANG` |
+| `academicYear` | | 비우면 **해마다 같은 개설 패턴**. 이 행이 있는 과목만 다른 학기 배치를 막는다. 특정 연도에 열린 기록(예: 2026-2 강의정보 책자)은 연도를 적고, 이것만으로는 막지 않는다 |
+| `isSample` | | 공식 확인 전 가정이면 `true` |
+| `note` | | 근거나 "확인 필요" |
+
+예: `"offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }]`
 
 ### `rules` (트랙별 인정 규칙)
 

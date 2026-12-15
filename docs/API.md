@@ -24,7 +24,7 @@
 { "error": { "code": "INVALID_REQUEST", "message": "입력값을 확인해 주세요.", "details": [{ "field": "loginId", "message": "아이디를 입력해 주세요." }] } }
 ```
 
-- 화면은 `error.message` 를 보여 주고, 분기는 `error.code` 로 한다. `details` 는 400 일 때만.
+- 화면은 `error.message` 를 보여 주고, 분기는 `error.code` 로 한다. `details` 는 400(입력 칸 목록)과 교과 카드 배치 오류(409 `ALREADY_EXISTS`, 422, 아래 plan-check 의 `blockingIssues`, `warnings` 포함)일 때.
 
 | HTTP | code | 언제 |
 | --- | --- | --- |
@@ -34,6 +34,9 @@
 | 404 | `NOT_FOUND` | 없는 주소, 없거나 다른 사람의 로드맵, 학기 칸, 카드, 마일스톤(존재 여부를 알리지 않음) |
 | 409 | `ALREADY_EXISTS` | 같은 학년에 이미 있는 학기 칸 추가 |
 | 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제, 가져오기 요청 키를 다른 요청에 재사용 |
+| 409 | `ALREADY_EXISTS` | 같은 로드맵에 이미 있는 교과 카드 추가 |
+| 422 | `COURSE_NOT_OFFERED` | 그 학기에 열리지 않는다고 확인된 과목을 학기 칸에 추가, 이동 |
+| 422 | `RETAKE_NOT_ALLOWED` | 이미 이수(B0 이상)했거나 수강 중인 과목, 재수강 표시 없이 C+ 이하 과목 추가, 이수한 적 없는 과목에 재수강 표시 |
 | 500 | `INTERNAL_ERROR` | 서버 내부 오류 |
 
 ## 2. 목록
@@ -50,6 +53,13 @@
 | POST, DELETE | `/api/v1/roadmaps/{id}/terms[/{termId}]` | 계절학기, 상상더학기 칸 추가, 빈 칸 삭제 | 필요 |
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/items[/{itemId}]` | 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제 | 필요 |
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/milestones[/{milestoneId}]` | 졸업 후 1~5년 마일스톤 추가, 수정, 삭제 | 필요 |
+| POST | `/api/v1/roadmaps/{id}/plan-check` | 교과 카드 배치 전 확인(저장 안 함) | 필요 |
+| GET | `/api/v1/departments` | 학부 목록 | 필요 |
+| GET | `/api/v1/tracks[?departmentId=]` | 트랙 목록 | 필요 |
+| GET | `/api/v1/tracks/{trackId}` | 트랙 한 개 | 필요 |
+| GET | `/api/v1/tracks/{trackId}/courses[?catalogYear=]` | 트랙 분석: 인정 구분별 과목, 내 이수 기록 | 필요 |
+| GET | `/api/v1/courses` | 과목 검색(이름·코드, 트랙·인정 구분, 학점, 학기 개설 여부, 커서 페이지) | 필요 |
+| GET | `/api/v1/track-comparisons?firstTrackId=&secondTrackId=` | 1·2트랙 조합 비교 | 필요 |
 | PATCH | `/api/v1/roadmaps/{id}/visibility` | 공개 범위, 이름·이메일 공개 변경 | 필요 |
 | GET | `/api/v1/public/roadmaps` | 공개 로드맵 목록(PUBLIC, ANONYMOUS) | 필요 |
 | GET | `/api/v1/shared/roadmaps/{id}` | 다른 사람 로드맵 읽기 전용 상세 | 필요 |
@@ -195,6 +205,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ```
 
 - 201, 칸 맨 뒤에 추가한 카드(위 상세의 `items` 한 줄 모양).
+- 교과 카드는 저장 전에 아래 plan-check 와 같은 규칙으로 검사한다. 막는 문제가 있으면 409 `ALREADY_EXISTS`(같은 로드맵 중복) 또는 422(`COURSE_NOT_OFFERED`, `RETAKE_NOT_ALLOWED`). 경고만 있으면 저장한다. PATCH 로 교과 카드를 다른 학기로 옮길 때는 개설 학기만 다시 막고 학점은 경고.
 - 400: 종류와 맞지 않는 칸, 다른 로드맵의 `termId`, 없는 대상 ID(`details[].field` 에 칸 이름).
 - PATCH `/items/{itemId}`: `termId`(학기 이동), `sortOrder`(대상 칸 안 0부터 위치, 생략하면 이동 시 맨 뒤), `isCompleted`, `resultNote`(null 이면 지움), `completedAt`(`isCompleted: true` 일 때만, 생략하면 처음 완료한 시각) 중 보낸 칸만 수정. 서버가 이동한 칸과 원래 칸의 순서를 0부터 다시 매긴다. 수정된 카드 반환.
 - DELETE `/items/{itemId}` → 204. 같은 칸의 순서를 다시 매긴다.
@@ -205,7 +216,91 @@ POST 요청(종류별로 대상 칸 하나만):
 - PATCH `/milestones/{milestoneId}`: 보낸 칸만 수정, 마일스톤 반환. 빈 본문은 400.
 - DELETE `/milestones/{milestoneId}` → 204.
 
-## 5. 공유, 가져오기
+### POST /api/v1/roadmaps/{id}/plan-check
+
+교과 카드를 학기 칸에 놓기 전 확인한다(저장하지 않음). 화면은 드래그 중 놓을 수 없는 칸을 흐리게 하고 경고 문구를 보여 줄 때 쓴다.
+
+- 새 카드: `{ "termId": "51", "courseId": "7", "isRetake": false }`
+- 이미 있는 카드를 옮길 때: `{ "termId": "52", "itemId": "301" }` (그 카드 학점은 칸 합계에서 빼고, 중복·이수 기록은 다시 보지 않음)
+
+```json
+{
+  "allowed": false,
+  "blockingIssues": [
+    { "code": "COURSE_NOT_OFFERED", "message": "선택한 학기에 개설되지 않는 과목입니다.",
+      "details": { "courseId": "7", "termCode": "1", "offeredTermCodes": ["2"], "isSample": true } }
+  ],
+  "warnings": [],
+  "plannedCredits": 3,
+  "creditLimit": { "limit": 18, "carryoverMax": 21 }
+}
+```
+
+| 구분 | code | 조건 |
+| --- | --- | --- |
+| 막음 | `COURSE_NOT_OFFERED` | 해마다 같은 개설 패턴(`academicYear` 없는 개설 학기)이 있는데 그 학기가 아님 |
+| 막음 | `DUPLICATE_COURSE` | 같은 로드맵에 같은 과목 카드가 이미 있음(저장 API 는 409 `ALREADY_EXISTS`) |
+| 막음 | `RETAKE_NOT_ALLOWED` | 가장 최근 이수 기록이 B0 이상, 수강 중(성적 없음), C+ 이하인데 재수강 표시 없음(`details.retakeEligible: true`), 이수 기록 없이 재수강 표시 |
+| 경고 | `CREDIT_LIMIT_EXCEEDED` | 칸 교과 학점 합이 정규학기 18, 계절학기 6, 상상더학기 9 초과. 같은 학년 2학기와 상상더학기 칸의 합이 18 초과일 때도 경고(`details.scope: "SECOND_TERM_WITH_SANGSANG"`, `combinedCredits`). 정규학기는 이월 포함 최대 21 안내. 차단 여부는 학교 확인 전이라 경고만 |
+| 경고 | `OFFERING_UNVERIFIED` | 개설 패턴 자료가 없어 확인 필요 |
+
+- 400: `courseId` 와 `itemId` 를 둘 다 또는 모두 안 보냄, 다른 로드맵의 `termId`, 없는 과목. 404: 남의 로드맵, 이 로드맵의 교과 카드가 아닌 `itemId`.
+- 근거: 학업이수가이드 2026-2 5·10쪽(학기 학점), 11쪽(재수강 C+ 이하), 41쪽(상상더학기는 2학기 18학점 중 최대 9학점).
+- 계약의 `remainingRequirements`(남은 졸업 요건)는 아직 응답에 없다. 졸업 시뮬레이션 계산을 구현할 때 추가한다.
+
+## 5. 학사 기준 데이터 조회
+
+모두 로그인 필요. 학사 정보에는 `isSample`(시연용 가정 여부), `sourceNote`(출처)가 붙는다. 연계/융합 용어는 팀 확정 전이라 조합 비교는 `sameDepartment`, `sameCollege` 사실값만 준다.
+
+### GET /api/v1/departments, /api/v1/tracks, /api/v1/tracks/{trackId}
+
+- 학부: `{ "items": [{ "id", "name", "collegeName", "trackCount", "isSample", "sourceNote" }], "nextCursor": null }`
+- 트랙: `{ "id", "code", "name", "formerName", "department": { "id", "name", "collegeName" }, "educationGoal", "careerSummary", "isSample", "sourceNote" }`. 목록은 `?departmentId=` 로 거른다. 없는 트랙은 404.
+
+### GET /api/v1/tracks/{trackId}/courses
+
+트랙 분석(S-07). `catalogYear` 를 생략하면 그 트랙의 가장 최근 교육과정 연도. 전공기초 → 전공필수 → 전공선택, 권장 학년 순.
+
+```json
+{
+  "track": { "id": "1", "code": "MOBILE", "name": "모바일소프트웨어트랙", "...": "..." },
+  "catalogYear": 2026,
+  "items": [
+    { "id": "1", "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3, "isIndustryProject": false,
+      "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "isSample": false }],
+      "recognitionCategory": "MAJOR_BASIC", "recommendedYear": null, "recommendedTermCode": null,
+      "ruleIsSample": false, "ruleSourceNote": "강의정보 책자 76~77쪽",
+      "myRecord": { "takenYear": 2024, "termCode": "1", "gradeLetter": "A0", "earnedCredits": 3 },
+      "isSample": false, "sourceNote": null }
+  ]
+}
+```
+
+`myRecord` 는 본인의 그 과목 가장 최근 이수 기록(없으면 null).
+
+### GET /api/v1/courses
+
+| 쿼리 | 설명 |
+| --- | --- |
+| `query` | 이름 또는 과목 코드에 포함(대소문자 무시, 50자 이하) |
+| `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목 |
+| `credits` | 학점 |
+| `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
+| `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
+
+항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category" }]`, `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+
+### GET /api/v1/track-comparisons?firstTrackId=&secondTrackId=
+
+조합 비교(S-08). 두 ID 가 같으면 400.
+
+- `first`, `second`: `{ track, catalogYear, byCategory: { MAJOR_BASIC: { courseCount, credits, courses: [{ id, code, name, credits }] }, ... } }`
+- `sameDepartment`, `sameCollege`: 같은 학부, 같은 단과대학인지
+- `sharedCourses`: 두 트랙 모두에 있는 과목(한 트랙에만 인정, 총학점에 한 번만 셈)
+- `trackRequirements`: 로그인한 계정 입학년도 기준 트랙별 졸업 요건 행(`targetKey`: `TOTAL`, `MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`, `requiredValue`). 입학년도에 맞는 기준이 없으면 빈 목록(다른 학번 기준으로 대신하지 않음)
+- `firstTrackAllowed`: 1트랙이 계정의 입학 단과대학 트랙인지(상상력인재학부는 항상 true, 학적 정보가 없으면 null)
+
+## 6. 공유, 가져오기
 
 - 열람 가능한 로드맵: 작성자 본인, `PUBLIC`, `ANONYMOUS`, 수락된 친구의 `FRIENDS`. `PRIVATE` 는 친구도 볼 수 없다. 볼 수 없는 로드맵은 없는 로드맵과 같은 404.
 - 공유 응답에는 계정 ID, 성적 원장, 카드의 완료 메모·완료 시각·재수강 표시를 넣지 않는다. 작성자 이름·이메일은 `PUBLIC` 에서 작성자가 고른 것만, `ANONYMOUS` 는 둘 다 null.
@@ -261,4 +356,4 @@ POST 요청(종류별로 대상 칸 하나만):
 - 학기 칸, 카드, 마일스톤을 한 트랜잭션으로 복사한다. 카드의 완료 표시·메모·재수강 표시는 복사하지 않는다. 원본은 바뀌지 않는다.
 - 성공 1회마다 원본의 가져오기 수 +1. 응답을 못 받아 **같은 키로 다시 보내면** 처음 만든 로드맵을 그대로 201 로 돌려주고 수를 올리지 않는다.
 - 400: 키 없음·형식 오류, 내 로드맵. 404: 없거나 볼 수 없는 로드맵, 같은 키로 만든 복사본을 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 원본에 사용.
-- 카드 가져오기(`POST /roadmaps/{id}/items/import`)는 배치 검사(plan-check) 병합 후 추가 예정.
+- 카드 가져오기(`POST /roadmaps/{id}/items/import`)는 다음 PR 에서 추가 예정.

@@ -32,7 +32,7 @@
 
 ## 검증과 보고
 
-검증 명령은 루트의 pnpm build:client(화면 빌드), pnpm --filter server data:check(학사 JSON 검사), pnpm test:server(서버 통합 테스트, node --test)다. 서버 테스트는 로컬 Oracle에 pnpm db:up, pnpm db:migrate, pnpm db:seed를 실행한 뒤 돌린다. pnpm dev:client와 pnpm dev:server는 개발 서버 실행 명령이다. 실행 절차는 [docs/SETUP.md](docs/SETUP.md)를 따른다.
+검증 명령은 루트의 pnpm build:client(화면 빌드), pnpm test:client(화면 단위 테스트, node --test), pnpm --filter server data:check(학사 JSON 검사), pnpm test:server(서버 통합 테스트, node --test)다. 서버 테스트는 로컬 Oracle에 pnpm db:up, pnpm db:migrate, pnpm db:seed를 실행한 뒤 돌린다. pnpm dev:client와 pnpm dev:server는 개발 서버 실행 명령이다. 실행 절차는 [docs/SETUP.md](docs/SETUP.md)를 따른다.
 
 변경에 따라 빌드·데이터 검사와 수동 시연을 실행한다. 최소 확인 대상은 인증·계정 격리, 학기 학점·재수강, 로드맵 저장·재조회, 공개 권한, 전체/카드 가져오기 집계, 빈 상태·오류다. 실행하지 않은 검증은 통과로 적지 않는다. 작업 종료 시 **변경 파일과 이유 → 실행한 명령·결과 → 미검증 사항·남은 결정** 순서로 보고한다.
 
