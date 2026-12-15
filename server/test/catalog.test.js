@@ -95,7 +95,7 @@ test("트랙 분석: 인정 구분별 과목과 내 이수 기록", async () => 
   const adv = body.items.find((c) => c.code === "V021006");
   assert.deepEqual(
     adv.offeredTerms.map((o) => [o.termCode, o.academicYear]),
-    [["2", null], ["2", 2026]],
+    [["2", null], ["2", 2024], ["2", 2025], ["2", 2026]],
   );
   // 기초 → 필수 → 선택 순서
   const order = { MAJOR_BASIC: 1, MAJOR_REQUIRED: 2, MAJOR_ELECTIVE: 3 };
