@@ -9,12 +9,15 @@ import { checkCoursePlacement } from "../plan-check.js";
 import { termsRouter } from "./roadmap-terms.js";
 import { itemsRouter } from "./roadmap-items.js";
 import { milestonesRouter } from "./milestones.js";
+import { progressRouter } from "./progress.js";
 
 export const roadmapsRouter = Router();
 roadmapsRouter.use(requireAuth);
 roadmapsRouter.use("/:roadmapId/terms", termsRouter);
 roadmapsRouter.use("/:roadmapId/items", itemsRouter);
 roadmapsRouter.use("/:roadmapId/milestones", milestonesRouter);
+// GET /:roadmapId/progress, /:roadmapId/graduation-simulation
+roadmapsRouter.use("/:roadmapId", progressRouter);
 
 // 새 로드맵의 1~4학년 1, 2학기 칸. 계절학기, 상상더학기 칸은 사용자가 추가
 const REGULAR_TERMS = [1, 2, 3, 4].flatMap((planYear) => ["1", "2"].map((termCode) => ({ planYear, termCode })));

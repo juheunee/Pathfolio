@@ -150,12 +150,14 @@ try {
   }
 
   // 7) 비교과 카테고리, 프로그램
+  const categoryIds = [];
   for (const c of data.extracurricular) {
     const categoryId = await insert("extracurricular_categories", {
       name: c.category,
       is_sample: c.isSample,
       source_note: c.sourceUrl ?? null,
     });
+    categoryIds.push(categoryId);
     for (const p of c.programs) {
       await insert("extracurricular_programs", {
         category_id: categoryId,
@@ -285,12 +287,30 @@ try {
   // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
   await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });
 
+  // 13) 비교과 포인트(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 250pt)을, 졸업생은 800pt 달성을 보여 줌
+  //     [계정, 카테고리 순번(academic-data.json 의 extracurricular 순서), 연도, 학기, 포인트]
+  const pointRecords = [
+    ["demo-enrolled", 0, 2024, "1", 120], ["demo-enrolled", 1, 2024, "2", 250], ["demo-enrolled", 2, 2025, "1", 90],
+    ["demo-enrolled", 0, 2025, "2", 140], ["demo-enrolled", 1, 2026, "1", 100],
+    ...[2020, 2021, 2022, 2023].flatMap((y) => [["demo-alumni", 0, y, "1", 100], ["demo-alumni", 1, y, "2", 110]]),
+  ];
+  for (const [loginId, categoryIndex, earnedYear, termCode, earnedPoints] of pointRecords) {
+    await insert("extracurricular_records", {
+      account_id: account[loginId],
+      category_id: categoryIds[categoryIndex],
+      earned_points: earnedPoints,
+      earned_year: earnedYear,
+      term_code: termCode,
+      is_sample: true,
+    });
+  }
+
   await conn.commit();
   console.log(
     `시드 완료: 계정 ${accounts.length}개, 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
-      `이수 내역 ${records.length}개, 비교과 카테고리 ${data.extracurricular.length}개, 직무 ${Object.keys(job).length}개, ` +
-      `공개 시연 로드맵 ${demoRoadmaps.length}개, 친구 관계 1쌍`,
+      `이수 내역 ${records.length}개, 비교과 포인트 ${pointRecords.length}개, 비교과 카테고리 ${data.extracurricular.length}개, ` +
+      `직무 ${Object.keys(job).length}개, 공개 시연 로드맵 ${demoRoadmaps.length}개, 친구 관계 1쌍`,
   );
 } catch (e) {
   await conn.rollback();

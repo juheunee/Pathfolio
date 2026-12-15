@@ -54,6 +54,10 @@
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/items[/{itemId}]` | 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제 | 필요 |
 | POST, PATCH, DELETE | `/api/v1/roadmaps/{id}/milestones[/{milestoneId}]` | 졸업 후 1~5년 마일스톤 추가, 수정, 삭제 | 필요 |
 | POST | `/api/v1/roadmaps/{id}/plan-check` | 교과 카드 배치 전 확인(저장 안 함) | 필요 |
+| GET | `/api/v1/roadmaps/{id}/progress` | 로드맵별 진행률: 학점(실제·계획), 비교과 포인트, 로드맵 진행률 | 필요 |
+| GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
+| GET | `/api/v1/me/academic-records` | 내 교과 이수 원장(조회 전용) | 필요 |
+| GET | `/api/v1/me/extracurricular-records` | 내 비교과 포인트 원장과 인정 포인트 | 필요 |
 | GET | `/api/v1/departments` | 학부 목록 | 필요 |
 | GET | `/api/v1/tracks[?departmentId=]` | 트랙 목록 | 필요 |
 | GET | `/api/v1/tracks/{trackId}` | 트랙 한 개 | 필요 |
@@ -357,3 +361,55 @@ POST 요청(종류별로 대상 칸 하나만):
 - 성공 1회마다 원본의 가져오기 수 +1. 응답을 못 받아 **같은 키로 다시 보내면** 처음 만든 로드맵을 그대로 201 로 돌려주고 수를 올리지 않는다.
 - 400: 키 없음·형식 오류, 내 로드맵. 404: 없거나 볼 수 없는 로드맵, 같은 키로 만든 복사본을 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 원본에 사용.
 - 카드 가져오기(`POST /roadmaps/{id}/items/import`)는 다음 PR 에서 추가 예정.
+
+## 7. 진행률과 졸업 시뮬레이션
+
+학교 공식 판정이 아니다(`notice: "학교 공식 판정 아님"`). **실제**(확정 성적으로 취득)와 **계획**(실제 + 수강 중 + 로드맵 교과 카드)을 나눠 계산한다. 로드맵마다 1·2트랙 조합이 달라 결과가 다르다. 근거: 학업이수가이드 2026-2 11쪽(재수강), 14쪽(130학점, 800pt), 15쪽(교양), 25쪽(트랙별 전기 3·전필 15·전선 21), 35~36쪽(비교과), 38쪽(트랙 변경).
+
+계산 규칙:
+- 같은 과목 기록이 여러 줄(재수강)이면 학점은 한 번, 성적은 가장 최근 확정 성적, 이수구분·인정 트랙은 처음 기록을 따른다. F 는 0학점. 성적이 없는 기록은 수강 중으로 보고 계획에만 넣는다.
+- 공식 기록의 인정 트랙이 로드맵 조합에 없으면 그 전공 학점은 일반선택으로 바뀐다(`convertedToGeneralElective`).
+- 로드맵 교과 카드는 아직 취득·수강하지 않은 과목만 계획 학점에 더한다. 두 트랙 모두 인정되는 과목은 같은 구분에서 더 모자란 트랙(동률이면 1트랙)에 배정한다(`plannedAssignments[].assumed: true`, 학교 배정 규칙 확인 전 가정). 두 트랙 모두에 없는 과목은 일반선택.
+- 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않는다. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 요건으로 판정하지 않는다.
+- 비교과: 학기당 200pt 인정, 넘친 몫은 200pt 한도로 다음 학기까지만 이월, 8학기차 400pt.
+- 계정 입학년도에 맞는 졸업 요건이 없으면 다른 학번 기준으로 대신 계산하지 않는다. `basis: null`, `requiredCredits: null`, 요건 목록은 빈 배열, `eligibleActual`·`eligibleWithPlan` 은 null, `notice` 에 "입학년도에 맞는 졸업 요건이 없어 판정하지 않음(확인 필요)"를 덧붙인다(트랙 비교 API 와 같은 방식).
+
+### GET /api/v1/roadmaps/{id}/progress
+
+```json
+{
+  "roadmapId": "12", "tracks": [{ "id": "1", "name": "모바일소프트웨어트랙" }, { "id": "2", "name": "웹공학트랙" }],
+  "earnedCredits": 23, "inProgressCredits": 0, "plannedCredits": 3, "requiredCredits": 130,
+  "creditsByCategory": [
+    { "key": "TOTAL_CREDITS", "label": "졸업 학점", "required": 130, "actual": 23, "withPlan": 26 },
+    { "key": "TRACK_MAJOR_ELECTIVE:1", "label": "모바일소프트웨어트랙 전공선택", "required": 21, "actual": 3, "withPlan": 6, "trackId": "1" }
+  ],
+  "generalElective": { "actual": 0, "withPlan": 0, "reference": 21 },
+  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "자기이해·진로탐색", "rawPoints": 260 }],
+                       "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
+  "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
+  "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
+  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "isSample": false, "sourceNote": "..." },
+  "notice": "학교 공식 판정 아님"
+}
+```
+
+- `creditsByCategory[].key`: `TOTAL_CREDITS`, `MAJOR_CREDITS`, `TRACK_TOTAL:{trackId}`, `TRACK_MAJOR_BASIC|MAJOR_REQUIRED|MAJOR_ELECTIVE:{trackId}`, `LIBERAL_CREDITS`, `LIBERAL_REQUIRED`, `LIBERAL_DISTRIBUTION`, `LIBERAL_AREAS`(영역 수).
+- `plannedCredits` = 계획 합계 − 실제 − 수강 중. `roadmapCompletion` 은 완료 체크했거나 공식 기록에서 취득이 확인된 교과 카드 수.
+- `pointGuide`: 지금 학기부터 8학기까지 더 받을 수 있는 최대 포인트로 800pt 달성 가능 여부. 졸업생은 null.
+
+### GET /api/v1/roadmaps/{id}/graduation-simulation
+
+- `eligibleActual`, `eligibleWithPlan`: 실제만, 계획 포함 졸업 요건 충족 여부
+- `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId? }` (비교과 `EXTRACURRICULAR_POINTS` 포함)
+- `missingCredits[]`: 계획까지 넣어도 모자란 요건 `{ key, label, shortBy }`
+- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits }`
+- `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
+- 남의 로드맵은 404.
+
+### GET /api/v1/me/academic-records, /api/v1/me/extracurricular-records
+
+조회 전용. 학생이 고치는 API 는 없다.
+
+- 교과: `items[]`(기록 그대로, 재수강 이력 포함: `course`, `takenYear`, `termCode`, `gradeLetter`(수강 중이면 null), `earnedCredits`, `recordCategory`, `recognizedTrack`, `isSample`)와 `courses[]`(과목별 현재 상태: `status` 가 `EARNED`, `IN_PROGRESS`, `RETAKING`, `FAILED`, `earnedCredits`, `retakeCount`)
+- 비교과: `items[]`(학기별 기록)와 `recognized`(`required`, `recognized`, `raw`, `byCategory`, `terms`, `guide`)

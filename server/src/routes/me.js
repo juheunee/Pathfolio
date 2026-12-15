@@ -3,6 +3,9 @@ import { Router } from "express";
 import { query, withConnection } from "../db.js";
 import { requireAuth, defaultMode, effectiveMode } from "../auth.js";
 import { listRoadmaps } from "../roadmap-store.js";
+import { loadAccount, loadExtracurricular, loadRecords, pointsFor } from "../graduation-store.js";
+import { summarizeRecords } from "../graduation.js";
+import { stringifyIds } from "./progress.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -55,4 +58,42 @@ meRouter.get("/", async (req, res) => {
 meRouter.get("/roadmaps", async (req, res) => {
   const items = await withConnection((conn) => listRoadmaps(conn, req.accountId));
   res.json({ items, nextCursor: null });
+});
+
+// GET /api/v1/me/academic-records: 본인 교과 이수 원장(조회 전용, 학생 수정 API 없음, PROG-02)
+// items 는 기록 그대로(재수강 이력 포함), courses 는 과목별 현재 상태(재수강은 학점 한 번, 최근 확정 성적)
+meRouter.get("/academic-records", async (req, res) => {
+  const records = await withConnection((conn) => loadRecords(conn, req.accountId));
+  res.json(
+    stringifyIds({
+      items: records.map((r) => ({
+        id: String(r.id),
+        course: { id: String(r.courseId), code: r.courseCode, name: r.courseName, credits: r.courseCredits },
+        takenYear: r.takenYear,
+        termCode: r.termCode,
+        gradeLetter: r.gradeLetter,
+        earnedCredits: r.earnedCredits,
+        recordCategory: r.recordCategory,
+        recognizedTrack: r.recognizedTrackId == null ? null : { id: String(r.recognizedTrackId), name: r.recognizedTrackName },
+        isSample: r.isSample,
+        sourceNote: r.sourceNote,
+      })),
+      courses: summarizeRecords(records),
+      nextCursor: null,
+    }),
+  );
+});
+
+// GET /api/v1/me/extracurricular-records: 본인 비교과 포인트 원장과 학기별 인정 포인트(학기당 200pt, 8학기차 400pt)
+meRouter.get("/extracurricular-records", async (req, res) => {
+  const result = await withConnection(async (conn) => {
+    const account = await loadAccount(conn, req.accountId);
+    const items = await loadExtracurricular(conn, req.accountId);
+    return { items, points: pointsFor(account, items) };
+  });
+  res.json({
+    items: result.items.map((e) => ({ ...e, id: String(e.id) })),
+    recognized: result.points,
+    nextCursor: null,
+  });
 });

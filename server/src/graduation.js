@@ -1,0 +1,243 @@
+// 진행률(PROG-01)과 졸업 시뮬레이션(RESULT-01) 계산. DB 없이 계산하는 순수 함수와 DB 에서 입력을 읽는 함수로 나눔
+// 근거: 2026-2 학업이수가이드 14쪽(130학점, 800pt), 15쪽(교양 31), 25쪽(트랙별 전기 3·전필 15·전선 21), 11쪽(재수강), 35~36쪽(비교과)
+// 학교 공식 졸업 판정이 아니다. 실제 취득(확정 성적)과 계획(수강 중 + 로드맵 계획)을 나눠 계산한다
+import { latestRecord } from "./plan-check.js";
+
+export const NOTICE = "학교 공식 판정 아님";
+const MAJOR = ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"];
+const FAIL_GRADES = new Set(["F", "NP"]);
+const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
+
+// 졸업 요건 행을 계산용 표로. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 판정하지 않음(INFO)
+export function buildRequirements(rows) {
+  const get = (type, key) => rows.find((r) => r.requirementType === type && r.targetKey === key)?.requiredValue ?? null;
+  return {
+    total: get("CREDITS", "TOTAL"),
+    major: get("CREDITS", "MAJOR"),
+    track: {
+      TOTAL: get("TRACK_CREDITS", "TOTAL"),
+      MAJOR_BASIC: get("TRACK_CREDITS", "MAJOR_BASIC"),
+      MAJOR_REQUIRED: get("TRACK_CREDITS", "MAJOR_REQUIRED"),
+      MAJOR_ELECTIVE: get("TRACK_CREDITS", "MAJOR_ELECTIVE"),
+    },
+    liberal: get("CREDITS", "LIBERAL"),
+    liberalRequired: get("CREDITS", "LIBERAL_REQUIRED"),
+    liberalDistribution: get("CREDITS", "LIBERAL_DISTRIBUTION"),
+    liberalAreas: get("MIN_AREAS", "LIBERAL_DISTRIBUTION"),
+    points: get("POINTS", "EXTRACURRICULAR"),
+    info: { generalElective: get("CREDITS", "GENERAL_ELECTIVE"), liberalGeneral: get("CREDITS", "LIBERAL_GENERAL") },
+  };
+}
+
+// 과목별 공식 이수 상태. 재수강은 가장 최근 확정 성적으로 판정하고, 이수구분·인정 트랙은 처음 기록을 따름(가이드 11쪽)
+// status: EARNED(확정 취득) / IN_PROGRESS(성적 없음, 처음 듣는 중) / RETAKING(취득했고 재수강 중) / FAILED(F, 재수강 안 함)
+export function summarizeRecords(records) {
+  const byCourse = new Map();
+  for (const r of records) {
+    if (!byCourse.has(r.courseId)) byCourse.set(r.courseId, []);
+    byCourse.get(r.courseId).push(r);
+  }
+  const courses = [];
+  for (const [courseId, recs] of byCourse) {
+    const sorted = [...recs].sort((a, b) => a.takenYear - b.takenYear || TERM_ORDER[a.termCode] - TERM_ORDER[b.termCode]);
+    const first = sorted[0];
+    const last = latestRecord(recs);
+    const lastGraded = latestRecord(recs.filter((r) => r.gradeLetter != null));
+    const passed = lastGraded != null && !FAIL_GRADES.has(lastGraded.gradeLetter);
+    let status;
+    if (last.gradeLetter == null) status = passed ? "RETAKING" : "IN_PROGRESS";
+    else status = passed ? "EARNED" : "FAILED";
+    courses.push({
+      courseId,
+      code: first.courseCode,
+      name: first.courseName,
+      credits: last.earnedCredits,
+      category: first.recordCategory,
+      recognizedTrackId: first.recognizedTrackId ?? null,
+      liberalArea: first.liberalArea ?? null,
+      gradeLetter: lastGraded?.gradeLetter ?? null,
+      status,
+      earnedCredits: passed ? lastGraded.earnedCredits : 0,
+      retakeCount: recs.length - 1,
+    });
+  }
+  return courses;
+}
+
+// 학점을 담을 칸: 트랙 두 개의 전공 구분, 교양 세 가지, 일반선택
+function emptyBuckets(trackIds) {
+  const tracks = Object.fromEntries(trackIds.map((id) => [id, Object.fromEntries(MAJOR.map((c) => [c, 0]))]));
+  return { tracks, LIBERAL_REQUIRED: 0, LIBERAL_DISTRIBUTION: 0, LIBERAL_GENERAL: 0, GENERAL_ELECTIVE: 0, areas: new Set() };
+}
+
+// 공식 기록 한 과목을 칸에 넣음. 로드맵 조합에 없는 트랙으로 인정된 전공 학점은 일반선택으로 바뀜(트랙 변경, 가이드 38쪽)
+function addOfficial(b, c, credits, converted) {
+  if (MAJOR.includes(c.category)) {
+    if (b.tracks[c.recognizedTrackId]) b.tracks[c.recognizedTrackId][c.category] += credits;
+    else {
+      b.GENERAL_ELECTIVE += credits;
+      converted.push({ code: c.code, name: c.name, credits, fromTrackId: c.recognizedTrackId });
+    }
+  } else if (c.category in b) {
+    b[c.category] += credits;
+    if (c.category === "LIBERAL_DISTRIBUTION" && c.liberalArea) b.areas.add(c.liberalArea);
+  } else b.GENERAL_ELECTIVE += credits;
+}
+
+const clone = (b) => ({
+  ...b,
+  tracks: Object.fromEntries(Object.entries(b.tracks).map(([k, v]) => [k, { ...v }])),
+  areas: new Set(b.areas),
+});
+const trackTotal = (t) => MAJOR.reduce((s, c) => s + t[c], 0);
+const sumAll = (b) =>
+  Object.values(b.tracks).reduce((s, t) => s + trackTotal(t), 0) +
+  b.LIBERAL_REQUIRED + b.LIBERAL_DISTRIBUTION + b.LIBERAL_GENERAL + b.GENERAL_ELECTIVE;
+
+/**
+ * 로드맵 한 개 기준 졸업 계산
+ * @param input.requirements buildRequirements 결과
+ * @param input.tracks [{ id, name }] 로드맵의 1·2트랙(순서대로)
+ * @param input.records 본인 교과 이수 원장 [{ courseId, courseCode, courseName, takenYear, termCode, gradeLetter, earnedCredits, recordCategory, recognizedTrackId, liberalArea }]
+ * @param input.plannedCourses 로드맵 교과 카드 [{ itemId, courseId, code, name, credits, isRetake, liberalArea, rules: [{ trackId, category }] }] (rules 는 로드맵 두 트랙의 인정 구분만)
+ * @param input.requiredCourses 트랙별 전공필수 과목 { trackId: [{ courseId, code, name, credits }] }
+ * @param input.points 비교과 인정 결과(computePoints)
+ */
+export function computeGraduation({ requirements: req, tracks, records, plannedCourses, requiredCourses = {}, points }) {
+  const trackIds = tracks.map((t) => t.id);
+  const official = summarizeRecords(records);
+  const converted = [];
+
+  // 1) 실제 취득: 확정 성적으로 취득한 과목만
+  const actual = emptyBuckets(trackIds);
+  for (const c of official) if (c.earnedCredits > 0) addOfficial(actual, c, c.earnedCredits, converted);
+
+  // 2) 계획: 실제 + 처음 듣는 중인 과목(통과 가정) + 로드맵 교과 카드 중 아직 취득하지 않은 과목
+  const withPlan = clone(actual);
+  const counted = new Set(official.filter((c) => c.status === "EARNED" || c.status === "RETAKING").map((c) => c.courseId));
+  for (const c of official) {
+    if (c.status === "IN_PROGRESS") {
+      addOfficial(withPlan, c, c.credits, []);
+      counted.add(c.courseId);
+    }
+  }
+  const assignments = [];
+  for (const p of plannedCourses) {
+    if (counted.has(p.courseId)) continue; // 이미 취득했거나 듣는 중이면 학점이 늘지 않음(재수강 포함)
+    counted.add(p.courseId);
+    const rules = p.rules.filter((r) => withPlan.tracks[r.trackId]);
+    let target;
+    if (rules.length === 0) {
+      withPlan.GENERAL_ELECTIVE += p.credits;
+      target = { bucket: "GENERAL_ELECTIVE" };
+    } else {
+      // 두 트랙 모두에 인정되는 과목은 같은 구분에서 더 모자란 트랙에 배정(동률이면 1트랙). 학교 배정 규칙 확인 전 가정
+      const need = (r) => (req.track[r.category] ?? 0) - withPlan.tracks[r.trackId][r.category];
+      const pick = [...rules].sort((a, b) => need(b) - need(a) || trackIds.indexOf(a.trackId) - trackIds.indexOf(b.trackId))[0];
+      withPlan.tracks[pick.trackId][pick.category] += p.credits;
+      target = { bucket: pick.category, trackId: pick.trackId, assumed: rules.length > 1 };
+    }
+    assignments.push({ itemId: p.itemId, code: p.code, credits: p.credits, ...target });
+  }
+
+  // 3) 요건별 비교
+  const rows = [];
+  const add = (key, label, required, a, w, extra = {}) => {
+    if (required == null) return;
+    rows.push({ key, label, required, actual: a, withPlan: w, metActual: a >= required, metWithPlan: w >= required, ...extra });
+  };
+  add("TOTAL_CREDITS", "졸업 학점", req.total, sumAll(actual), sumAll(withPlan));
+  add("MAJOR_CREDITS", "전공 학점", req.major,
+    Object.values(actual.tracks).reduce((s, t) => s + trackTotal(t), 0),
+    Object.values(withPlan.tracks).reduce((s, t) => s + trackTotal(t), 0));
+  const labels = { TOTAL: "합계", MAJOR_BASIC: "전공기초", MAJOR_REQUIRED: "전공필수", MAJOR_ELECTIVE: "전공선택" };
+  for (const t of tracks) {
+    const a = actual.tracks[t.id];
+    const w = withPlan.tracks[t.id];
+    add(`TRACK_TOTAL:${t.id}`, `${t.name} 합계`, req.track.TOTAL, trackTotal(a), trackTotal(w), { trackId: t.id });
+    for (const cat of MAJOR) add(`TRACK_${cat}:${t.id}`, `${t.name} ${labels[cat]}`, req.track[cat], a[cat], w[cat], { trackId: t.id });
+  }
+  const liberal = (b) => b.LIBERAL_REQUIRED + b.LIBERAL_DISTRIBUTION + b.LIBERAL_GENERAL;
+  add("LIBERAL_CREDITS", "교양 학점", req.liberal, liberal(actual), liberal(withPlan));
+  add("LIBERAL_REQUIRED", "교양필수", req.liberalRequired, actual.LIBERAL_REQUIRED, withPlan.LIBERAL_REQUIRED);
+  add("LIBERAL_DISTRIBUTION", "선택필수교양", req.liberalDistribution, actual.LIBERAL_DISTRIBUTION, withPlan.LIBERAL_DISTRIBUTION);
+  add("LIBERAL_AREAS", "선택필수교양 영역 수", req.liberalAreas, actual.areas.size, withPlan.areas.size);
+  if (points) add("EXTRACURRICULAR_POINTS", "비교과 포인트", req.points, points.recognized, points.recognized);
+
+  // 4) 부족분: 계획까지 넣어도 모자란 요건. 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않음(중복 집계 방지)
+  const missing = rows.filter((r) => !r.metWithPlan).map((r) => ({ key: r.key, label: r.label, shortBy: r.required - r.withPlan }));
+  const planned = new Set([...counted]);
+  const missingCourses = [];
+  for (const t of tracks) {
+    const row = rows.find((r) => r.key === `TRACK_MAJOR_REQUIRED:${t.id}`);
+    if (!row || row.metWithPlan) continue;
+    for (const c of requiredCourses[t.id] ?? []) {
+      if (!planned.has(c.courseId)) missingCourses.push({ trackId: t.id, trackName: t.name, ...c, courseId: String(c.courseId) });
+    }
+  }
+
+  // 졸업 요건 기준이 없으면 판정하지 않음(빈 요건으로 "충족"이 되지 않게)
+  const hasBasis = req.total != null;
+  return {
+    eligibleActual: hasBasis ? rows.every((r) => r.metActual) : null,
+    eligibleWithPlan: hasBasis ? rows.every((r) => r.metWithPlan) : null,
+    requirements: rows,
+    missingCredits: missing,
+    missingCourses,
+    convertedToGeneralElective: converted,
+    plannedAssignments: assignments,
+    official,
+    info: {
+      generalElective: { actual: actual.GENERAL_ELECTIVE, withPlan: withPlan.GENERAL_ELECTIVE, reference: req.info.generalElective },
+      liberalGeneral: { actual: actual.LIBERAL_GENERAL, withPlan: withPlan.LIBERAL_GENERAL, reference: req.info.liberalGeneral },
+    },
+    notice: NOTICE,
+  };
+}
+
+// 몇 번째 학기인지(1학년 1학기 = 1). 계절·상상더학기는 직전 정규학기로 봄
+export function termOrdinal(admissionYear, year, termCode) {
+  const base = (year - admissionYear) * 2;
+  return termCode === "1" || termCode === "SUMMER" || termCode === "SANGSANG" ? base + 1 : base + 2;
+}
+
+/**
+ * 비교과 인정 포인트(가이드 35~36쪽): 학기당 200pt 까지 인정, 넘는 몫은 200pt 한도로 다음 학기까지만 이월, 8학기차는 400pt
+ * @param records [{ earnedYear, termCode, earnedPoints, categoryName }]
+ * @param admissionYear 입학년도(학기 순번 계산), currentOrdinal 지금 몇 번째 학기(남은 학기 계산, 졸업생은 null)
+ */
+export function computePoints(records, { admissionYear, currentOrdinal, required = 800 }) {
+  const byTerm = new Map();
+  const byCategory = {};
+  for (const r of records) {
+    const ord = termOrdinal(admissionYear, r.earnedYear, r.termCode);
+    byTerm.set(ord, (byTerm.get(ord) ?? 0) + r.earnedPoints);
+    byCategory[r.categoryName] = (byCategory[r.categoryName] ?? 0) + r.earnedPoints;
+  }
+  const cap = (ord) => (ord >= 8 ? 400 : 200);
+  const terms = [];
+  let carry = 0;
+  let recognized = 0;
+  const lastOrd = Math.max(0, ...byTerm.keys());
+  // 마지막 기록 학기의 다음 학기까지 돌아야 그 학기 이월분이 인정됨(8학기를 넘겨서는 이월하지 않음)
+  const endOrd = lastOrd < 8 ? lastOrd + 1 : lastOrd;
+  for (let ord = 1; ord <= endOrd; ord++) {
+    const raw = byTerm.get(ord) ?? 0;
+    const got = Math.min(raw + carry, cap(ord));
+    carry = Math.min(Math.max(0, raw - cap(ord)), 200); // 이번 학기에 새로 넘친 몫만 다음 학기로(이월분은 한 번만 이어짐)
+    if (raw > 0 || got > 0) terms.push({ ordinal: ord, raw, recognized: got });
+    recognized += got;
+  }
+  const rawTotal = [...byTerm.values()].reduce((s, v) => s + v, 0);
+
+  // 남은 학기에 더 받을 수 있는 최대치로 800pt 달성 가능 여부(불가능한 추천을 하지 않기 위해)
+  let guide = null;
+  if (currentOrdinal != null) {
+    const remainingTerms = Math.max(0, 8 - currentOrdinal + 1);
+    let maxMore = 0;
+    for (let ord = currentOrdinal; ord <= 8; ord++) maxMore += cap(ord);
+    const remaining = Math.max(0, required - recognized);
+    guide = { remainingPoints: remaining, remainingTerms, maxAchievable: maxMore, achievable: remaining <= maxMore };
+  }
+  return { required, recognized, raw: rawTotal, byCategory, terms, guide };
+}
