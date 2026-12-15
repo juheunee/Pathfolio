@@ -74,9 +74,9 @@ test("본인 비교과 원장: 학기당 200pt 상한과 이월을 적용한 인
   assert.equal(body.items.length, 5);
   // 120 + 200(250, 50 이월) + 140(90+50) + 140 + 100
   assert.equal(body.recognized.raw, 700);
-  assert.equal(body.recognized.recognized, 600);
+  assert.equal(body.recognized.recognized, 700);
   // 3학년 2학기(6학기차): 6·7학기 200 + 8학기 400
-  assert.deepEqual(body.recognized.guide, { remainingPoints: 200, remainingTerms: 3, maxAchievable: 800, achievable: true });
+  assert.deepEqual(body.recognized.guide, { remainingPoints: 100, remainingTerms: 3, maxAchievable: 800, achievable: true });
 });
 
 test("진행률: 실제 취득과 계획을 나누고, 두 트랙 모두 인정되는 계획 과목은 더 모자란 트랙(동률이면 1트랙)에 배정", async () => {
@@ -95,10 +95,10 @@ test("진행률: 실제 취득과 계획을 나누고, 두 트랙 모두 인정�
   const mobileElective = body.creditsByCategory.find((c) => c.key === `TRACK_MAJOR_ELECTIVE:${track.MOBILE}`);
   assert.deepEqual([mobileElective.actual, mobileElective.withPlan, mobileElective.trackId], [3, 6, track.MOBILE]);
   assert.equal(body.creditsByCategory.find((c) => c.key === `TRACK_TOTAL:${track.WEB}`).actual, 9);
-  assert.equal(body.extracurricular.recognized, 600);
+  assert.equal(body.extracurricular.recognized, 700);
   assert.equal(body.pointGuide.achievable, true);
   assert.deepEqual(body.roadmapCompletion, { totalItems: 2, completedItems: 0, rate: 0 });
-  assert.equal(body.basis.fallback, false);
+  assert.equal(body.basis.admissionYear, 2024);
   assert.equal(body.notice, "학교 공식 판정 아님");
 });
 
