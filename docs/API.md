@@ -68,6 +68,7 @@
 | GET | `/api/v1/public/roadmaps` | 공개 로드맵 목록(PUBLIC, ANONYMOUS) | 필요 |
 | GET | `/api/v1/shared/roadmaps/{id}` | 다른 사람 로드맵 읽기 전용 상세 | 필요 |
 | POST | `/api/v1/roadmaps/imports` | 다른 사람 로드맵 통째 가져오기 | 필요 |
+| POST | `/api/v1/roadmaps/{id}/items/import` | 다른 사람 로드맵의 카드 1장을 내 로드맵에 가져오기 | 필요 |
 
 ## 3. 상세
 
@@ -360,7 +361,19 @@ POST 요청(종류별로 대상 칸 하나만):
 - 학기 칸, 카드, 마일스톤을 한 트랜잭션으로 복사한다. 카드의 완료 표시·메모·재수강 표시는 복사하지 않는다. 원본은 바뀌지 않는다.
 - 성공 1회마다 원본의 가져오기 수 +1. 응답을 못 받아 **같은 키로 다시 보내면** 처음 만든 로드맵을 그대로 201 로 돌려주고 수를 올리지 않는다.
 - 400: 키 없음·형식 오류, 내 로드맵. 404: 없거나 볼 수 없는 로드맵, 같은 키로 만든 복사본을 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 원본에 사용.
-- 카드 가져오기(`POST /roadmaps/{id}/items/import`)는 다음 PR 에서 추가 예정.
+### POST /api/v1/roadmaps/{id}/items/import
+
+`{id}` 는 카드를 넣을 내 로드맵. 헤더 `Idempotency-Key` 는 통째 가져오기와 같은 규칙, 본문:
+
+```json
+{ "sourceItemId": "301", "termId": "52" }
+```
+
+- `sourceItemId`: 공유 상세(`GET /shared/roadmaps/{id}`)의 카드 `id`. `termId`: 내 로드맵의 학기 칸.
+- 201, 새 카드(카드 추가 `POST /roadmaps/{id}/items` 응답과 같은 모양). 학기 칸 맨 뒤에 붙고, 완료 표시·메모·재수강 표시는 복사하지 않는다.
+- 교과 카드는 카드 추가와 같은 배치 검사(plan-check)를 거친다. 422 `COURSE_NOT_OFFERED`(그 학기에 안 열림), `RETAKE_NOT_ALLOWED`(이미 이수 등), 409 `ALREADY_EXISTS`(같은 과목이 이미 로드맵에 있음). 막히면 기록이 남지 않는다.
+- 성공 1회마다 원본 로드맵의 가져오기 수 +1. 같은 키로 다시 보내면 처음 만든 카드를 201 로 돌려주고 수를 올리지 않는다.
+- 400: 키 없음·형식 오류, 내 로드맵의 카드, 내 로드맵이 아닌 학기 칸. 404: 내 로드맵이 아닌 `{id}`, 없거나 볼 수 없는 카드, 같은 키로 만든 카드를 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 카드, 학기 칸, 통째 가져오기에 사용.
 
 ## 7. 진행률과 졸업 시뮬레이션
 
@@ -372,7 +385,7 @@ POST 요청(종류별로 대상 칸 하나만):
 - 로드맵 교과 카드는 아직 취득·수강하지 않은 과목만 계획 학점에 더한다. 두 트랙 모두 인정되는 과목은 같은 구분에서 더 모자란 트랙(동률이면 1트랙)에 배정한다(`plannedAssignments[].assumed: true`, 학교 배정 규칙 확인 전 가정). 두 트랙 모두에 없는 과목은 일반선택.
 - 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않는다. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 요건으로 판정하지 않는다.
 - 비교과: 학기당 200pt 인정, 넘친 몫은 200pt 한도로 다음 학기까지만 이월, 8학기차 400pt.
-- 계정 입학년도에 맞는 졸업 요건이 없으면 다른 학번 기준으로 대신 계산하지 않는다. `basis: null`, `requiredCredits: null`, 요건 목록은 빈 배열, `eligibleActual`·`eligibleWithPlan` 은 null, `notice` 에 "입학년도에 맞는 졸업 요건이 없어 판정하지 않음(확인 필요)"를 덧붙인다(트랙 비교 API 와 같은 방식).
+- 계정 입학년도에 맞는 졸업 요건이 없으면 다른 학번 기준으로 대신 계산하지 않는다. `basis: null`, `requiredCredits: null`, 요건 목록은 빈 배열, `eligibleActual`·`eligibleWithPlan` 은 null, 비교과 `required`·`pointGuide`(원장의 `recognized.required`·`guide` 포함)도 null, `notice` 에 "입학년도에 맞는 졸업 요건이 없어 판정하지 않음(확인 필요)"를 덧붙인다(트랙 비교 API 와 같은 방식).
 
 ### GET /api/v1/roadmaps/{id}/progress
 
