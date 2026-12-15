@@ -1,4 +1,4 @@
-# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 학사 기준 JSON 형식 검사, Oracle 컨테이너 기반 서버 통합 테스트
+# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 화면 단위 테스트, 학사 기준 JSON 형식 검사, Oracle 컨테이너 기반 서버 통합 테스트
 name: CI
 
 on:
@@ -27,6 +27,7 @@ jobs:
       # 잠금 파일과 package.json 이 다르면 실패
       - run: pnpm install --frozen-lockfile
       - run: pnpm build:client
+      - run: pnpm test:client
       - run: pnpm --filter server data:check
 
   server-test:
