@@ -8,6 +8,8 @@ import { loadAcademicData } from "./academic-data.js";
 // 학부가 속한 단과대학(학업이수가이드 2026-2, 13쪽)
 const COLLEGE_BY_DEPARTMENT = {
   컴퓨터공학부: "IT공과대학",
+  기계전자공학부: "IT공과대학",
+  ICT디자인학부: "디자인대학",
   사회과학부: "미래융합사회과학대학",
 };
 
