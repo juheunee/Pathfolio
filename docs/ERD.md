@@ -82,4 +82,6 @@ erDiagram
 | 친구 관계는 방향과 관계없이 한 쌍에 한 행, 자기 자신 금지 | `ux_friendships_pair`, `ck_friendships_not_self` |
 | 학기 코드, 학년 범위, 마일스톤 1~5년 등 | 각 칸의 CHECK |
 
+로드맵, 카드를 부모로 둔 외래키 칸에는 모두 인덱스를 둔다(`ix_milestones_roadmap`, `ix_roadmaps_copied_from`, `ix_imports_target`, `ix_imports_source_item`, `ix_imports_target_item` 등). 인덱스가 없으면 Oracle 이 부모 행을 지울 때 자식 테이블 전체를 잠가, 여러 사용자가 동시에 로드맵, 카드를 지울 때 대기, 교착(ORA-00060)이 생긴다. 시드에서만 지우는 기준 데이터(과목, 트랙, 학부 등)의 외래키는 제외.
+
 데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일, `academic_records.section_id`(분반)는 P1 에서 추가, `friendships` 의 공유 선택 칸(`share_timetable`, `share_roadmap`)은 누가 고르는 값인지 정해지는 친구 기능에서 추가.
