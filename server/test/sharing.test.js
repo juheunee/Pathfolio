@@ -1,4 +1,4 @@
-// 공개 범위, 공개 목록, 공유 상세, 통째 가져오기 API 통합 테스트(db:migrate, db:seed 적용 후 실행)
+// 공개 범위, 공개 목록, 공유 상세, 통째, 카드 가져오기 API 통합 테스트(db:migrate, db:seed 적용 후 실행)
 // 다른 테스트 파일과 동시에 돌므로 로드맵을 만드는 계정은 demo-enrolled(작성자), demo-admin(가져오는 사람)만 사용
 // demo-freshman 은 시드에서 demo-enrolled 와 수락된 친구라 열람만 확인
 import { test, before, after } from "node:test";
@@ -63,6 +63,15 @@ async function createShared(visibility, flags = {}) {
 
 const importRoadmap = (token, sourceRoadmapId, key) =>
   api(token, "POST", "/roadmaps/imports", { sourceRoadmapId }, key ? { "Idempotency-Key": key } : {});
+
+const importCard = (token, targetRoadmapId, body, key) =>
+  api(token, "POST", `/roadmaps/${targetRoadmapId}/items/import`, body, key ? { "Idempotency-Key": key } : {});
+
+// 가져오는 사람(demo-admin)의 빈 로드맵
+const createTarget = async () =>
+  (await api(stranger, "POST", "/roadmaps", { title: TITLE, primaryTrackId: tracks[0], secondaryTrackId: tracks[1] })).body;
+
+const importCountOf = async (roadmapId) => (await api(owner, "GET", `/shared/roadmaps/${roadmapId}`)).body.importCount;
 
 before(async () => {
   await initPool();
@@ -246,4 +255,69 @@ test("같은 키로 동시에 보낸 통째 가져오기는 복사본 1개, 기�
   assert.equal(new Set(results.map((r) => r.body.id)).size, 1);
   const [row] = await query(`SELECT COUNT(*) AS "n" FROM roadmap_import_events WHERE request_key = :key`, { key });
   assert.equal(row.n, 1);
+});
+
+test("카드 가져오기: 내 학기 칸 맨 뒤에 복사, 완료 표시와 메모는 복사 안 함, 가져오기 수 1 증가, 같은 키 재전송은 같은 카드", async () => {
+  const shared = await createShared("PUBLIC", { showName: true });
+  const sourceTerm = shared.terms[0].id;
+  const added = await api(owner, "POST", `/roadmaps/${shared.id}/items`, { termId: sourceTerm, kind: "COURSE", courseId });
+  await api(owner, "PATCH", `/roadmaps/${shared.id}/items/${added.body.id}`, { isCompleted: true, resultNote: "작성자 메모" });
+  const target = await createTarget();
+  const [t1, t2] = target.terms;
+  await api(stranger, "POST", `/roadmaps/${target.id}/items`, { termId: t1.id, kind: "EXTERNAL", customTitle: "먼저 있던 카드" });
+
+  const key = randomUUID();
+  const first = await importCard(stranger, target.id, { sourceItemId: added.body.id, termId: t1.id }, key);
+  assert.equal(first.status, 201);
+  assert.equal(first.body.termId, t1.id);
+  assert.equal(first.body.courseId, courseId);
+  assert.equal(first.body.sortOrder, 1);
+  assert.equal(first.body.isCompleted, false);
+  assert.equal(first.body.resultNote, null);
+  assert.equal(await importCountOf(shared.id), 1);
+
+  // 같은 키 재전송은 같은 카드, 기록 추가 없음
+  const again = await importCard(stranger, target.id, { sourceItemId: added.body.id, termId: t1.id }, key);
+  assert.equal(again.status, 201);
+  assert.equal(again.body.id, first.body.id);
+  assert.equal(await importCountOf(shared.id), 1);
+
+  // 같은 키를 다른 학기 칸, 통째 가져오기에 쓰면 409
+  assert.equal((await importCard(stranger, target.id, { sourceItemId: added.body.id, termId: t2.id }, key)).status, 409);
+  assert.equal((await importRoadmap(stranger, shared.id, key)).status, 409);
+
+  // 새 키면 같은 카드라도 새 가져오기로 집계(이미 담은 과목이면 배치 검사의 중복으로 거절)
+  const external = await api(owner, "POST", `/roadmaps/${shared.id}/items`, { termId: sourceTerm, kind: "EXTERNAL", customTitle: "동아리" });
+  assert.equal((await importCard(stranger, target.id, { sourceItemId: external.body.id, termId: t2.id }, randomUUID())).status, 201);
+  assert.equal(await importCountOf(shared.id), 2);
+  assert.equal((await importCard(stranger, target.id, { sourceItemId: added.body.id, termId: t2.id }, randomUUID())).status, 409);
+  assert.equal(await importCountOf(shared.id), 2);
+});
+
+test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는 카드, 남의 로드맵 404, 개설되지 않은 학기 422", async () => {
+  const target = await createTarget();
+  const firstTerm = target.terms.find((t) => t.planYear === 1 && t.termCode === "1").id;
+  const visible = await createShared("PUBLIC", { showName: true });
+  const card = (await api(owner, "POST", `/roadmaps/${visible.id}/items`, { termId: visible.terms[0].id, kind: "EXTERNAL", customTitle: "봉사" })).body;
+
+  assert.equal((await importCard(stranger, target.id, { sourceItemId: card.id, termId: firstTerm })).status, 400);
+  const own = await createShared("PUBLIC", { showName: true });
+  assert.equal((await importCard(owner, own.id, { sourceItemId: card.id, termId: own.terms[0].id }, randomUUID())).status, 400);
+  assert.equal((await importCard(owner, target.id, { sourceItemId: card.id, termId: firstTerm }, randomUUID())).status, 404);
+  for (const visibility of ["FRIENDS", "PRIVATE"]) {
+    const hidden = await createShared(visibility);
+    const hiddenCard = (await api(owner, "POST", `/roadmaps/${hidden.id}/items`, { termId: hidden.terms[0].id, kind: "EXTERNAL", customTitle: "비공개" })).body;
+    assert.equal((await importCard(stranger, target.id, { sourceItemId: hiddenCard.id, termId: firstTerm }, randomUUID())).status, 404, visibility);
+  }
+  assert.equal((await importCard(stranger, target.id, { sourceItemId: "999999", termId: firstTerm }, randomUUID())).status, 404);
+
+  // 시드 졸업생 PUBLIC 로드맵의 고급모바일프로그래밍(2학기에만 개설)을 1학기 칸에 넣으면 422, 기록 없음
+  const [alumni] = (await api(stranger, "GET", "/public/roadmaps?authorType=ALUMNI")).body.items;
+  const before = alumni.importCount;
+  const detail = (await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body;
+  const mobile = detail.terms.flatMap((t) => t.items).find((i) => i.courseCode === "V021006");
+  const blocked = await importCard(stranger, target.id, { sourceItemId: mobile.id, termId: firstTerm }, randomUUID());
+  assert.equal(blocked.status, 422);
+  assert.equal(blocked.body.error.code, "COURSE_NOT_OFFERED");
+  assert.equal((await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body.importCount, before);
 });

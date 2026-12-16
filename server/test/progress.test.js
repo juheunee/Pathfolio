@@ -131,3 +131,12 @@ test("남의 로드맵 진행률, 졸업 시뮬레이션은 404", async () => {
   assert.equal((await api(freshman, "GET", `/roadmaps/${roadmap.id}/progress`)).status, 404);
   assert.equal((await api(freshman, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`)).status, 404);
 });
+
+test("입학년도에 맞는 졸업 요건이 없는 계정(시드 20학번 졸업생)은 비교과 필요 포인트와 달성 안내도 null", async () => {
+  const alumni = await login("demo-alumni");
+  const { status, body } = await api(alumni, "GET", "/me/extracurricular-records");
+  assert.equal(status, 200);
+  assert.equal(body.recognized.required, null);
+  assert.equal(body.recognized.guide, null);
+  assert.ok(body.recognized.recognized > 0);
+});

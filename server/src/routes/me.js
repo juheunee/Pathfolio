@@ -3,8 +3,8 @@ import { Router } from "express";
 import { query, withConnection } from "../db.js";
 import { requireAuth, defaultMode, effectiveMode } from "../auth.js";
 import { listRoadmaps } from "../roadmap-store.js";
-import { loadAccount, loadExtracurricular, loadRecords, pointsFor } from "../graduation-store.js";
-import { summarizeRecords } from "../graduation.js";
+import { loadAccount, loadExtracurricular, loadRecords, loadRequirementRows, pointsFor } from "../graduation-store.js";
+import { buildRequirements, summarizeRecords } from "../graduation.js";
 import { stringifyIds } from "./progress.js";
 
 export const meRouter = Router();
@@ -89,7 +89,9 @@ meRouter.get("/extracurricular-records", async (req, res) => {
   const result = await withConnection(async (conn) => {
     const account = await loadAccount(conn, req.accountId);
     const items = await loadExtracurricular(conn, req.accountId);
-    return { items, points: pointsFor(account, items) };
+    // 필요 포인트는 입학년도에 맞는 졸업 요건에서 읽음(없으면 null, 진행률 API 와 같은 기준)
+    const required = buildRequirements(await loadRequirementRows(conn, account)).points;
+    return { items, points: pointsFor(account, items, required) };
   });
   res.json({
     items: result.items.map((e) => ({ ...e, id: String(e.id) })),

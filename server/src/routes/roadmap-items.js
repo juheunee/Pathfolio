@@ -55,6 +55,29 @@ async function reorderTerm(conn, termId, placeId, position) {
   );
 }
 
+// 학기 칸 맨 뒤에 카드 저장 후 새 카드 ID 반환. 카드 추가, 카드 가져오기가 함께 사용(검사는 호출하는 쪽에서)
+export async function insertItem(conn, roadmapId, termId, card) {
+  const r = await conn.execute(
+    `INSERT INTO roadmap_items
+       (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, is_retake, sort_order)
+     VALUES (:roadmapId, :termId, :kind, :courseId, :programId, :academicProgramId, :customTitle, :isRetake,
+             (SELECT COUNT(*) FROM roadmap_items WHERE term_id = :termId))
+     RETURNING id INTO :newId`,
+    {
+      roadmapId,
+      termId,
+      kind: card.kind,
+      courseId: card.courseId ?? null,
+      programId: card.programId ?? null,
+      academicProgramId: card.academicProgramId ?? null,
+      customTitle: card.customTitle ?? null,
+      isRetake: card.isRetake ?? false,
+      newId: newIdBind(),
+    },
+  );
+  return r.outBinds.newId[0];
+}
+
 async function findItem(conn, roadmapId, itemId) {
   const [item] = (
     await conn.execute(
@@ -90,25 +113,8 @@ itemsRouter.post("/", async (req, res) => {
       );
     }
 
-    const r = await conn.execute(
-      `INSERT INTO roadmap_items
-         (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, is_retake, sort_order)
-       VALUES (:roadmapId, :termId, :kind, :courseId, :programId, :academicProgramId, :customTitle, :isRetake,
-               (SELECT COUNT(*) FROM roadmap_items WHERE term_id = :termId))
-       RETURNING id INTO :newId`,
-      {
-        roadmapId,
-        termId: body.termId,
-        kind: body.kind,
-        courseId: body.courseId ?? null,
-        programId: body.programId ?? null,
-        academicProgramId: body.academicProgramId ?? null,
-        customTitle: body.customTitle ?? null,
-        isRetake: body.isRetake ?? false,
-        newId: newIdBind(),
-      },
-    );
-    return (await loadItems(conn, roadmapId, r.outBinds.newId[0]))[0];
+    const itemId = await insertItem(conn, roadmapId, body.termId, body);
+    return (await loadItems(conn, roadmapId, itemId))[0];
   });
   res.status(201).json(item);
 });

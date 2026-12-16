@@ -1,11 +1,13 @@
-// 로드맵 공개 범위 설정, 공개 목록, 공유 상세, 통째 가져오기
+// 로드맵 공개 범위 설정, 공개 목록, 공유 상세, 통째, 카드 가져오기
 // 열람 가능 여부는 모든 조회, 가져오기에서 서버가 같은 조건(VISIBLE_TO_VIEWER)으로 판정
 import { Router } from "express";
 import { z } from "zod";
 import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { badRequest, conflict, notFound, parseOrThrow } from "../errors.js";
-import { idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { assertTerm, idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { checkCoursePlacement, throwIfBlocked } from "../plan-check.js";
+import { insertItem } from "./roadmap-items.js";
 
 export const sharingRouter = Router();
 
@@ -215,7 +217,8 @@ function readIdempotencyKey(req) {
 // 같은 계정의 이전 가져오기 기록. 호출 전 계정 행을 잠가 같은 키의 동시 요청이 순서대로 처리됨
 async function findImportEvent(conn, accountId, requestKey) {
   const r = await conn.execute(
-    `SELECT import_kind AS "kind", source_roadmap_id AS "sourceRoadmapId", target_roadmap_id AS "targetRoadmapId"
+    `SELECT import_kind AS "kind", source_roadmap_id AS "sourceRoadmapId", target_roadmap_id AS "targetRoadmapId",
+            source_item_id AS "sourceItemId", target_item_id AS "targetItemId"
        FROM roadmap_import_events WHERE imported_by_id = :accountId AND request_key = :requestKey`,
     { accountId, requestKey },
   );
@@ -305,4 +308,62 @@ sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
     return loadRoadmap(conn, roadmapId, req.accountId);
   });
   res.status(201).json(roadmap);
+});
+
+const cardImportSchema = z.object({ sourceItemId: idField, termId: idField }).strict();
+
+// POST /api/v1/roadmaps/:roadmapId/items/import: 볼 수 있는 다른 사람 로드맵의 카드 1장을 내 로드맵 학기 칸 맨 뒤에 복사
+// 교과 카드는 카드 추가와 같은 배치 검사(plan-check). 완료 표시, 메모, 재수강 표시는 복사하지 않음. 성공 1회당 원본에 CARD 기록 1건
+sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req, res) => {
+  const roadmapId = toId(req.params.roadmapId);
+  const requestKey = readIdempotencyKey(req);
+  const { sourceItemId, termId } = parseOrThrow(cardImportSchema, req.body ?? {});
+
+  const item = await inTransaction(async (conn) => {
+    // 같은 계정의 가져오기를 순서대로 처리해 같은 키 재전송이 두 번 기록되지 않게 함
+    await conn.execute(`SELECT id FROM accounts WHERE id = :accountId FOR UPDATE`, { accountId: req.accountId });
+
+    const previous = await findImportEvent(conn, req.accountId, requestKey);
+    if (previous) {
+      // 원본 카드가 지워져 source_item_id 가 비었으면 원본 비교는 건너뜀
+      if (previous.kind !== "CARD" || (previous.sourceItemId != null && previous.sourceItemId !== sourceItemId)) throw keyReused();
+      if (previous.targetItemId == null) throw notFound("이 요청으로 가져온 카드가 삭제되었습니다.");
+      if (previous.targetRoadmapId !== roadmapId) throw keyReused();
+      const [done] = await loadItems(conn, roadmapId, previous.targetItemId);
+      if (done.termId !== String(termId)) throw keyReused();
+      return done;
+    }
+
+    await lockOwnRoadmap(conn, roadmapId, req.accountId);
+    await assertTerm(conn, roadmapId, termId);
+    // 원본 로드맵은 잠그지 않고 카드 내용과 열람 가능 여부를 한 번에 읽음(서로의 로드맵에서 동시에 가져와도 교착 없음)
+    const [source] = (
+      await conn.execute(
+        `SELECT i.roadmap_id AS "sourceRoadmapId", r.owner_id AS "ownerId", i.kind AS "kind", i.course_id AS "courseId",
+                i.program_id AS "programId", i.academic_program_id AS "academicProgramId", i.custom_title AS "customTitle"
+           FROM roadmap_items i JOIN roadmaps r ON r.id = i.roadmap_id JOIN accounts a ON a.id = r.owner_id
+          WHERE i.id = :sourceItemId AND ${VISIBLE_TO_VIEWER}`,
+        { sourceItemId, viewerId: req.accountId },
+      )
+    ).rows;
+    if (!source) throw notFound("카드를 찾을 수 없습니다.");
+    if (source.ownerId === req.accountId) {
+      throw badRequest("입력값을 확인해 주세요.", [{ field: "sourceItemId", message: "내 로드맵의 카드는 가져올 수 없습니다." }]);
+    }
+    if (source.kind === "COURSE") {
+      throwIfBlocked(
+        await checkCoursePlacement(conn, { roadmapId, accountId: req.accountId, termId, courseId: source.courseId, isRetake: false }),
+      );
+    }
+
+    const itemId = await insertItem(conn, roadmapId, termId, source);
+    await conn.execute(
+      `INSERT INTO roadmap_import_events
+         (source_roadmap_id, source_item_id, imported_by_id, target_roadmap_id, target_item_id, import_kind, request_key)
+       VALUES (:sourceRoadmapId, :sourceItemId, :accountId, :roadmapId, :itemId, 'CARD', :requestKey)`,
+      { sourceRoadmapId: source.sourceRoadmapId, sourceItemId, accountId: req.accountId, roadmapId, itemId, requestKey },
+    );
+    return (await loadItems(conn, roadmapId, itemId))[0];
+  });
+  res.status(201).json(item);
 });
