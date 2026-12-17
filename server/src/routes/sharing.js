@@ -6,7 +6,7 @@ import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { badRequest, conflict, notFound, parseOrThrow } from "../errors.js";
 import { assertTerm, idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
-import { checkCoursePlacement, throwIfBlocked } from "../plan-check.js";
+import { RETAKE_GRADES, checkCoursePlacement, latestRecord, throwIfBlocked } from "../plan-check.js";
 import { insertItem } from "./roadmap-items.js";
 
 export const sharingRouter = Router();
@@ -313,7 +313,7 @@ sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
 const cardImportSchema = z.object({ sourceItemId: idField, termId: idField }).strict();
 
 // POST /api/v1/roadmaps/:roadmapId/items/import: 볼 수 있는 다른 사람 로드맵의 카드 1장을 내 로드맵 학기 칸 맨 뒤에 복사
-// 교과 카드는 카드 추가와 같은 배치 검사(plan-check). 완료 표시, 메모, 재수강 표시는 복사하지 않음. 성공 1회당 원본에 CARD 기록 1건
+// 교과 카드는 카드 추가와 같은 배치 검사(plan-check). 완료 표시, 메모는 복사하지 않고 재수강 표시는 내 성적 기록으로 정함. 성공 1회당 원본에 CARD 기록 1건
 sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req, res) => {
   const roadmapId = toId(req.params.roadmapId);
   const requestKey = readIdempotencyKey(req);
@@ -350,13 +350,23 @@ sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req,
     if (source.ownerId === req.accountId) {
       throw badRequest("입력값을 확인해 주세요.", [{ field: "sourceItemId", message: "내 로드맵의 카드는 가져올 수 없습니다." }]);
     }
+    let isRetake = false;
     if (source.kind === "COURSE") {
+      // 가져오기 요청에는 재수강 표시 칸이 없어 내 마지막 성적이 C+ 이하면 재수강 카드로 저장(수강 중, B0 이상은 배치 검사가 막음)
+      const records = (
+        await conn.execute(
+          `SELECT taken_year AS "takenYear", term_code AS "termCode", grade_letter AS "gradeLetter"
+             FROM academic_records WHERE account_id = :accountId AND course_id = :courseId`,
+          { accountId: req.accountId, courseId: source.courseId },
+        )
+      ).rows;
+      isRetake = RETAKE_GRADES.has(latestRecord(records)?.gradeLetter);
       throwIfBlocked(
-        await checkCoursePlacement(conn, { roadmapId, accountId: req.accountId, termId, courseId: source.courseId, isRetake: false }),
+        await checkCoursePlacement(conn, { roadmapId, accountId: req.accountId, termId, courseId: source.courseId, isRetake }),
       );
     }
 
-    const itemId = await insertItem(conn, roadmapId, termId, source);
+    const itemId = await insertItem(conn, roadmapId, termId, { ...source, isRetake });
     await conn.execute(
       `INSERT INTO roadmap_import_events
          (source_roadmap_id, source_item_id, imported_by_id, target_roadmap_id, target_item_id, import_kind, request_key)
