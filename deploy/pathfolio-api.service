@@ -1,0 +1,15 @@
+# API 서버 상시 실행: VM 재시작, 비정상 종료(DB 연결 실패 포함) 시 5초 뒤 다시 실행
+[Unit]
+Description=Pathfolio API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/Pathfolio/server
+ExecStart=/usr/bin/node --env-file=.env src/index.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
