@@ -14,8 +14,13 @@ const DEPARTMENT_CYCLE = [
 const TRACK_GATE = { MOBILE: "CTE0001", BIGDATA: "CTE0001", WEB: "CTE0002", DCVR: "CTE0002" };
 const GATE_GRADES = ["A+", "A0", "B+", "B0"];
 
-// 성적 분포(가상). C+ 이하는 재수강 대상 시연용
-const GRADES = [["A+", 14], ["A0", 20], ["B+", 22], ["B0", 16], ["C+", 12], ["C0", 8], ["D+", 4], ["F", 4]];
+// 성적 분포(가상). C+ 이하(재수강 대상) 가중치 15%에 한 사람 3과목 상한이라 실제로는 약 11%
+const GRADES = [["A+", 16], ["A0", 24], ["B+", 27], ["B0", 18], ["C+", 7], ["C0", 4], ["D+", 2], ["F", 2]];
+const RETAKE_GRADES = new Set(["C+", "C0", "D+", "D0", "F"]);
+const MAX_RETAKE_PER_STUDENT = 3;
+
+// 학기당 200pt 상한을 넘겨 다음 학기로 이월되는 계정(3학년, 4학년, 졸업생 각 1명): 계정 순번 → 2번째 확정 학기 포인트
+const CARRYOVER_POINTS = { 21: 260, 33: 300, 44: 280 };
 
 // 1트랙별 희망 직무(가상)
 export const JOB_BY_TRACK = {
@@ -59,13 +64,13 @@ export function buildDummyStudents(data) {
 
   const tracksOf = (department) => data.tracks.filter((t) => t.department === department).map((t) => t.code);
   const rulesOf = (track) => data.rules.filter((r) => r.track === track);
-  // 1트랙은 소속 학부 안, 2트랙은 40% 같은 학부(트랙이 2개 이상일 때), 나머지는 다른 학부
+  // 1트랙은 소속 학부 안, 2트랙은 트랙이 2개 이상인 학부면 55% 확률로 같은 학부(트랙 1개인 기계전자공학부까지 합쳐 대략 절반)
   const chooseTracks = (department) => {
     const own = tracksOf(department);
     const primary = pick(own);
     const sameDept = own.filter((t) => t !== primary);
     const otherDept = data.tracks.filter((t) => t.department !== department).map((t) => t.code);
-    return [primary, sameDept.length > 0 && rnd() < 0.4 ? pick(sameDept) : pick(otherDept)];
+    return [primary, sameDept.length > 0 && rnd() < 0.55 ? pick(sameDept) : pick(otherDept)];
   };
 
   const accounts = [];
@@ -122,21 +127,28 @@ export function buildDummyStudents(data) {
 
     // 확정 학기 안이면 성적 원장, 아니면 로드맵 계획 카드
     const items = [];
+    let retakes = 0;
     for (const [code, p] of plan) {
       const index = Math.min((p.year - 1) * 2 + (p.term === "1" ? 0 : 1), 7);
       const planYear = Math.floor(index / 2) + 1;
       const termCode = index % 2 === 0 ? "1" : "2";
       if (index < doneTerms.length) {
         const [takenYear, term] = doneTerms[index];
-        const letter = TRACK_GATE[p.track] === code ? pick(GATE_GRADES) : grade();
+        let letter = TRACK_GATE[p.track] === code ? pick(GATE_GRADES) : grade();
+        if (RETAKE_GRADES.has(letter) && ++retakes > MAX_RETAKE_PER_STUDENT) letter = pick(["B+", "B0"]);
         records.push([loginId, code, takenYear, term, letter, p.category, hasTracks ? p.track : null]);
       }
       items.push([planYear, termCode, code]);
     }
     for (let k = 0; k < 2; k++) items.push([1 + Math.floor(rnd() * 4), rnd() < 0.5 ? "1" : "2", null, pick(EXTERNAL_TITLES)]);
 
-    // 비교과 포인트: 확정 학기마다 0~200pt(10 단위)
-    for (const [y, t] of doneTerms) points.push([loginId, Math.floor(rnd() * data.extracurricular.length), y, t, Math.round(rnd() * 20) * 10]);
+    // 비교과 포인트: 확정 학기마다 0~200pt(10 단위), 이월 계정은 2번째 학기에 200pt 초과, 3번째 학기는 이월분이 들어갈 여유(100pt)
+    for (const [k, [y, t]] of doneTerms.entries()) {
+      let earned = Math.round(rnd() * 20) * 10;
+      if (CARRYOVER_POINTS[i] && k === 1) earned = CARRYOVER_POINTS[i];
+      if (CARRYOVER_POINTS[i] && k === 2) earned = 100;
+      points.push([loginId, Math.floor(rnd() * data.extracurricular.length), y, t, earned]);
+    }
 
     // 공개 범위: 졸업생 PUBLIC 6, ANONYMOUS 2, FRIENDS 2 / 재학생 ANONYMOUS 10, PUBLIC 5, 나머지 FRIENDS, PRIVATE
     const visibility = isAlumni
@@ -161,5 +173,10 @@ export function buildDummyStudents(data) {
     }
   }
 
+  // 로드맵 넣는 순서를 섞어 최신순 목록에서 학년, 학부, 공개 범위가 규칙적으로 반복되지 않게 함
+  for (let k = roadmaps.length - 1; k > 0; k--) {
+    const j = Math.floor(rnd() * (k + 1));
+    [roadmaps[k], roadmaps[j]] = [roadmaps[j], roadmaps[k]];
+  }
   return { accounts, records, points, roadmaps };
 }

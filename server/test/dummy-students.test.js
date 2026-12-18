@@ -3,11 +3,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadAcademicData } from "../db/academic-data.js";
 import { buildDummyStudents } from "../db/dummy-students.js";
+import { computePoints } from "../src/graduation.js";
 
 const data = loadAcademicData();
 const dummy = buildDummyStudents(data);
 const departmentOf = Object.fromEntries(data.tracks.map((t) => [t.code, t.department]));
 const GATE = { MOBILE: "CTE0001", BIGDATA: "CTE0001", WEB: "CTE0002", DCVR: "CTE0002" };
+const RETAKE = new Set(["C+", "C0", "D+", "D0", "F"]);
 
 test("가상 계정 50명은 로그인 ID가 겹치지 않고 몇 번 만들어도 같은 결과", () => {
   assert.equal(dummy.accounts.length, 50);
@@ -51,5 +53,34 @@ test("공개 목록에 나오는 가상 로드맵은 30개 이하이고 계정�
   assert.ok(listed.length > 0 && listed.length <= 30, String(listed.length));
   for (const a of dummy.accounts) {
     assert.equal(dummy.roadmaps.filter((r) => r.owner === a.loginId && r.isRepresentative).length, 1, a.loginId);
+  }
+});
+
+test("트랙을 고른 40명은 같은 학부 조합과 다른 학부 조합이 대략 절반씩", () => {
+  const tracked = dummy.accounts.filter((a) => a.primaryTrack);
+  assert.equal(tracked.length, 40);
+  const same = tracked.filter((a) => departmentOf[a.primaryTrack] === departmentOf[a.secondaryTrack]).length;
+  assert.ok(same >= 14 && same <= 26, String(same));
+});
+
+test("C+ 이하 성적은 전체의 15% 이하이고 한 사람에 3과목까지", () => {
+  const low = dummy.records.filter((r) => RETAKE.has(r[4]));
+  assert.ok(low.length / dummy.records.length <= 0.15, `${low.length}/${dummy.records.length}`);
+  for (const a of dummy.accounts) {
+    assert.ok(low.filter((r) => r[0] === a.loginId).length <= 3, a.loginId);
+  }
+});
+
+test("3명은 한 학기 200pt를 넘겨 남은 몫이 다음 학기로 이월", () => {
+  const over = dummy.accounts.filter((a) => dummy.points.some((p) => p[0] === a.loginId && p[4] > 200));
+  assert.equal(over.length, 3);
+  for (const a of over) {
+    const records = dummy.points
+      .filter((p) => p[0] === a.loginId)
+      .map(([, , earnedYear, termCode, earnedPoints]) => ({ earnedYear, termCode, earnedPoints, categoryName: "A" }));
+    const { terms } = computePoints(records, { admissionYear: a.admissionYear, currentOrdinal: null });
+    const overIndex = terms.findIndex((t) => t.raw > 200);
+    assert.equal(terms[overIndex].recognized, 200, a.loginId);
+    assert.ok(terms[overIndex + 1].recognized > terms[overIndex + 1].raw, a.loginId);
   }
 });
