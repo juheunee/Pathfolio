@@ -186,3 +186,25 @@ test("입학년도에 맞는 비교과 기준이 없으면 필요 포인트와 �
   assert.equal(p.recognized, 150);
   assert.equal(p.guide, null);
 });
+
+test("19~23학번 졸업 요건: 교양 28학점과 배분이수 3개 영역만 비교하고 교양필수·배분이수 학점은 비교하지 않음", () => {
+  const req = buildRequirements([
+    { requirementType: "CREDITS", targetKey: "TOTAL", requiredValue: 130 },
+    { requirementType: "CREDITS", targetKey: "LIBERAL", requiredValue: 28 },
+    { requirementType: "MIN_AREAS", targetKey: "LIBERAL_DISTRIBUTION", requiredValue: 3 },
+  ]);
+  const r = computeGraduation({
+    requirements: req,
+    tracks: [{ id: 1, name: "A" }, { id: 2, name: "B" }],
+    records: [],
+    plannedCourses: [],
+    requiredCourses: {},
+    points: null,
+  });
+  const keys = r.requirements.map((x) => x.key);
+  assert.ok(keys.includes("LIBERAL_CREDITS") && keys.includes("LIBERAL_AREAS"));
+  assert.ok(!keys.includes("LIBERAL_REQUIRED") && !keys.includes("LIBERAL_DISTRIBUTION"));
+  assert.equal(r.requirements.find((x) => x.key === "LIBERAL_CREDITS").required, 28);
+  assert.equal(r.eligibleActual, false);
+});
+

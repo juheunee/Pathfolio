@@ -61,7 +61,7 @@ Vite 기본 주소는 http://localhost:5173이다. pnpm build:client는 화면 �
 
 ## 자동 검사(CI)
 
-main 대상 PR과 main 푸시마다 GitHub Actions(.github/workflows/ci.yml)가 Node.js 24, pnpm 12로 두 검사를 함께 실행하고 결과를 PR의 검사 항목에 표시한다.
+모든 PR(base 가 main 이 아닌 쌓인 PR 포함)과 main 푸시마다 GitHub Actions(.github/workflows/ci.yml)가 Node.js 24, pnpm 12로 두 검사를 함께 실행하고 결과를 PR의 검사 항목에 표시한다.
 
 - check: 잠금 파일 기준 설치, 화면 빌드, 화면 단위 테스트, 학사 JSON 검사. 30초 안팎
 - server-test: 실행마다 임시 비밀번호로 server/.env를 만들고 Oracle 컨테이너를 새로 띄워 아래 명령을 실행한다. 1분 30초 안팎(이미지 내려받기 약 40초, DB 준비 약 30초)

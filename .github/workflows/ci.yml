@@ -2,8 +2,8 @@
 name: CI
 
 on:
+  # base 가 main 이 아닌 쌓인 PR 도 검사하도록 PR 대상 브랜치는 거르지 않음
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 

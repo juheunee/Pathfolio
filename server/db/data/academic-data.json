@@ -120,69 +120,298 @@
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
-    { "code": "CTS0019", "name": "AI시대의 공공행정", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R01C010", "name": "디지털사회의 공공인재", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R01C011", "name": "AI와 공공재정관리", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010123", "name": "AI시대의 행정철학", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R015009", "name": "문제기반 행정학연습", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R01C012", "name": "AI기반 공공행정프로젝트 캡스톤디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010119", "name": "행정 및 정책사례연구", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "CTS0009", "name": "경영학의 이해", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010057", "name": "마케팅원론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R019003", "name": "인적자원관리론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R019009", "name": "노사관계론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R019007", "name": "마케팅커뮤니케이션", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010058", "name": "거시조직론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010059", "name": "소비자행동론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010117", "name": "마케팅프리인턴십", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "CTA0014", "name": "UX 디자인의 이해", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02A004", "name": "UXUI디자인프로젝트2", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T020056", "name": "IOT인터페이스디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T020057", "name": "디자인컨설팅", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02A007", "name": "UXUI디자인스튜디오2", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02A010", "name": "UX/UI 창업스튜디오", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V022006", "name": "빅데이터기초", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020007", "name": "객체지향언어2", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020008", "name": "데이터통신", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020009", "name": "선형대수", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020011", "name": "오픈소스소프트웨어", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V022004", "name": "데이터베이스설계", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020017", "name": "네트워크프로그래밍", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020019", "name": "컴퓨터비젼", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020038", "name": "기업연계 SW캡스톤디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V022009", "name": "인공지능", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020036", "name": "XR 온캠퍼스인턴십", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V020037", "name": "AI/클라우드온캠퍼스인턴십", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V023003", "name": "게임그래픽&애니메이션", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V023005", "name": "가상현실", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V023011", "name": "지능형 증강현실 시스템", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "CTE0003", "name": "전자공학의 기초", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030055", "name": "회로이론Ⅱ", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030023", "name": "전기전자회로실험", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V031013", "name": "신호 및 시스템", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030059", "name": "통신공학Ⅱ", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030025", "name": "마이크로프로세서실험", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030061", "name": "디지털영상처리", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030060", "name": "데이터통신 및 컴퓨터네트워크", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030027", "name": "무선통신공학", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "CTA0017", "name": "기초시각디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02C019", "name": "구조와 표현", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T020078", "name": "타이포그래피", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T020071", "name": "브랜드디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02C018", "name": "그래픽디자인-캡스톤디자인", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "T02C017", "name": "시각디자인종합설계2", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R016014", "name": "공공관리자를 위한 행정법I", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010125", "name": "공공관리자를 위한 행정법II", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010052", "name": "환경정책론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010054", "name": "정부개혁론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "M020022", "name": "통계로 읽어보는 빅데이터", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "M020045", "name": "이동편의 정책혁신 리빙랩", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010014", "name": "회계원리", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R01B004", "name": "투자론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "R010016", "name": "금융기관론", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030053", "name": "디지털회로실험", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030062", "name": "임베디드시스템", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
-    { "code": "V030037", "name": "인공지능", "credits": 3, "offeredTerms": [{ "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }] },
+    { "code": "CTS0019", "name": "AI시대의 공공행정", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R01C010", "name": "디지털사회의 공공인재", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R01C011", "name": "AI와 공공재정관리", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010123", "name": "AI시대의 행정철학", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R015009", "name": "문제기반 행정학연습", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R01C012", "name": "AI기반 공공행정프로젝트 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010119", "name": "행정 및 정책사례연구", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "CTS0009", "name": "경영학의 이해", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010057", "name": "마케팅원론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R019003", "name": "인적자원관리론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R019009", "name": "노사관계론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R019007", "name": "마케팅커뮤니케이션", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010058", "name": "거시조직론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010059", "name": "소비자행동론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010117", "name": "마케팅프리인턴십", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "CTA0014", "name": "UX 디자인의 이해", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02A004", "name": "UXUI디자인프로젝트2", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020056", "name": "IOT인터페이스디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020057", "name": "디자인컨설팅", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02A007", "name": "UXUI디자인스튜디오2", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02A010", "name": "UX/UI 창업스튜디오", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V022006", "name": "빅데이터기초", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020007", "name": "객체지향언어2", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020008", "name": "데이터통신", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020009", "name": "선형대수", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020011", "name": "오픈소스소프트웨어", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V022004", "name": "데이터베이스설계", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020017", "name": "네트워크프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020019", "name": "컴퓨터비젼", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020038", "name": "기업연계 SW캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V022009", "name": "인공지능", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020036", "name": "XR 온캠퍼스인턴십", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V020037", "name": "AI/클라우드온캠퍼스인턴십", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V023003", "name": "게임그래픽&애니메이션", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V023005", "name": "가상현실", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V023011", "name": "지능형 증강현실 시스템", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "CTE0003", "name": "전자공학의 기초", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030055", "name": "회로이론Ⅱ", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030023", "name": "전기전자회로실험", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V031013", "name": "신호 및 시스템", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030059", "name": "통신공학Ⅱ", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030025", "name": "마이크로프로세서실험", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030061", "name": "디지털영상처리", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030060", "name": "데이터통신 및 컴퓨터네트워크", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030027", "name": "무선통신공학", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "CTA0017", "name": "기초시각디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02C019", "name": "구조와 표현", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020078", "name": "타이포그래피", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020071", "name": "브랜드디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02C018", "name": "그래픽디자인-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02C017", "name": "시각디자인종합설계2", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R016014", "name": "공공관리자를 위한 행정법I", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010125", "name": "공공관리자를 위한 행정법II", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010052", "name": "환경정책론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010054", "name": "정부개혁론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "M020022", "name": "통계로 읽어보는 빅데이터", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "M020045", "name": "이동편의 정책혁신 리빙랩", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010014", "name": "회계원리", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R01B004", "name": "투자론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R010016", "name": "금융기관론", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030053", "name": "디지털회로실험", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030062", "name": "임베디드시스템", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V030037", "name": "인공지능", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
     { "code": "SAMPLE-L01", "name": "예시 교양필수 1", "credits": 2, "isSample": true },
     { "code": "SAMPLE-L02", "name": "예시 선택필수교양 1", "credits": 3, "liberalArea": "인문학적 상상력", "isSample": true }
   ],

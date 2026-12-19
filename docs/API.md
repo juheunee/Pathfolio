@@ -69,6 +69,8 @@
 | GET | `/api/v1/shared/roadmaps/{id}` | 다른 사람 로드맵 읽기 전용 상세 | 필요 |
 | POST | `/api/v1/roadmaps/imports` | 다른 사람 로드맵 통째 가져오기 | 필요 |
 | POST | `/api/v1/roadmaps/{id}/items/import` | 다른 사람 로드맵의 카드 1장을 내 로드맵에 가져오기 | 필요 |
+| GET | `/api/v1/holland/questions` | 홀랜드 문항 12개, 관심 키워드 8개, 외부 검사 안내 | 필요 |
+| POST | `/api/v1/explore/recommendations` | 홀랜드 유형·관심 키워드로 1·2트랙 조합 추천(저장 안 함) | 필요 |
 
 ## 3. 상세
 
@@ -370,8 +372,8 @@ POST 요청(종류별로 대상 칸 하나만):
 ```
 
 - `sourceItemId`: 공유 상세(`GET /shared/roadmaps/{id}`)의 카드 `id`. `termId`: 내 로드맵의 학기 칸.
-- 201, 새 카드(카드 추가 `POST /roadmaps/{id}/items` 응답과 같은 모양). 학기 칸 맨 뒤에 붙고, 완료 표시·메모·재수강 표시는 복사하지 않는다.
-- 교과 카드는 카드 추가와 같은 배치 검사(plan-check)를 거친다. 422 `COURSE_NOT_OFFERED`(그 학기에 안 열림), `RETAKE_NOT_ALLOWED`(이미 이수 등), 409 `ALREADY_EXISTS`(같은 과목이 이미 로드맵에 있음). 막히면 기록이 남지 않는다.
+- 201, 새 카드(카드 추가 `POST /roadmaps/{id}/items` 응답과 같은 모양). 학기 칸 맨 뒤에 붙고, 완료 표시·메모는 복사하지 않는다. 재수강 표시는 원본 대신 내 성적 기록으로 정한다(마지막 성적이 C+ 이하인 과목이면 `isRetake: true`).
+- 교과 카드는 카드 추가와 같은 배치 검사(plan-check)를 거친다. 422 `COURSE_NOT_OFFERED`(그 학기에 안 열림), `RETAKE_NOT_ALLOWED`(B0 이상 이수, 수강 중), 409 `ALREADY_EXISTS`(같은 과목이 이미 로드맵에 있음). 막히면 기록이 남지 않는다.
 - 성공 1회마다 원본 로드맵의 가져오기 수 +1. 같은 키로 다시 보내면 처음 만든 카드를 201 로 돌려주고 수를 올리지 않는다.
 - 400: 키 없음·형식 오류, 내 로드맵의 카드, 내 로드맵이 아닌 학기 칸. 404: 내 로드맵이 아닌 `{id}`, 없거나 볼 수 없는 카드, 같은 키로 만든 카드를 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 카드, 학기 칸, 통째 가져오기에 사용.
 
@@ -402,7 +404,7 @@ POST 요청(종류별로 대상 칸 하나만):
                        "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
   "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
   "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
-  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "isSample": false, "sourceNote": "..." },
+  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "admissionYearTo": null, "isSample": false, "sourceNote": "..." },
   "notice": "학교 공식 판정 아님"
 }
 ```
@@ -426,3 +428,70 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 교과: `items[]`(기록 그대로, 재수강 이력 포함: `course`, `takenYear`, `termCode`, `gradeLetter`(수강 중이면 null), `earnedCredits`, `recordCategory`, `recognizedTrack`, `isSample`)와 `courses[]`(과목별 현재 상태: `status` 가 `EARNED`, `IN_PROGRESS`, `RETAKING`, `FAILED`, `earnedCredits`, `retakeCount`)
 - 비교과: `items[]`(학기별 기록)와 `recognized`(`required`, `recognized`, `raw`, `byCategory`, `terms`, `guide`)
+
+## 8. 홀랜드(RIASEC) 기반 1·2트랙 추천
+
+공식 진단이 아니다. 노션 "트랙 매핑표 v4"(`ruleVersion: "riasec-map-v4"`) 규칙으로 같은 입력이면 항상 같은 결과를 낸다. 결과는 저장하지 않는다. 규칙 코드는 `server/src/holland.js`, 표 13개 사례는 `server/test/holland-rules.test.js`.
+
+계산 규칙:
+- 유형 점수: 유형별 2문항(1~5점) 합, 2~10점. 상위 2유형은 점수 순. 동점이면 고른 관심 키워드의 동점 처리 유형이 앞, 그래도 같으면 R→I→A→S→E→C 순서.
+- 트랙 점수: `2 × 1순위 유형 가중치 + 2순위 유형 가중치 + (관심 키워드 가산 트랙이면 2)`. 가중치는 트랙마다 0~3.
+- 1트랙은 입학한 단과대학의 트랙에서만 고른다. 상상력인재학부, 학적 정보가 없는 계정은 전체 트랙(`firstTrackScope.allColleges: true`). 2트랙은 1트랙과 다른 트랙이면 단과대학 제한 없음.
+- 두 트랙 중 하나는 1순위 유형 가중치가 2 이상이어야 한다. 조건을 지키는 조합 중 점수 합이 가장 큰 조합, 같으면 1트랙 점수가 높은 쪽, 그래도 같으면 매핑표 순서.
+- 키워드를 골랐는데 그 가산 트랙이 조합에 하나도 없으면, 가산 트랙 중 점수가 가장 높은 1개를 `alternative`(관심 분야 기준 대안)로 따로 보여 준다.
+- 1트랙 후보가 시연 범위(트랙 10개)에 없으면 `recommendation: null`, `unavailableReason` 에 이유.
+
+### GET /api/v1/holland/questions
+
+```json
+{
+  "ruleVersion": "riasec-map-v4",
+  "scale": { "min": 1, "max": 5, "hint": "..." },
+  "types": [{ "code": "R", "label": "현실형" }],
+  "questions": [{ "id": "R1", "type": "R", "text": "..." }],
+  "keywords": [{ "code": "APP_SW", "label": "앱·소프트웨어" }],
+  "maxKeywords": 2,
+  "externalTest": { "label": "고용24 직업선호도검사", "url": "https://www.work24.go.kr", "guide": "..." },
+  "notice": "..."
+}
+```
+
+- 문항 12개(`R1`~`C2`, 유형별 2개), 키워드 8개: `APP_SW`, `DATA_AI`, `HARDWARE`, `GAME_VR`, `DESIGN_UX`, `BUSINESS`, `FINANCE`, `PUBLIC`.
+- `externalTest`: 고용24 직업선호도검사를 이미 했다면 결과의 상위 2유형을 직접 선택 방식으로 넣으면 된다는 안내용.
+
+### POST /api/v1/explore/recommendations
+
+```json
+{ "inputMethod": "QUESTIONNAIRE", "answers": { "R1": 4, "R2": 3, "I1": 5, "I2": 4, "A1": 3, "A2": 2, "S1": 2, "S2": 2, "E1": 3, "E2": 2, "C1": 3, "C2": 3 }, "keywords": ["APP_SW"] }
+```
+```json
+{ "inputMethod": "DIRECT", "selectedTypes": ["A", "I"], "keywords": ["DESIGN_UX"] }
+```
+
+- `QUESTIONNAIRE`: 12문항 모두 1~5 정수. `DIRECT`: 서로 다른 유형 2개, 순서가 1·2순위. `keywords`: 0~2개, 중복 없음, 생략하면 [].
+- 200:
+
+```json
+{
+  "ruleVersion": "riasec-map-v4", "inputMethod": "QUESTIONNAIRE",
+  "typeScores": { "R": 7, "I": 9, "A": 5, "S": 4, "E": 5, "C": 6 },
+  "topTypes": [{ "rank": 1, "code": "I", "label": "탐구형", "score": 9 }, { "rank": 2, "code": "R", "label": "현실형", "score": 7 }],
+  "keywords": [{ "code": "APP_SW", "label": "앱·소프트웨어" }],
+  "firstTrackScope": { "allColleges": false, "collegeName": "IT공과대학" },
+  "recommendation": {
+    "primaryTrack": { "id": "1", "code": "MOBILE", "name": "모바일소프트웨어트랙", "department": { "id": "1", "name": "컴퓨터공학부", "collegeName": "IT공과대학" },
+                      "score": 10, "reason": "...", "keywordBonus": true, "isSample": false },
+    "secondaryTrack": { "id": "2", "code": "WEB", "name": "웹공학트랙", "...": "..." },
+    "sameDepartment": true, "sameCollege": true
+  },
+  "unavailableReason": null,
+  "alternative": null,
+  "externalTest": { "...": "..." },
+  "notice": "..."
+}
+```
+
+- `DIRECT` 이면 `typeScores: null`, `topTypes[].score: null`.
+- `alternative`: `{ "label": "관심 분야 기준 대안", "track": { 트랙 모양 } }` 또는 null.
+- 추천 트랙으로 로드맵을 만들려면 `primaryTrack.id`, `secondaryTrack.id` 를 `POST /roadmaps` 의 `primaryTrackId`, `secondaryTrackId` 로 넘긴다.
+- 400: 형식 오류(빠진 문항, 1~5 밖, 같은 유형 2번, 키워드 3개 이상, 없는 키워드). 401: 로그인 필요.
