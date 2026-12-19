@@ -80,7 +80,7 @@ export async function loadRequirementRows(conn, account) {
   return (
     await conn.execute(
       `SELECT requirement_type AS "requirementType", target_key AS "targetKey", required_value AS "requiredValue",
-              curriculum_type AS "curriculumType", admission_year_from AS "admissionYearFrom",
+              curriculum_type AS "curriculumType", admission_year_from AS "admissionYearFrom", admission_year_to AS "admissionYearTo",
               is_sample AS "isSample", source_note AS "sourceNote"
          FROM graduation_requirements
         WHERE admission_year_from <= :y AND (admission_year_to IS NULL OR admission_year_to >= :y)
@@ -175,12 +175,17 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
     basis:
       reqRows.length === 0
         ? null
-        : {
-            admissionYear: account.admissionYear,
-            curriculumType: reqRows[0].curriculumType ?? null,
-            admissionYearFrom: reqRows[0].admissionYearFrom ?? null,
-            isSample: reqRows.some((r) => r.isSample),
-            sourceNote: reqRows[0].sourceNote ?? null,
-          },
+        : (() => {
+            // 트랙 학점처럼 여러 학번 공통인 행보다 이 학번 구간에만 맞는 행(시작 연도가 가장 늦은 행)을 근거로 보여 줌
+            const main = reqRows.reduce((a, b) => ((b.admissionYearFrom ?? 0) > (a.admissionYearFrom ?? 0) ? b : a));
+            return {
+              admissionYear: account.admissionYear,
+              curriculumType: main.curriculumType ?? null,
+              admissionYearFrom: main.admissionYearFrom ?? null,
+              admissionYearTo: main.admissionYearTo ?? null,
+              isSample: reqRows.some((r) => r.isSample),
+              sourceNote: main.sourceNote ?? null,
+            };
+          })(),
   };
 }

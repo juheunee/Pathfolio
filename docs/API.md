@@ -402,7 +402,7 @@ POST 요청(종류별로 대상 칸 하나만):
                        "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
   "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
   "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
-  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "isSample": false, "sourceNote": "..." },
+  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "admissionYearFrom": 2024, "admissionYearTo": null, "isSample": false, "sourceNote": "..." },
   "notice": "학교 공식 판정 아님"
 }
 ```
