@@ -119,33 +119,57 @@ try {
     });
   }
 
-  // 6) 졸업 요건: 24학번 이후, 융합전공Ⅰ
-  //    130 = 전공 78(트랙 39 × 2) + 교양 31 + 자유선택 21, 비교과 800포인트
-  const requirements = [
+  // 6) 졸업 요건(융합전공Ⅰ): 입학년도 구간별 [시작, 끝(null 이면 이후 전부), 출처 쪽수, 요건]
+  //    공통: 졸업 130학점·비교과 800포인트(16학번 이후, 14쪽), 전공 78 = 트랙 39 × 2, 자유선택 21(17학번 이후, 25쪽)
+  //    교양만 학번마다 다름: 24학번 이후 31(15쪽), 19~23학번 28(17쪽), 17~18학번 22(19쪽)
+  //    19~23학번 교양필수(8~10)·선택필수교양(7~9)은 고른 과목에 따라 학점이 달라 학점 요건은 두지 않고 영역 수만 둠
+  //    17~18학번은 선택필수교양 배분이수 요건이 없음
+  const COMMON = [
     ["CREDITS", "TOTAL", 130],
     ["CREDITS", "MAJOR", 78],
+    ["CREDITS", "GENERAL_ELECTIVE", 21],
+    ["POINTS", "EXTRACURRICULAR", 800],
+  ];
+  const requirementSets = [
+    [2024, null, "14·15·25쪽", [
+      ...COMMON,
+      ["CREDITS", "LIBERAL", 31],
+      ["CREDITS", "LIBERAL_REQUIRED", 13],
+      ["CREDITS", "LIBERAL_DISTRIBUTION", 15],
+      ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 4],
+      ["CREDITS", "LIBERAL_GENERAL", 3],
+    ]],
+    [2019, 2023, "14·17·25쪽", [
+      ...COMMON,
+      ["CREDITS", "LIBERAL", 28],
+      ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 3],
+    ]],
+    [2017, 2018, "14·19·25쪽", [
+      ...COMMON,
+      ["CREDITS", "LIBERAL", 22],
+      ["CREDITS", "LIBERAL_REQUIRED", 16],
+    ]],
+  ];
+  // 트랙별 39학점(전기 3, 전필 15, 전선 21)은 17학번 이후 공통(25쪽)
+  const trackRequirements = [
     ["TRACK_CREDITS", "TOTAL", 39],
     ["TRACK_CREDITS", "MAJOR_BASIC", 3],
     ["TRACK_CREDITS", "MAJOR_REQUIRED", 15],
     ["TRACK_CREDITS", "MAJOR_ELECTIVE", 21],
-    ["CREDITS", "LIBERAL", 31],
-    ["CREDITS", "LIBERAL_REQUIRED", 13],
-    ["CREDITS", "LIBERAL_DISTRIBUTION", 15],
-    ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 4],
-    ["CREDITS", "LIBERAL_GENERAL", 3],
-    ["CREDITS", "GENERAL_ELECTIVE", 21],
-    ["POINTS", "EXTRACURRICULAR", 800],
   ];
-  for (const [requirementType, targetKey, value] of requirements) {
-    // 트랙별 39학점(전기 3, 전필 15, 전선 21)은 17학번 이후 기준(25쪽), 나머지는 24학번 이후 기준
-    const isTrack = requirementType === "TRACK_CREDITS";
+  const requirements = [
+    ...requirementSets.flatMap(([from, to, pages, rows]) => rows.map((r) => [from, to, `${GUIDE} ${pages}`, ...r])),
+    ...trackRequirements.map((r) => [2017, null, `${GUIDE} 25쪽`, ...r]),
+  ];
+  for (const [from, to, sourceNote, requirementType, targetKey, value] of requirements) {
     await insert("graduation_requirements", {
-      admission_year_from: isTrack ? 2017 : 2024,
+      admission_year_from: from,
+      admission_year_to: to,
       curriculum_type: "융합전공Ⅰ",
       requirement_type: requirementType,
       target_key: targetKey,
       required_value: value,
-      source_note: isTrack ? `${GUIDE} 25쪽` : GUIDE,
+      source_note: sourceNote,
     });
   }
 
