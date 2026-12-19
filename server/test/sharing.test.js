@@ -294,6 +294,23 @@ test("카드 가져오기: 내 학기 칸 맨 뒤에 복사, 완료 표시와 �
   assert.equal(await importCountOf(shared.id), 2);
 });
 
+test("C+ 이하로 이수한 과목 카드는 재수강 카드로 가져오고, 이수 기록 없는 계정은 일반 카드로 가져옴", async () => {
+  // 시드 졸업생 PUBLIC 로드맵의 알고리즘(V020010) 카드, demo-enrolled 는 이 과목을 C+ 로 이수
+  const [alumni] = (await api(owner, "GET", "/public/roadmaps?authorType=ALUMNI")).body.items;
+  const detail = (await api(owner, "GET", `/shared/roadmaps/${alumni.id}`)).body;
+  const algorithm = detail.terms.flatMap((t) => t.items).find((i) => i.courseCode === "V020010");
+
+  const mine = await createShared("PRIVATE");
+  const retake = await importCard(owner, mine.id, { sourceItemId: algorithm.id, termId: mine.terms[0].id }, randomUUID());
+  assert.equal(retake.status, 201);
+  assert.equal(retake.body.isRetake, true);
+
+  const target = await createTarget();
+  const plain = await importCard(stranger, target.id, { sourceItemId: algorithm.id, termId: target.terms[0].id }, randomUUID());
+  assert.equal(plain.status, 201);
+  assert.equal(plain.body.isRetake, false);
+});
+
 test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는 카드, 남의 로드맵 404, 개설되지 않은 학기 422", async () => {
   const target = await createTarget();
   const firstTerm = target.terms.find((t) => t.planYear === 1 && t.termCode === "1").id;
