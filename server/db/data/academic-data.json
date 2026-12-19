@@ -1,8 +1,8 @@
 {
   "_안내": "시드(db/seed.js)가 읽는 학사 기준 데이터. 칸 설명은 db/data/README.md 참고. 확인 안 된 값은 null, note 에 '확인 필요' 표시",
   "source": {
-    "name": "2026학년도 2학기 수강신청 안내 및 학업이수가이드(260806), 2026-2 수강신청책자_강의정보(260904), 개설 기록은 수강신청 책자 2024-2, 2025-1, 2025-2, 2026-1, 2026-2",
-    "checkedAt": "2026-12-15",
+    "name": "2026학년도 2학기 수강신청 안내 및 학업이수가이드(260806), 2026-2 수강신청책자_강의정보(260904), 1학기 트랙 과목과 상호인정과목은 2026-1 수강신청 책자, 개설 기록은 수강신청 책자 2024-2, 2025-1, 2025-2, 2026-1, 2026-2",
+    "checkedAt": "2026-12-19",
     "catalogYear": 2026
   },
   "tracks": [
@@ -362,7 +362,6 @@
     ] },
     { "code": "R010052", "name": "환경정책론", "credits": 3, "offeredTerms": [
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
-      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
@@ -404,6 +403,7 @@
     { "code": "V030062", "name": "임베디드시스템", "credits": 3, "offeredTerms": [
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "V030037", "name": "인공지능", "credits": 3, "offeredTerms": [
@@ -412,34 +412,499 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
+    { "code": "T020076", "name": "영상디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T02B013", "name": "모바일인터페이스종합설계", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020083", "name": "커뮤니케이션그래픽-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "M039002", "name": "사진촬영 스튜디오", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "M039001", "name": "영상촬영 스튜디오", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020007", "name": "가구디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T020018", "name": "컬러와 패턴디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T023009", "name": "디자인창업스튜디오 종합설계", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V021003", "name": "모바일&스마트시스템", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "V021009", "name": "모바일시스템응용프로젝트", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "M020046", "name": "오픈소스 AI·SW 융합 프로젝트", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "R015005", "name": "공공조직론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010120", "name": "AI와 행정통계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R015004", "name": "행정조사방법론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010121", "name": "AI시대의 인간개발", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010045", "name": "지방행정론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010118", "name": "경찰행정론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010122", "name": "AI와 디지털행정", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010019", "name": "경제학원론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010049", "name": "복지정책론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010109", "name": "사회과학 프리인턴십", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010124", "name": "글로벌거버넌스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010056", "name": "조직행동론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R019005", "name": "경영전략", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R019004", "name": "유통관리론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R019011", "name": "서비스마케팅 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R019006", "name": "서비스품질경영", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R019012", "name": "신상품 마케팅전략", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010061", "name": "경영정보학원론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010013", "name": "재무관리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010018", "name": "기업윤리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010065", "name": "하이테크마케팅", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010015", "name": "관리회계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R012010", "name": "국제마케팅캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R010073", "name": "고급회계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R01G013", "name": "비즈니스 애널리틱스 응용", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R01G011", "name": "e-비즈니스와 웹 애널리틱스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R01G014", "name": "기술경영과 혁신전략", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "R01B009", "name": "재무정보시스템 종합설계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02C011", "name": "크리에이티브워크숍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T020061", "name": "사진과디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T020077", "name": "레이아웃디자인-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02C015", "name": "패키지디자인-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02C016", "name": "시각디자인종합설계1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T020073", "name": "디자인과인간심리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02B010", "name": "AI와 HCI", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02B016", "name": "모션그래픽-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T020074", "name": "인포그래픽-캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "M039003", "name": "디지털 촬영 입문", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02A001", "name": "UXUI디자인프로젝트1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02A002", "name": "컴퓨터응용디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02A005", "name": "UXUI디자인스튜디오1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02A006", "name": "UXUI지식재산권", "credits": 2, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T02A009", "name": "UX/UI 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T020023", "name": "디자인컨셉", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
+    ] },
+    { "code": "T023001", "name": "디자인상품화스튜디오", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "T026012", "name": "브랜드숍디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020001", "name": "객체지향언어1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020002", "name": "자료구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020003", "name": "컴퓨터구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020005", "name": "프로그래밍언어론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020006", "name": "확률및통계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V021004", "name": "안드로이드프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020014", "name": "운영체제", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020012", "name": "데이터베이스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설(과목 코드가 V022003으로 인쇄, 확인 필요)" }
+    ] },
+    { "code": "V020013", "name": "소프트웨어공학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020015", "name": "컴퓨터그래픽스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V021005", "name": "Ios프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V021008", "name": "모바일 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020020", "name": "정보보안", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020022", "name": "컴파일러", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020028", "name": "취창업 세미나", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020024", "name": "SW 통합구현(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020025", "name": "사용자인터페이스와 서버구현(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V020026", "name": "SW설계 및 테스트(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V022003", "name": "데이터마이닝", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V024004", "name": "웹서버프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V022005", "name": "빅데이터프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V022008", "name": "빅데이터 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V023004", "name": "영상처리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V023009", "name": "XR 프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V023006", "name": "디지털콘텐츠기획및제작", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V023008", "name": "디지털콘텐츠·가상현실 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V024006", "name": "웹프레임워크2", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V024008", "name": "웹공학 캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030021", "name": "전자기학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V031011", "name": "논리회로", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V031014", "name": "회로이론Ⅰ", "credits": 3, "offeredTerms": [
+      { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030026", "name": "제어공학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030058", "name": "디지털신호처리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V031006", "name": "컴퓨터구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V031012", "name": "통신공학Ⅰ", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030046", "name": "전자종합설계프로젝트", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030051", "name": "공학수학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030052", "name": "프로그래밍언어", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V035001", "name": "반도체소자", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
+    { "code": "V030056", "name": "자료구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
+    ] },
     { "code": "SAMPLE-L01", "name": "예시 교양필수 1", "credits": 2, "isSample": true },
     { "code": "SAMPLE-L02", "name": "예시 선택필수교양 1", "credits": 3, "liberalArea": "인문학적 상상력", "isSample": true }
   ],
   "rules": [
-    { "track": "MOBILE", "course": "CTE0001", "category": "MAJOR_BASIC", "note": "강의정보 책자 76~77쪽" },
-    { "track": "MOBILE", "course": "V020004", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 76~77쪽" },
-    { "track": "MOBILE", "course": "V020010", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 76~77쪽" },
-    { "track": "MOBILE", "course": "V020016", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 76~77쪽" },
-    { "track": "MOBILE", "course": "V020018", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 76~77쪽" },
-    { "track": "MOBILE", "course": "V021006", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 76~77쪽" },
-    { "track": "WEB", "course": "CTE0002", "category": "MAJOR_BASIC", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V020004", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V020010", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V020016", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V020018", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V024003", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V024005", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 83~84쪽" },
-    { "track": "WEB", "course": "V024009", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 83~84쪽" },
-    { "track": "BA", "course": "CTS0018", "category": "MAJOR_BASIC", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010114", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R01G012", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010063", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010055", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R01G016", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010066", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010115", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R01G015", "category": "MAJOR_REQUIRED", "note": "강의정보 책자 54~55쪽" },
-    { "track": "BA", "course": "R010064", "category": "MAJOR_ELECTIVE", "note": "강의정보 책자 54~55쪽" },
+    { "track": "MOBILE", "course": "CTE0001", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V020004", "category": "MAJOR_ELECTIVE", "recommendedYear": 1, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V020010", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V020016", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V020018", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V021006", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 76~77쪽" },
+    { "track": "MOBILE", "course": "V021003", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-2 수강신청 책자 72쪽" },
+    { "track": "MOBILE", "course": "V020007", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 72쪽" },
+    { "track": "MOBILE", "course": "V020008", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 72쪽" },
+    { "track": "MOBILE", "course": "V020009", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 72쪽" },
+    { "track": "MOBILE", "course": "V020011", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 72쪽" },
+    { "track": "MOBILE", "course": "V020001", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 80쪽" },
+    { "track": "MOBILE", "course": "V020002", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 80쪽" },
+    { "track": "MOBILE", "course": "V020003", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 81쪽" },
+    { "track": "MOBILE", "course": "V020005", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 81쪽" },
+    { "track": "MOBILE", "course": "V020006", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 81쪽" },
+    { "track": "MOBILE", "course": "V020017", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V020019", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V020038", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V023005", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 73쪽 상호인정과목" },
+    { "track": "MOBILE", "course": "V021004", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 81쪽" },
+    { "track": "MOBILE", "course": "V020014", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 81쪽" },
+    { "track": "MOBILE", "course": "V020012", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 82쪽(과목 코드가 V022003으로 인쇄, 2025-1 책자의 V020012 사용, 확인 필요)" },
+    { "track": "MOBILE", "course": "V020013", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 82쪽" },
+    { "track": "MOBILE", "course": "V020015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 82쪽" },
+    { "track": "MOBILE", "course": "V022003", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 83쪽 상호인정과목" },
+    { "track": "MOBILE", "course": "V024004", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 83쪽 상호인정과목" },
+    { "track": "MOBILE", "course": "V021009", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V020036", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V020037", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-2 수강신청 책자 73쪽" },
+    { "track": "MOBILE", "course": "V021005", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 82쪽" },
+    { "track": "MOBILE", "course": "V021008", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 82쪽" },
+    { "track": "MOBILE", "course": "V020020", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽" },
+    { "track": "MOBILE", "course": "V020022", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽" },
+    { "track": "MOBILE", "course": "V020028", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽" },
+    { "track": "MOBILE", "course": "V020024", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "MOBILE", "course": "V020025", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "MOBILE", "course": "V020026", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 83쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "MOBILE", "course": "M020046", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 73쪽 융합교과목" },
+    { "track": "WEB", "course": "CTE0002", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V020004", "category": "MAJOR_ELECTIVE", "recommendedYear": 1, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V020010", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V020016", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V020018", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V024003", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V024005", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V024009", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 83~84쪽" },
+    { "track": "WEB", "course": "V020007", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 79쪽" },
+    { "track": "WEB", "course": "V020008", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 79쪽" },
+    { "track": "WEB", "course": "V020009", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 79쪽" },
+    { "track": "WEB", "course": "V020011", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 79쪽" },
+    { "track": "WEB", "course": "V020001", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 92쪽" },
+    { "track": "WEB", "course": "V020002", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 92쪽" },
+    { "track": "WEB", "course": "V020003", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 93쪽" },
+    { "track": "WEB", "course": "V020005", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 93쪽" },
+    { "track": "WEB", "course": "V020006", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 93쪽" },
+    { "track": "WEB", "course": "V020017", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 80쪽" },
+    { "track": "WEB", "course": "V020019", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 80쪽" },
+    { "track": "WEB", "course": "V020038", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 80쪽" },
+    { "track": "WEB", "course": "V023005", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 80쪽 상호인정과목" },
+    { "track": "WEB", "course": "V024004", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 93쪽" },
+    { "track": "WEB", "course": "V020012", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 93쪽(과목 코드가 V022003으로 인쇄, 2025-1 책자의 V020012 사용, 확인 필요)" },
+    { "track": "WEB", "course": "V020015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V021004", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 95쪽 상호인정과목" },
+    { "track": "WEB", "course": "V020036", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-2 수강신청 책자 80쪽" },
+    { "track": "WEB", "course": "V020037", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-2 수강신청 책자 80쪽" },
+    { "track": "WEB", "course": "V024006", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V024008", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V020020", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V020022", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V020028", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽" },
+    { "track": "WEB", "course": "V020024", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "WEB", "course": "V020025", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "WEB", "course": "V020026", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 94쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "WEB", "course": "M020046", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 81쪽 융합교과목" },
+    { "track": "BA", "course": "CTS0018", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010114", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R01G012", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010063", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010055", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R01G016", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010066", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010115", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R01G015", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010064", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 54~55쪽" },
+    { "track": "BA", "course": "R010057", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BA", "course": "R010014", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BA", "course": "R010061", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 57쪽" },
+    { "track": "BA", "course": "R010056", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R010013", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R010018", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R010058", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BA", "course": "R010059", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BA", "course": "R010016", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BA", "course": "R01G013", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 57쪽" },
+    { "track": "BA", "course": "R010065", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 57쪽" },
+    { "track": "BA", "course": "R01B009", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R010015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R01G011", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 57쪽" },
+    { "track": "BA", "course": "R01G014", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 57쪽" },
+    { "track": "BA", "course": "R010073", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "R019006", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 58쪽 상호인정과목" },
+    { "track": "BA", "course": "M020022", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 55쪽 상호인정과목" },
     { "track": "PUBADMIN", "course": "CTS0019", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 46쪽" },
     { "track": "PUBADMIN", "course": "R01C010", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 46쪽" },
     { "track": "PUBADMIN", "course": "R01C011", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 46쪽" },
@@ -447,6 +912,17 @@
     { "track": "PUBADMIN", "course": "R015009", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 46쪽" },
     { "track": "PUBADMIN", "course": "R01C012", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 46쪽" },
     { "track": "PUBADMIN", "course": "R010119", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 46쪽" },
+    { "track": "PUBADMIN", "course": "R015005", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010120", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010019", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 48쪽 상호인정과목" },
+    { "track": "PUBADMIN", "course": "R015004", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010121", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010045", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010049", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 48쪽 상호인정과목" },
+    { "track": "PUBADMIN", "course": "R010109", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 48쪽 상호인정과목" },
+    { "track": "PUBADMIN", "course": "R010118", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010122", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 48쪽" },
+    { "track": "PUBADMIN", "course": "R010124", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 48쪽 상호인정과목" },
     { "track": "BIZMGMT", "course": "CTS0009", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 51쪽" },
     { "track": "BIZMGMT", "course": "R010057", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 51쪽" },
     { "track": "BIZMGMT", "course": "R019003", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 51쪽" },
@@ -455,12 +931,38 @@
     { "track": "BIZMGMT", "course": "R010058", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 51쪽" },
     { "track": "BIZMGMT", "course": "R010059", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 52쪽" },
     { "track": "BIZMGMT", "course": "R010117", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 52쪽" },
+    { "track": "BIZMGMT", "course": "R010056", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 54쪽" },
+    { "track": "BIZMGMT", "course": "R010061", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R010013", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R010018", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R019005", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 54쪽" },
+    { "track": "BIZMGMT", "course": "R019004", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 54쪽" },
+    { "track": "BIZMGMT", "course": "R010065", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R010015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R012010", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 55쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R010109", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 56쪽 상호인정과목" },
+    { "track": "BIZMGMT", "course": "R019011", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 54쪽" },
+    { "track": "BIZMGMT", "course": "R019006", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 54쪽" },
+    { "track": "BIZMGMT", "course": "R019012", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 55쪽" },
+    { "track": "BIZMGMT", "course": "R010073", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 56쪽 상호인정과목" },
     { "track": "UXUI", "course": "CTA0014", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 71쪽" },
     { "track": "UXUI", "course": "T02A004", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 71쪽" },
     { "track": "UXUI", "course": "T020056", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 71쪽" },
     { "track": "UXUI", "course": "T020057", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 71쪽" },
     { "track": "UXUI", "course": "T02A007", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 71쪽" },
     { "track": "UXUI", "course": "T02A010", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 71쪽" },
+    { "track": "UXUI", "course": "T020078", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 67쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T020007", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 67쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T02A001", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 74쪽" },
+    { "track": "UXUI", "course": "T02A002", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 74쪽" },
+    { "track": "UXUI", "course": "T020023", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 74쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T020018", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 67쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T02A005", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 74쪽" },
+    { "track": "UXUI", "course": "T02A006", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 74쪽" },
+    { "track": "UXUI", "course": "T023009", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-2 수강신청 책자 67쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T02A009", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 74쪽" },
+    { "track": "UXUI", "course": "T023001", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 74쪽 상호인정과목" },
+    { "track": "UXUI", "course": "T026012", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 74쪽 상호인정과목" },
     { "track": "BIGDATA", "course": "CTE0001", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 78쪽" },
     { "track": "BIGDATA", "course": "V020004", "category": "MAJOR_ELECTIVE", "recommendedYear": 1, "note": "강의정보 책자 78쪽" },
     { "track": "BIGDATA", "course": "V022006", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 78쪽" },
@@ -478,6 +980,26 @@
     { "track": "BIGDATA", "course": "V022009", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 79쪽" },
     { "track": "BIGDATA", "course": "V020036", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 79쪽" },
     { "track": "BIGDATA", "course": "V020037", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 79쪽" },
+    { "track": "BIGDATA", "course": "V020001", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 84쪽" },
+    { "track": "BIGDATA", "course": "V020002", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 84쪽" },
+    { "track": "BIGDATA", "course": "V020003", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 85쪽" },
+    { "track": "BIGDATA", "course": "V020005", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 85쪽" },
+    { "track": "BIGDATA", "course": "V020006", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 85쪽" },
+    { "track": "BIGDATA", "course": "V022003", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 85쪽" },
+    { "track": "BIGDATA", "course": "V020012", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 85쪽(과목 코드가 V022003으로 인쇄, 2025-1 책자의 V020012 사용, 확인 필요)" },
+    { "track": "BIGDATA", "course": "V020013", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V020015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V021004", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 87쪽 상호인정과목" },
+    { "track": "BIGDATA", "course": "V023004", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 87쪽 상호인정과목" },
+    { "track": "BIGDATA", "course": "V022005", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V022008", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V020020", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V020022", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V020028", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 86쪽" },
+    { "track": "BIGDATA", "course": "V020024", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 87쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "BIGDATA", "course": "V020025", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 87쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "BIGDATA", "course": "V020026", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 87쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "BIGDATA", "course": "M020046", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 75쪽 융합교과목" },
     { "track": "DCVR", "course": "CTE0002", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 80쪽" },
     { "track": "DCVR", "course": "V020004", "category": "MAJOR_ELECTIVE", "recommendedYear": 1, "note": "강의정보 책자 80쪽" },
     { "track": "DCVR", "course": "V023003", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 80쪽" },
@@ -495,6 +1017,25 @@
     { "track": "DCVR", "course": "V023011", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 81쪽" },
     { "track": "DCVR", "course": "V020036", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 81쪽" },
     { "track": "DCVR", "course": "V020037", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 81쪽" },
+    { "track": "DCVR", "course": "V020001", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 88쪽" },
+    { "track": "DCVR", "course": "V020002", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 88쪽" },
+    { "track": "DCVR", "course": "V020003", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 89쪽" },
+    { "track": "DCVR", "course": "V020005", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 89쪽" },
+    { "track": "DCVR", "course": "V020006", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 89쪽" },
+    { "track": "DCVR", "course": "V023004", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 89쪽" },
+    { "track": "DCVR", "course": "V023009", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 89쪽" },
+    { "track": "DCVR", "course": "V020012", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 89쪽(과목 코드가 V022003으로 인쇄, 2025-1 책자의 V020012 사용, 확인 필요)" },
+    { "track": "DCVR", "course": "V020015", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V021004", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 91쪽 상호인정과목" },
+    { "track": "DCVR", "course": "V023006", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V023008", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V020020", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V020022", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V020028", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽" },
+    { "track": "DCVR", "course": "V020024", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "DCVR", "course": "V020025", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "DCVR", "course": "V020026", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 90쪽 IPP 과목(IPP 일학습병행 지정과목, 학업이수가이드 48쪽)" },
+    { "track": "DCVR", "course": "M020046", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 78쪽 융합교과목" },
     { "track": "ELEC", "course": "CTE0003", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 86쪽" },
     { "track": "ELEC", "course": "V030055", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 86쪽" },
     { "track": "ELEC", "course": "V030023", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 86쪽" },
@@ -504,12 +1045,39 @@
     { "track": "ELEC", "course": "V030061", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 86쪽" },
     { "track": "ELEC", "course": "V030060", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 86쪽" },
     { "track": "ELEC", "course": "V030027", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "강의정보 책자 86쪽" },
+    { "track": "ELEC", "course": "V030021", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V031011", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V031014", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V030051", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 97쪽 상호인정과목" },
+    { "track": "ELEC", "course": "V030052", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 97쪽 상호인정과목" },
+    { "track": "ELEC", "course": "V035001", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 97쪽 상호인정과목" },
+    { "track": "ELEC", "course": "V030026", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V030058", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V031006", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V031012", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 96쪽" },
+    { "track": "ELEC", "course": "V030056", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 97쪽 상호인정과목" },
+    { "track": "ELEC", "course": "V030046", "category": "MAJOR_ELECTIVE", "recommendedYear": 4, "note": "2026-1 수강신청 책자 96쪽" },
     { "track": "VISUAL", "course": "CTA0017", "category": "MAJOR_BASIC", "recommendedYear": 1, "note": "강의정보 책자 63쪽" },
     { "track": "VISUAL", "course": "T02C019", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "강의정보 책자 63쪽" },
     { "track": "VISUAL", "course": "T020078", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 63쪽" },
     { "track": "VISUAL", "course": "T020071", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 63쪽" },
     { "track": "VISUAL", "course": "T02C018", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "강의정보 책자 63쪽" },
     { "track": "VISUAL", "course": "T02C017", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "강의정보 책자 63쪽" },
+    { "track": "VISUAL", "course": "T020076", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-2 수강신청 책자 64쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T02C011", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 68쪽" },
+    { "track": "VISUAL", "course": "T020061", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 68쪽" },
+    { "track": "VISUAL", "course": "T020073", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "2026-1 수강신청 책자 69쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T02B010", "category": "MAJOR_REQUIRED", "recommendedYear": 2, "note": "2026-1 수강신청 책자 69쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T02B013", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 64쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T020083", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-2 수강신청 책자 64쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T020077", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 68쪽" },
+    { "track": "VISUAL", "course": "T02C015", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 68쪽" },
+    { "track": "VISUAL", "course": "T02B016", "category": "MAJOR_REQUIRED", "recommendedYear": 3, "note": "2026-1 수강신청 책자 69쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T020074", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "2026-1 수강신청 책자 69쪽 상호인정과목" },
+    { "track": "VISUAL", "course": "T02C016", "category": "MAJOR_REQUIRED", "recommendedYear": 4, "note": "2026-1 수강신청 책자 68쪽" },
+    { "track": "VISUAL", "course": "M039002", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 64쪽 상호인정과목(MD과정과목), MD과정 신청 학생은 트랙 전공으로 중복 인정 안 됨" },
+    { "track": "VISUAL", "course": "M039001", "category": "MAJOR_ELECTIVE", "note": "2026-2 수강신청 책자 64쪽 상호인정과목(MD과정과목), MD과정 신청 학생은 트랙 전공으로 중복 인정 안 됨" },
+    { "track": "VISUAL", "course": "M039003", "category": "MAJOR_ELECTIVE", "note": "2026-1 수강신청 책자 69쪽 상호인정과목(MD과정과목), MD과정 신청 학생은 트랙 전공으로 중복 인정 안 됨" },
     { "track": "PUBADMIN", "course": "R016014", "category": "MAJOR_ELECTIVE", "recommendedYear": 2, "note": "강의정보 책자 46쪽 상호인정과목" },
     { "track": "PUBADMIN", "course": "R010125", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 46쪽 상호인정과목" },
     { "track": "PUBADMIN", "course": "R010052", "category": "MAJOR_ELECTIVE", "recommendedYear": 3, "note": "강의정보 책자 46쪽 상호인정과목" },

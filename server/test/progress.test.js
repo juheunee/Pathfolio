@@ -111,7 +111,7 @@ test("졸업 시뮬레이션: 부족한 요건과 아직 넣지 않은 전필 �
   assert.equal(body.actual.totalCredits, 23);
   assert.equal(body.missingCredits.find((m) => m.key === "TOTAL_CREDITS").shortBy, 107);
   const webMissing = body.missingCourses.filter((c) => c.trackId === track.WEB).map((c) => c.code).sort();
-  assert.deepEqual(webMissing, ["V024005", "V024009"]); // V024003 은 이미 이수
+  assert.deepEqual(webMissing, ["V020026", "V024004", "V024005", "V024006", "V024008", "V024009"]); // V024003 은 이미 이수
   assert.equal(req(body, `TRACK_MAJOR_REQUIRED:${track.MOBILE}`).actual, 3);
   assert.equal(body.notice, "학교 공식 판정 아님");
 });
