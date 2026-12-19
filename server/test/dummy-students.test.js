@@ -48,6 +48,22 @@ test("성적은 진행 중인 2026학년도 2학기 이후에 없고, 과목마�
   }
 });
 
+test("개설 기록이 한 학기뿐인 과목은 그 학기에만 이수, 계획", () => {
+  const onlyTerm = new Map();
+  for (const c of data.courses) {
+    const terms = new Set(c.offeredTerms.map((o) => o.termCode).filter((t) => t === "1" || t === "2"));
+    if (terms.size === 1) onlyTerm.set(c.code, [...terms][0]);
+  }
+  for (const [loginId, code, , term] of dummy.records) {
+    if (onlyTerm.has(code)) assert.equal(term, onlyTerm.get(code), `${loginId} ${code}`);
+  }
+  for (const r of dummy.roadmaps) {
+    for (const [, term, code] of r.items) {
+      if (onlyTerm.has(code)) assert.equal(term, onlyTerm.get(code), `${r.owner} ${code}`);
+    }
+  }
+});
+
 test("공개 목록에 나오는 가상 로드맵은 30개 이하이고 계정마다 대표는 1개", () => {
   const listed = dummy.roadmaps.filter((r) => ["PUBLIC", "ANONYMOUS"].includes(r.visibility));
   assert.ok(listed.length > 0 && listed.length <= 30, String(listed.length));

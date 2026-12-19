@@ -2,6 +2,8 @@
 // 고정 난수라 몇 번 실행해도 같은 결과. 이름, 성적, 포인트, 로드맵은 모두 지어낸 값(isSample)
 // 기준 학기는 시연 계정과 같은 2026학년도 2학기(진행 중이라 성적 없음)
 
+import { CREDIT_LIMITS } from "../src/plan-check.js";
+
 const CURRENT_YEAR = 2026;
 
 // 학부 순환(10명마다 컴공 4, 사회과학 3, ICT디자인 2, 기계전자 1)
@@ -41,6 +43,8 @@ const SURNAMES = ["김", "이", "박", "최", "정", "강", "조", "윤", "장",
 const NAME_FIRST = ["민", "서", "지", "도", "하", "예", "수", "주", "윤", "시"];
 const NAME_SECOND = ["준", "윤", "우", "아", "린", "원", "호", "은", "현", "빈"];
 
+const TRACK_CREDITS = 39;
+
 // 고정 시드 난수(mulberry32)
 function random(seed) {
   let a = seed;
@@ -55,7 +59,17 @@ function random(seed) {
 /** @param data loadAcademicData() 결과 */
 export function buildDummyStudents(data) {
   const rnd = random(20261219);
-  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const pick = (list, r = rnd) => list[Math.floor(r() * list.length)];
+  // 제자리 섞기(Fisher-Yates)
+  const shuffle = (list) => {
+    for (let k = list.length - 1; k > 0; k--) {
+      const j = Math.floor(rnd() * (k + 1));
+      [list[k], list[j]] = [list[j], list[k]];
+    }
+    return list;
+  };
+  // 트랙 선택 전용 난수(과목 데이터가 늘어도 조합 분포가 바뀌지 않게 분리)
+  const trackRnd = random(20261220);
   const grade = () => {
     let r = rnd() * 100;
     for (const [letter, weight] of GRADES) if ((r -= weight) < 0) return letter;
@@ -64,13 +78,19 @@ export function buildDummyStudents(data) {
 
   const tracksOf = (department) => data.tracks.filter((t) => t.department === department).map((t) => t.code);
   const rulesOf = (track) => data.rules.filter((r) => r.track === track);
+  const courseByCode = new Map(data.courses.map((c) => [c.code, c]));
+  // 개설 기록이 1학기나 2학기 한쪽뿐이면 그 학기(책자에 없는 학기에 넣지 않음), 양쪽이면 null
+  const onlyTerm = (code) => {
+    const terms = new Set((courseByCode.get(code)?.offeredTerms ?? []).map((o) => o.termCode).filter((t) => t === "1" || t === "2"));
+    return terms.size === 1 ? [...terms][0] : null;
+  };
   // 1트랙은 소속 학부 안, 2트랙은 트랙이 2개 이상인 학부면 55% 확률로 같은 학부(트랙 1개인 기계전자공학부까지 합쳐 대략 절반)
   const chooseTracks = (department) => {
     const own = tracksOf(department);
-    const primary = pick(own);
+    const primary = pick(own, trackRnd);
     const sameDept = own.filter((t) => t !== primary);
     const otherDept = data.tracks.filter((t) => t.department !== department).map((t) => t.code);
-    return [primary, sameDept.length > 0 && rnd() < 0.55 ? pick(sameDept) : pick(otherDept)];
+    return [primary, sameDept.length > 0 && trackRnd() < 0.55 ? pick(sameDept, trackRnd) : pick(otherDept, trackRnd)];
   };
 
   const accounts = [];
@@ -107,20 +127,42 @@ export function buildDummyStudents(data) {
 
     // 들을 과목: 트랙 선택 조건 과목 먼저, 이어서 1, 2트랙 규칙 과목(앞 트랙 우선 인정), 교양 예시 2과목
     const plan = new Map(); // 과목 코드 → { year: 학년, term, category, track }
-    const add = (code, year, term, category, track) => { if (!plan.has(code)) plan.set(code, { year, term, category, track }); };
+    const load = new Map(); // "학년-학기" → 넣은 학점
+    // 정규학기 상한 18학점(plan-check 의 CREDIT_LIMITS)을 넘으면 다음 학년 같은 학기로 미룸
+    const add = (code, year, term, category, track) => {
+      if (plan.has(code)) return;
+      const credits = courseByCode.get(code)?.credits ?? 3;
+      while (year < 4 && (load.get(`${year}-${term}`) ?? 0) + credits > CREDIT_LIMITS[term].limit) year++;
+      load.set(`${year}-${term}`, (load.get(`${year}-${term}`) ?? 0) + credits);
+      plan.set(code, { year, term, category, track });
+    };
     for (const t of tracks) {
       const gate = TRACK_GATE[t];
       const gateRule = gate && rulesOf(t).find((r) => r.course === gate);
       if (gateRule) add(gate, 1, "1", gateRule.category, t);
     }
     if (hasTracks) {
+      // 트랙마다 전기, 전필 전부와 전선 일부를 트랙 이수 학점 39(학업이수가이드 25쪽)까지
       for (const t of tracks) {
-        for (const r of rulesOf(t)) add(r.course, r.recommendedYear ?? 2 + Math.floor(rnd() * 2), String(r.recommendedSemester ?? (rnd() < 0.5 ? 1 : 2)), r.category, t);
+        // IPP 과목은 IPP 일학습병행 참여 학생 지정과목이라 제외(학업이수가이드 48쪽)
+        const rules = rulesOf(t).filter((r) => !courseByCode.get(r.course)?.name.endsWith("(IPP)"));
+        const electives = shuffle(rules.filter((r) => r.category === "MAJOR_ELECTIVE"));
+        let credits = 0;
+        for (const r of [...rules.filter((r) => r.category !== "MAJOR_ELECTIVE"), ...electives]) {
+          // 먼저 넣은 트랙 선택 조건 과목도 이 트랙 학점으로 셈
+          if (plan.has(r.course)) {
+            if (plan.get(r.course).track === t) credits += courseByCode.get(r.course)?.credits ?? 3;
+            continue;
+          }
+          if (r.category === "MAJOR_ELECTIVE" && credits >= TRACK_CREDITS) continue;
+          add(r.course, r.recommendedYear ?? 2 + Math.floor(rnd() * 2), String(r.recommendedSemester ?? onlyTerm(r.course) ?? (rnd() < 0.5 ? 1 : 2)), r.category, t);
+          credits += courseByCode.get(r.course)?.credits ?? 3;
+        }
       }
     } else {
       // 1학년은 트랙 전이라 소속 학부 기초 과목 하나만(인정 트랙 없음)
       const basic = rulesOf(tracks[0]).find((r) => r.category === "MAJOR_BASIC");
-      if (basic) add(basic.course, 1, "1", "MAJOR_BASIC", null);
+      if (basic) add(basic.course, 1, onlyTerm(basic.course) ?? "1", "MAJOR_BASIC", null);
     }
     add("SAMPLE-L01", 1, "1", "LIBERAL_REQUIRED", null);
     add("SAMPLE-L02", 1, "2", "LIBERAL_DISTRIBUTION", null);
@@ -140,7 +182,7 @@ export function buildDummyStudents(data) {
       }
       items.push([planYear, termCode, code]);
     }
-    for (let k = 0; k < 2; k++) items.push([1 + Math.floor(rnd() * 4), rnd() < 0.5 ? "1" : "2", null, pick(EXTERNAL_TITLES)]);
+    for (const title of shuffle([...EXTERNAL_TITLES]).slice(0, 2)) items.push([1 + Math.floor(rnd() * 4), rnd() < 0.5 ? "1" : "2", null, title]);
 
     // 비교과 포인트: 확정 학기마다 0~200pt(10 단위), 이월 계정은 2번째 학기에 200pt 초과, 3번째 학기는 이월분이 들어갈 여유(100pt)
     for (const [k, [y, t]] of doneTerms.entries()) {
@@ -174,9 +216,6 @@ export function buildDummyStudents(data) {
   }
 
   // 로드맵 넣는 순서를 섞어 최신순 목록에서 학년, 학부, 공개 범위가 규칙적으로 반복되지 않게 함
-  for (let k = roadmaps.length - 1; k > 0; k--) {
-    const j = Math.floor(rnd() * (k + 1));
-    [roadmaps[k], roadmaps[j]] = [roadmaps[j], roadmaps[k]];
-  }
+  shuffle(roadmaps);
   return { accounts, records, points, roadmaps };
 }
