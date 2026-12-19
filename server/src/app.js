@@ -6,6 +6,7 @@ import { meRouter } from "./routes/me.js";
 import { roadmapsRouter } from "./routes/roadmaps.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { sharingRouter } from "./routes/sharing.js";
+import { recommendationsRouter } from "./routes/recommendations.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -25,6 +26,8 @@ app.use("/api/v1", sharingRouter);
 app.use("/api/v1/roadmaps", roadmapsRouter);
 // 학부, 트랙, 과목 조회(/departments, /tracks, /courses, /track-comparisons)
 app.use("/api/v1", catalogRouter);
+// 홀랜드 문항, 1·2트랙 조합 추천(/holland/questions, /explore/recommendations)
+app.use("/api/v1", recommendationsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
