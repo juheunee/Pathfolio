@@ -2,10 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getRoadmap } from '../api.js';
-import { TERM_LABELS } from '../trackInfo.js';
+import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
 const visibility = { FRIENDS: '친구 공개', PRIVATE: '비공개', PUBLIC: '전체 공개', ANONYMOUS: '익명 공개' };
-const kinds = { COURSE: '교과', EXTRACURRICULAR: '비교과', ACADEMIC_PROGRAM: '학사 프로그램', EXTERNAL: '교외활동' };
 
 export default function RoadmapEditor({ token, onUnauthenticated }) {
   const { id } = useParams();
@@ -53,25 +52,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
           <span>{visibility[roadmap.visibility] ?? '공개 범위 확인 필요'}</span>
         </div>
       </section>
-      <h2>학기별 계획</h2>
-      {!roadmap.terms.length && <p>등록된 학기가 없습니다.</p>}
-      <div className="term-grid">
-        {roadmap.terms.map(term => <section key={term.id} className="panel term">
-          <h3>{term.planYear}학년 {TERM_LABELS[term.termCode] ?? term.termCode}</h3>
-          <div className="term-items">
-            {term.items.length ? <ul className="records">
-              {term.items.map(item => <li key={item.id}>
-                <div className="actions">
-                  <span className="badge">{kinds[item.kind] ?? '기타'}</span>
-                  <strong>{item.title}</strong>
-                  {item.credits != null && <span>{item.credits}학점</span>}
-                  {item.isCompleted && <span>계획 완료</span>}
-                </div>
-              </li>)}
-            </ul> : <p className="empty">등록된 계획이 없습니다.</p>}
-          </div>
-        </section>)}
-      </div>
+      <RoadmapBoard terms={roadmap.terms} />
       <section className="panel">
         <h2>졸업 후 마일스톤</h2>
         {roadmap.milestones.length ? <ul className="records">

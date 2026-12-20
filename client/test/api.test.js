@@ -14,9 +14,9 @@ test('roadmap detail uses the requested owner route and rejects unrelated respon
     return Response.json(data);
   };
   assert.deepEqual(await getRoadmap('t', '12'), data);
-  data.terms[0].items.push(null);
+  data.terms = null;
   await assert.rejects(getRoadmap('t', '12'), { code: 'INVALID_RESPONSE' });
-  data.terms[0].items = [];
+  data.terms = [];
   data.id = '13';
   await assert.rejects(getRoadmap('t', '12'), { code: 'INVALID_RESPONSE' });
 });
