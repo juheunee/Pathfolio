@@ -1,6 +1,6 @@
 // 졸업 계산 입력을 DB 에서 읽음(진행률, 졸업 시뮬레이션, 이수 원장 조회 공용). 계산 자체는 graduation.js
-import { notFound } from "./errors.js";
-import { buildRequirements, computeGraduation, computePoints } from "./graduation.js";
+import { notFound, unprocessable } from "./errors.js";
+import { TRACK_CHANGE_TERMS, buildRequirements, compareTrackChange, computeGraduation, computePoints } from "./graduation.js";
 
 function inList(prefix, ids) {
   return {
@@ -109,6 +109,45 @@ async function loadTrackRules(conn, trackIds, courseIds) {
   ).rows;
 }
 
+// 로드맵 카드 전체(학기 순서대로)
+async function loadRoadmapItems(conn, roadmapId) {
+  return (
+    await conn.execute(
+      `SELECT i.id AS "itemId", i.kind AS "kind", i.course_id AS "courseId", i.is_retake AS "isRetake",
+              i.is_completed AS "isCompleted", c.code AS "code", c.name AS "name", c.credits AS "credits",
+              c.liberal_area AS "liberalArea"
+         FROM roadmap_items i
+         JOIN roadmap_terms t ON t.id = i.term_id
+         LEFT JOIN courses c ON c.id = i.course_id
+        WHERE i.roadmap_id = :roadmapId
+        ORDER BY t.plan_year, CASE t.term_code WHEN '1' THEN 1 WHEN 'SUMMER' THEN 2 WHEN 'SANGSANG' THEN 3 WHEN '2' THEN 4 ELSE 5 END,
+                 i.sort_order, i.id`,
+      { roadmapId },
+    )
+  ).rows;
+}
+
+// 로드맵 교과 카드에 주어진 트랙들의 인정 규칙을 붙임
+async function plannedCoursesFor(conn, items, trackIds) {
+  const courseItems = items.filter((i) => i.kind === "COURSE");
+  const rules = await loadTrackRules(conn, trackIds, [...new Set(courseItems.map((i) => i.courseId))]);
+  return courseItems.map((i) => ({
+    ...i,
+    itemId: String(i.itemId),
+    rules: rules.filter((r) => r.courseId === i.courseId).map((r) => ({ trackId: r.trackId, category: r.category })),
+  }));
+}
+
+// 트랙별 전공필수 과목
+async function loadRequiredCourses(conn, trackIds) {
+  const requiredCourses = {};
+  for (const r of await loadTrackRules(conn, trackIds)) {
+    if (r.category !== "MAJOR_REQUIRED") continue;
+    (requiredCourses[r.trackId] ??= []).push({ courseId: r.courseId, code: r.code, name: r.name, credits: r.credits });
+  }
+  return requiredCourses;
+}
+
 // 로드맵 한 개의 졸업 계산 전체. 본인 로드맵이 아니면 404
 export async function evaluateRoadmap(conn, roadmapId, accountId) {
   const [roadmap] = (
@@ -132,33 +171,10 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
   const records = await loadRecords(conn, accountId);
   const extracurricular = await loadExtracurricular(conn, accountId);
 
-  const items = (
-    await conn.execute(
-      `SELECT i.id AS "itemId", i.kind AS "kind", i.course_id AS "courseId", i.is_retake AS "isRetake",
-              i.is_completed AS "isCompleted", c.code AS "code", c.name AS "name", c.credits AS "credits",
-              c.liberal_area AS "liberalArea"
-         FROM roadmap_items i
-         JOIN roadmap_terms t ON t.id = i.term_id
-         LEFT JOIN courses c ON c.id = i.course_id
-        WHERE i.roadmap_id = :roadmapId
-        ORDER BY t.plan_year, CASE t.term_code WHEN '1' THEN 1 WHEN 'SUMMER' THEN 2 WHEN 'SANGSANG' THEN 3 WHEN '2' THEN 4 ELSE 5 END,
-                 i.sort_order, i.id`,
-      { roadmapId },
-    )
-  ).rows;
-  const courseItems = items.filter((i) => i.kind === "COURSE");
+  const items = await loadRoadmapItems(conn, roadmapId);
   const trackIds = tracks.map((t) => t.id);
-  const rules = await loadTrackRules(conn, trackIds, [...new Set(courseItems.map((i) => i.courseId))]);
-  const plannedCourses = courseItems.map((i) => ({
-    ...i,
-    itemId: String(i.itemId),
-    rules: rules.filter((r) => r.courseId === i.courseId).map((r) => ({ trackId: r.trackId, category: r.category })),
-  }));
-  const requiredCourses = {};
-  for (const r of await loadTrackRules(conn, trackIds)) {
-    if (r.category !== "MAJOR_REQUIRED") continue;
-    (requiredCourses[r.trackId] ??= []).push({ courseId: r.courseId, code: r.code, name: r.name, credits: r.credits });
-  }
+  const plannedCourses = await plannedCoursesFor(conn, items, trackIds);
+  const requiredCourses = await loadRequiredCourses(conn, trackIds);
 
   const points = pointsFor(account, extracurricular, requirements.points);
   const result = computeGraduation({ requirements, tracks, records, plannedCourses, requiredCourses, points });
@@ -172,20 +188,96 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
     result,
     points,
     completion: { totalItems: items.length, completedItems: completed, rate: items.length ? Math.round((completed / items.length) * 100) : 0 },
-    basis:
-      reqRows.length === 0
-        ? null
-        : (() => {
-            // 트랙 학점처럼 여러 학번 공통인 행보다 이 학번 구간에만 맞는 행(시작 연도가 가장 늦은 행)을 근거로 보여 줌
-            const main = reqRows.reduce((a, b) => ((b.admissionYearFrom ?? 0) > (a.admissionYearFrom ?? 0) ? b : a));
-            return {
-              admissionYear: account.admissionYear,
-              curriculumType: main.curriculumType ?? null,
-              admissionYearFrom: main.admissionYearFrom ?? null,
-              admissionYearTo: main.admissionYearTo ?? null,
-              isSample: reqRows.some((r) => r.isSample),
-              sourceNote: main.sourceNote ?? null,
-            };
-          })(),
+    basis: basisOf(account, reqRows),
+  };
+}
+
+// 졸업 요건 근거(진행률, 졸업 시뮬레이션, 트랙 변경 공용). 맞는 요건이 없으면 null
+function basisOf(account, reqRows) {
+  if (reqRows.length === 0) return null;
+  // 트랙 학점처럼 여러 학번 공통인 행보다 이 학번 구간에만 맞는 행(시작 연도가 가장 늦은 행)을 근거로 보여 줌
+  const main = reqRows.reduce((a, b) => ((b.admissionYearFrom ?? 0) > (a.admissionYearFrom ?? 0) ? b : a));
+  return {
+    admissionYear: account.admissionYear,
+    curriculumType: main.curriculumType ?? null,
+    admissionYearFrom: main.admissionYearFrom ?? null,
+    admissionYearTo: main.admissionYearTo ?? null,
+    isSample: reqRows.some((r) => r.isSample),
+    sourceNote: main.sourceNote ?? null,
+  };
+}
+
+// 트랙 변경 시뮬레이션(EXPL-04). 3~7학기 재학생만. roadmapId 를 주면 그 로드맵의 교과 카드를 계획으로 함께 계산
+// 원장, 실제 트랙, 로드맵은 바꾸지 않음
+export async function simulateTrackChange(conn, accountId, { newPrimaryTrackId, newSecondaryTrackId, roadmapId }) {
+  const account = await loadAccount(conn, accountId);
+  const ordinal = currentOrdinal(account);
+  if (ordinal == null || ordinal < TRACK_CHANGE_TERMS.from || ordinal > TRACK_CHANGE_TERMS.to) {
+    throw unprocessable(
+      "TRACK_CHANGE_NOT_ALLOWED",
+      `트랙 변경은 ${TRACK_CHANGE_TERMS.from}~${TRACK_CHANGE_TERMS.to}학기 재학생만 할 수 있습니다(학업이수가이드 38쪽).`,
+      { currentTermOrdinal: ordinal },
+    );
+  }
+
+  const [me] = (
+    await conn.execute(
+      `SELECT a.actual_primary_track_id AS "primaryId", p.name AS "primaryName",
+              a.actual_secondary_track_id AS "secondaryId", s.name AS "secondaryName"
+         FROM accounts a
+         LEFT JOIN tracks p ON p.id = a.actual_primary_track_id
+         LEFT JOIN tracks s ON s.id = a.actual_secondary_track_id
+        WHERE a.id = :accountId`,
+      { accountId },
+    )
+  ).rows;
+  if (me.primaryId == null || me.secondaryId == null) {
+    throw unprocessable("NO_CURRENT_TRACKS", "학적에 지금 1·2트랙이 없어 트랙 변경을 계산할 수 없습니다.");
+  }
+  const currentTracks = [
+    { id: me.primaryId, name: me.primaryName },
+    { id: me.secondaryId, name: me.secondaryName },
+  ];
+
+  const ids = [newPrimaryTrackId, newSecondaryTrackId];
+  const found = (
+    await conn.execute(`SELECT id AS "id", name AS "name" FROM tracks WHERE id IN (:a, :b)`, { a: ids[0], b: ids[1] })
+  ).rows;
+  if (found.length !== 2) throw notFound("트랙을 찾을 수 없습니다.");
+  const newTracks = ids.map((id) => found.find((t) => t.id === id));
+  if (new Set([...ids, me.primaryId, me.secondaryId]).size === 2) {
+    throw unprocessable("SAME_TRACKS", "지금 트랙과 같은 조합입니다. 바꿀 트랙을 골라 주세요.");
+  }
+
+  let items = [];
+  if (roadmapId != null) {
+    const [own] = (
+      await conn.execute(`SELECT id AS "id" FROM roadmaps WHERE id = :roadmapId AND owner_id = :accountId`, { roadmapId, accountId })
+    ).rows;
+    if (!own) throw notFound("로드맵을 찾을 수 없습니다.");
+    items = await loadRoadmapItems(conn, roadmapId);
+  }
+
+  const reqRows = await loadRequirementRows(conn, account);
+  const requirements = buildRequirements(reqRows);
+  const records = await loadRecords(conn, accountId);
+  const trackIds = [...new Set([...currentTracks, ...newTracks].map((t) => t.id))];
+  const result = compareTrackChange({
+    requirements,
+    currentTracks,
+    newTracks,
+    records,
+    plannedCourses: await plannedCoursesFor(conn, items, trackIds),
+    requiredCourses: await loadRequiredCourses(conn, trackIds),
+  });
+
+  return {
+    currentTermOrdinal: ordinal,
+    remainingTerms: Math.max(0, 8 - ordinal),
+    currentTracks,
+    newTracks,
+    roadmapId: roadmapId == null ? null : String(roadmapId),
+    result,
+    basis: basisOf(account, reqRows),
   };
 }

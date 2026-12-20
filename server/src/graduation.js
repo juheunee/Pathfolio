@@ -7,6 +7,7 @@ export const NOTICE = "학교 공식 판정 아님";
 const MAJOR = ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"];
 const FAIL_GRADES = new Set(["F", "NP"]);
 const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
+export const isIppCourse = (name) => /\(IPP\)\s*$/.test(name ?? "");
 
 // 졸업 요건 행을 계산용 표로. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 판정하지 않음(INFO)
 export function buildRequirements(rows) {
@@ -172,7 +173,10 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
     const row = rows.find((r) => r.key === `TRACK_MAJOR_REQUIRED:${t.id}`);
     if (!row || row.metWithPlan) continue;
     for (const c of requiredCourses[t.id] ?? []) {
-      if (!planned.has(c.courseId)) missingCourses.push({ trackId: t.id, trackName: t.name, ...c, courseId: String(c.courseId) });
+      // IPP 과목(과목명 끝 "(IPP)")은 IPP 일학습병행 참여 학생 지정과목이라 화면에서 따로 표시하도록 구분(가이드 48쪽)
+      if (!planned.has(c.courseId)) {
+        missingCourses.push({ trackId: t.id, trackName: t.name, ...c, courseId: String(c.courseId), isIppOnly: isIppCourse(c.name) });
+      }
     }
   }
 
@@ -194,6 +198,57 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
     notice: NOTICE,
   };
 }
+
+// 트랙 변경 시뮬레이션(EXPL-04). 지금 실제 1·2트랙과 바꿀 1·2트랙으로 같은 원장(과 로드맵 계획)을 두 번 계산해 비교
+// 바꾼 조합에 없는 트랙으로 인정된 기존 전공 학점은 일반선택으로 바뀜(가이드 38쪽). 총 취득학점은 그대로
+// plannedCourses[].rules 에는 두 조합의 트랙 규칙이 섞여 있어도 됨(조합마다 걸러 씀). 원장과 실제 트랙은 바꾸지 않음
+export const TRACK_CHANGE_TERMS = { from: 3, to: 7 };
+export function compareTrackChange({ requirements, currentTracks, newTracks, records, plannedCourses = [], requiredCourses = {} }) {
+  const forTracks = (tracks) =>
+    plannedCourses.map((p) => ({ ...p, rules: p.rules.filter((r) => tracks.some((t) => t.id === r.trackId)) }));
+  const before = computeGraduation({ requirements, tracks: currentTracks, records, plannedCourses: forTracks(currentTracks), requiredCourses });
+  const after = computeGraduation({ requirements, tracks: newTracks, records, plannedCourses: forTracks(newTracks), requiredCourses });
+
+  // 이미 예전 트랙 변경으로 일반선택이 된 과목은 이번 변경으로 바뀌는 양에서 뺌
+  const alreadyConverted = new Set(before.convertedToGeneralElective.map((c) => c.code));
+  const converted = after.convertedToGeneralElective.filter((c) => !alreadyConverted.has(c.code));
+  const row = (result, key) => result.requirements.find((r) => r.key === key);
+  const pair = (r) => (r ? { actual: r.actual, withPlan: r.withPlan } : null);
+  const shortBy = (r) => (r ? Math.max(0, r.required - r.withPlan) : null);
+
+  const labels = { MAJOR_BASIC: "전공기초", MAJOR_REQUIRED: "전공필수", MAJOR_ELECTIVE: "전공선택" };
+  const currentIds = new Set(currentTracks.map((t) => t.id));
+  const newTrackStatus = newTracks.map((t) => {
+    const total = row(after, `TRACK_TOTAL:${t.id}`);
+    return {
+      trackId: t.id,
+      name: t.name,
+      isNew: !currentIds.has(t.id),
+      required: total?.required ?? null,
+      actual: total?.actual ?? null,
+      withPlan: total?.withPlan ?? null,
+      shortBy: shortBy(total),
+      byCategory: Object.entries(labels).map(([category, label]) => {
+        const r = row(after, `TRACK_${category}:${t.id}`);
+        return { category, label, required: r?.required ?? null, actual: r?.actual ?? null, withPlan: r?.withPlan ?? null, shortBy: shortBy(r) };
+      }),
+    };
+  });
+
+  return {
+    convertedToGeneralElective: converted,
+    convertedCredits: converted.reduce((s, c) => s + c.credits, 0),
+    totalCredits: pair(row(after, "TOTAL_CREDITS")),
+    majorCredits: { required: row(after, "MAJOR_CREDITS")?.required ?? null, before: pair(row(before, "MAJOR_CREDITS")), after: pair(row(after, "MAJOR_CREDITS")) },
+    generalElective: { reference: after.info.generalElective.reference, before: pick(before.info.generalElective), after: pick(after.info.generalElective) },
+    newTrackStatus,
+    eligibleWithPlan: { before: before.eligibleWithPlan, after: after.eligibleWithPlan },
+    missingCredits: after.missingCredits,
+    missingCourses: after.missingCourses,
+    notice: NOTICE,
+  };
+}
+const pick = ({ actual, withPlan }) => ({ actual, withPlan });
 
 // 몇 번째 학기인지(1학년 1학기 = 1). 계절·상상더학기는 직전 정규학기로 봄
 export function termOrdinal(admissionYear, year, termCode) {

@@ -58,6 +58,7 @@
 | GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
 | GET | `/api/v1/me/academic-records` | 내 교과 이수 원장(조회 전용) | 필요 |
 | GET | `/api/v1/me/extracurricular-records` | 내 비교과 포인트 원장과 인정 포인트 | 필요 |
+| POST | `/api/v1/me/track-change-simulation` | 트랙 변경 시뮬레이션: 일반선택 전환 학점, 새 조합 부족 학점(저장 안 함) | 필요 |
 | GET | `/api/v1/departments` | 학부 목록 | 필요 |
 | GET | `/api/v1/tracks[?departmentId=]` | 트랙 목록 | 필요 |
 | GET | `/api/v1/tracks/{trackId}` | 트랙 한 개 | 필요 |
@@ -418,9 +419,48 @@ POST 요청(종류별로 대상 칸 하나만):
 - `eligibleActual`, `eligibleWithPlan`: 실제만, 계획 포함 졸업 요건 충족 여부
 - `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId? }` (비교과 `EXTRACURRICULAR_POINTS` 포함)
 - `missingCredits[]`: 계획까지 넣어도 모자란 요건 `{ key, label, shortBy }`
-- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits }`
+- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, isIppOnly }`. `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
 - `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
 - 남의 로드맵은 404.
+
+### POST /api/v1/me/track-change-simulation
+
+트랙 변경 시뮬레이션(EXPL-04). 지금 실제 1·2트랙(`/me` 의 `actualPrimaryTrack`, `actualSecondaryTrack`)을 바꾸면 무엇이 달라지는지 계산한다. 원장, 실제 트랙, 로드맵은 바꾸지 않고 결과도 저장하지 않는다. 근거: 학업이수가이드 38쪽(3~7학기 변경, 기존 전공학점은 일반선택으로 전환).
+
+요청: `{ "newPrimaryTrackId": "1", "newSecondaryTrackId": "3", "roadmapId": "12" }` (`roadmapId` 생략 가능)
+
+- `roadmapId` 를 주면 그 로드맵의 교과 카드를 계획으로 함께 넣어 계산한다(카드는 바꿀 조합 기준으로 인정). 생략하면 확정 성적과 수강 중 과목만.
+- 바꿀 조합에 없는 트랙으로 인정된 전공 학점은 모두 일반선택으로 바뀐다. 그 과목이 새 트랙에서도 인정되는 과목이어도 다시 배정하지 않는다(학교 재인정 규칙 확인 전, 보수적으로 계산). 예전 변경으로 이미 일반선택이 된 과목은 이번 전환량에서 뺀다.
+- 총 취득학점은 변하지 않는다. 전공 학점과 일반선택 학점만 옮겨진다.
+
+```json
+{
+  "currentTermOrdinal": 6, "remainingTerms": 2,
+  "currentTracks": [{ "trackId": "1", "name": "모바일소프트웨어트랙" }, { "trackId": "2", "name": "웹공학트랙" }],
+  "newTracks": [{ "trackId": "1", "name": "모바일소프트웨어트랙" }, { "trackId": "3", "name": "빅데이터트랙" }],
+  "roadmapId": null,
+  "convertedToGeneralElective": [{ "code": "V020004", "name": "...", "credits": 3, "fromTrackId": "2" }],
+  "convertedCredits": 9,
+  "totalCredits": { "actual": 23, "withPlan": 23 },
+  "majorCredits": { "required": 78, "before": { "actual": 18, "withPlan": 18 }, "after": { "actual": 9, "withPlan": 9 } },
+  "generalElective": { "reference": 21, "before": { "actual": 0, "withPlan": 0 }, "after": { "actual": 9, "withPlan": 9 } },
+  "newTrackStatus": [
+    { "trackId": "3", "name": "빅데이터트랙", "isNew": true, "required": 39, "actual": 0, "withPlan": 0, "shortBy": 39,
+      "byCategory": [{ "category": "MAJOR_BASIC", "label": "전공기초", "required": 3, "actual": 0, "withPlan": 0, "shortBy": 3 }] }
+  ],
+  "eligibleWithPlan": { "before": false, "after": false },
+  "missingCredits": [{ "key": "TRACK_TOTAL:3", "label": "빅데이터트랙 합계", "shortBy": 39 }],
+  "missingCourses": [{ "trackId": "3", "trackName": "빅데이터트랙", "courseId": "40", "code": "...", "name": "...", "credits": 3, "isIppOnly": false }],
+  "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "...": "..." },
+  "notice": "학교 공식 판정 아님. 실제 트랙과 이수 기록은 바뀌지 않음"
+}
+```
+
+- `newTrackStatus[]`: 바꿀 조합의 두 트랙(1트랙, 2트랙 순서). `isNew` 는 지금 조합에 없던 트랙. `shortBy` 는 계획까지 넣고도 모자란 학점(0 이상).
+- `missingCredits`, `missingCourses`: 바꾼 조합 기준 졸업 시뮬레이션과 같은 모양.
+- `remainingTerms`: 8학기까지 남은 정규학기 수(지금 학기 제외).
+- 입학년도에 맞는 졸업 요건이 없으면 `basis: null`, 요건 값(`required`, `shortBy`)은 null, `eligibleWithPlan` 은 null, `notice` 에 확인 필요 안내.
+- 400: 형식 오류, 1·2트랙이 같음. 404: 없는 트랙, 내 로드맵이 아닌 `roadmapId`. 422 `TRACK_CHANGE_NOT_ALLOWED`: 3~7학기 재학생이 아님(신입생 2학기 이하, 8학기, 졸업생, 학적 정보 없음, `details.currentTermOrdinal`). 422 `NO_CURRENT_TRACKS`: 학적에 지금 1·2트랙이 없음. 422 `SAME_TRACKS`: 지금과 같은 조합(1·2트랙 순서만 바꾼 경우 포함).
 
 ### GET /api/v1/me/academic-records, /api/v1/me/extracurricular-records
 
