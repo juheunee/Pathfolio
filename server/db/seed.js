@@ -1,9 +1,12 @@
 // 시연용 데이터 적재: 기존 행을 모두 지우고 다시 넣음(여러 번 실행해도 같은 결과)
 // - 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과: db/data/academic-data.json
 // - 졸업 요건, 시연 계정 4개, 계정별 이수 내역, 직무, 공개·가져오기 시연용 로드맵과 친구 관계(가상): 이 파일
+// - 가상 학생·졸업생 50명(로그인 불가, 공개 목록·집계 시연용): db/dummy-students.js
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import oracledb from "oracledb";
 import { loadAcademicData } from "./academic-data.js";
+import { buildDummyStudents, JOB_BY_TRACK } from "./dummy-students.js";
 
 // 학부가 속한 단과대학(학업이수가이드 2026-2, 13쪽)
 const COLLEGE_BY_DEPARTMENT = {
@@ -28,6 +31,7 @@ if (!process.env.DEMO_PASSWORD) {
   process.exit(1);
 }
 const data = loadAcademicData(); // 형식 오류면 DB 변경 전에 중단
+const dummy = buildDummyStudents(data);
 
 const conn = await oracledb.getConnection({
   user: process.env.ORACLE_USER,
@@ -212,6 +216,25 @@ try {
       is_sample: true,
     });
   }
+  // 가상 50명은 아무도 모르는 무작위 비밀번호라 로그인 불가(공개 목록 노출을 위해 ACTIVE 유지)
+  const dummyHash = await bcrypt.hash(randomUUID(), 10);
+  for (const a of dummy.accounts) {
+    account[a.loginId] = await insert("accounts", {
+      login_id: a.loginId,
+      password_hash: dummyHash,
+      role: a.role,
+      display_name: a.displayName,
+      email: `${a.loginId}@example.com`,
+      department_id: department[a.department],
+      admission_year: a.admissionYear,
+      grade_level: a.gradeLevel,
+      current_term_code: a.currentTermCode,
+      actual_primary_track_id: a.primaryTrack ? track[a.primaryTrack] : null,
+      actual_secondary_track_id: a.secondaryTrack ? track[a.secondaryTrack] : null,
+      career_title: a.careerTitle,
+      is_sample: true,
+    });
+  }
 
   // 9) 이수 내역(가상, 과목은 academic-data.json 의 과목)
   //    [계정, 과목, 연도, 학기, 성적, 성적표 이수구분, 인정 트랙(전공만)]
@@ -231,6 +254,7 @@ try {
     ["demo-freshman", "SAMPLE-L01", 2026, "1", "A0", "LIBERAL_REQUIRED", null],
     ...studentRecords("demo-enrolled", 2024),
     ...studentRecords("demo-alumni", 2020),
+    ...dummy.records,
   ];
   for (const [loginId, code, takenYear, termCode, grade, category, trackCode] of records) {
     await insert("academic_records", {
@@ -248,8 +272,8 @@ try {
 
   // 10) 희망 직무(가상)
   const job = {};
-  for (const [name, category] of [["모바일 앱 개발자", "IT"], ["웹 백엔드 개발자", "IT"], ["데이터 분석가", "데이터"]]) {
-    job[name] = await insert("jobs", { name, category, is_sample: true });
+  for (const [name, category] of Object.values(JOB_BY_TRACK)) {
+    job[name] ??= await insert("jobs", { name, category, is_sample: true });
   }
 
   // 11) 공개, 가져오기 시연용 로드맵(가상): 졸업생 PUBLIC(이름 공개), 재학생 ANONYMOUS, 재학생 FRIENDS
@@ -276,7 +300,9 @@ try {
       milestones: [],
     },
   ];
-  for (const r of demoRoadmaps) {
+  // 가상 50명 로드맵을 먼저 넣어 시연 로드맵이 최신순 목록 맨 앞에 오게 함
+  const allRoadmaps = [...dummy.roadmaps, ...demoRoadmaps];
+  for (const r of allRoadmaps) {
     const roadmapId = await insert("roadmaps", {
       owner_id: account[r.owner],
       title: r.title,
@@ -317,6 +343,7 @@ try {
     ["demo-enrolled", 0, 2024, "1", 120], ["demo-enrolled", 1, 2024, "2", 250], ["demo-enrolled", 2, 2025, "1", 90],
     ["demo-enrolled", 0, 2025, "2", 140], ["demo-enrolled", 1, 2026, "1", 100],
     ...[2020, 2021, 2022, 2023].flatMap((y) => [["demo-alumni", 0, y, "1", 100], ["demo-alumni", 1, y, "2", 110]]),
+    ...dummy.points,
   ];
   for (const [loginId, categoryIndex, earnedYear, termCode, earnedPoints] of pointRecords) {
     await insert("extracurricular_records", {
@@ -331,10 +358,10 @@ try {
 
   await conn.commit();
   console.log(
-    `시드 완료: 계정 ${accounts.length}개, 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
+    `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
       `이수 내역 ${records.length}개, 비교과 포인트 ${pointRecords.length}개, 비교과 카테고리 ${data.extracurricular.length}개, ` +
-      `직무 ${Object.keys(job).length}개, 공개 시연 로드맵 ${demoRoadmaps.length}개, 친구 관계 1쌍`,
+      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍`,
   );
 } catch (e) {
   await conn.rollback();

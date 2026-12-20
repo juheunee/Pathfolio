@@ -3,7 +3,7 @@
 - 실제 코드: [`server/db/migrations/`](../server/db/migrations/) 의 SQL 파일(`0001_p0_schema.sql` 부터 번호 순). 둘이 다르면 SQL 이 기준이며, 이 문서를 같이 고친다.
 - 칸 이름은 snake_case, API 응답에서는 camelCase 로 바꾼다. 참/거짓 칸은 Oracle 23ai 이상의 `BOOLEAN` 이다.
 - 시연용 데이터는 `is_sample = TRUE`, 출처는 `source_note` 에 적는다.
-- 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과 데이터는 [`server/db/data/academic-data.json`](../server/db/data/academic-data.json) 에서 넣는다(형식: 같은 폴더 `README.md`). 졸업 요건, 시연 계정, 이수 내역, 직무, 공개 시연 로드맵, 친구 관계는 [`server/db/seed.js`](../server/db/seed.js).
+- 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과 데이터는 [`server/db/data/academic-data.json`](../server/db/data/academic-data.json) 에서 넣는다(형식: 같은 폴더 `README.md`). 졸업 요건, 시연 계정, 이수 내역, 직무, 공개 시연 로드맵, 친구 관계는 [`server/db/seed.js`](../server/db/seed.js), 가상 학생·졸업생 50명은 [`server/db/dummy-students.js`](../server/db/dummy-students.js).
 - 기존 PostgreSQL 모델과의 대응은 [oracle-model-mapping.md](oracle-model-mapping.md). [ERDCloud 그림](https://www.erdcloud.com/d/kvMfT3qtAjhd2kHEc)은 이전 PostgreSQL 스키마 기준이다.
 
 ## 전체 관계도
