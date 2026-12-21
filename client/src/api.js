@@ -44,6 +44,21 @@ export const getMe = (token, onUnauthenticated) =>
 export const getMyRoadmaps = (token, onUnauthenticated) =>
   apiRequest('/me/roadmaps', { token, onUnauthenticated });
 
+export const isRoadmapId = id => typeof id === 'string' && /^[1-9]\d{0,9}$/.test(id);
+
+export async function getRoadmap(token, id, onUnauthenticated) {
+  if (!isRoadmapId(id)) throw new ApiError('로드맵 주소를 확인해 주세요.', 400, 'INVALID_ID');
+  const data = await apiRequest(`/roadmaps/${encodeURIComponent(id)}`, { token, onUnauthenticated });
+  if (data?.id !== id || typeof data.title !== 'string' ||
+      typeof data.primaryTrack?.name !== 'string' || typeof data.secondaryTrack?.name !== 'string' ||
+      !Array.isArray(data.terms) || !data.terms.every(term =>
+        Array.isArray(term?.items) && term.items.every(item => typeof item?.title === 'string')) ||
+      !Array.isArray(data.milestones) || !data.milestones.every(item => typeof item?.title === 'string')) {
+    throw new ApiError('로드맵 상세 응답을 확인할 수 없습니다.', 502, 'INVALID_RESPONSE');
+  }
+  return data;
+}
+
 // 학사 기준 데이터(트랙 탐색 S-06~08). 서버 docs/API.md 5장
 export const getDepartments = (token, onUnauthenticated) =>
   apiRequest('/departments', { token, onUnauthenticated });

@@ -1,8 +1,43 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apiRequest, getMe, login } from '../src/api.js';
+import { apiRequest, getMe, getRoadmap, login } from '../src/api.js';
 
 const originalFetch = globalThis.fetch;
+
+test('roadmap detail uses the requested owner route and rejects unrelated responses', async () => {
+  const data = { id: '12', title: '계획', primaryTrack: { name: 'A' }, secondaryTrack: { name: 'B' },
+    terms: [{ items: [] }], milestones: [] };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/api/v1/roadmaps/12');
+    assert.equal(options.method ?? 'GET', 'GET');
+    assert.equal(options.headers.Authorization, 'Bearer t');
+    return Response.json(data);
+  };
+  assert.deepEqual(await getRoadmap('t', '12'), data);
+  data.terms[0].items.push(null);
+  await assert.rejects(getRoadmap('t', '12'), { code: 'INVALID_RESPONSE' });
+  data.terms[0].items = [];
+  data.id = '13';
+  await assert.rejects(getRoadmap('t', '12'), { code: 'INVALID_RESPONSE' });
+});
+
+test('roadmap detail rejects invalid ids before fetching and expires only on 401', async () => {
+  let requests = 0;
+  let expired = 0;
+  let status = 404;
+  globalThis.fetch = async () => {
+    requests++;
+    return Response.json({ error: { message: '조회 실패' } }, { status });
+  };
+  const load = id => getRoadmap('t', id, () => { expired++; });
+  for (const id of ['0', '01', '../me', '12345678901']) await assert.rejects(load(id), { status: 400 });
+  assert.equal(requests, 0);
+  await assert.rejects(load('1'), { status: 404 });
+  assert.equal(expired, 0);
+  status = 401;
+  await assert.rejects(load('1'), { status: 401 });
+  assert.equal(expired, 1);
+});
 afterEach(() => { globalThis.fetch = originalFetch; });
 
 test('login sends credentials only in the JSON request and reads the current API shape', async () => {

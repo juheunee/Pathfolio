@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
+import RoadmapEditor from './pages/RoadmapEditor.jsx';
 import Roadmap from './pages/Roadmap.jsx';
 import NotFound from './pages/NotFound.jsx';
 import TrackExplore from './pages/TrackExplore.jsx';
@@ -17,7 +18,8 @@ const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/academic': '학업 현황', '/sample/roadmap': 'sample 로드맵', '/admin': '관리자 홈',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
-const titleOf = path => titles[path] ?? (/^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
+const titleOf = path => titles[path] ?? (/^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
+  : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
 function requireProfile(profile) {
   if (typeof profile?.id !== 'string' || !['STUDENT', 'ALUMNI', 'ADMIN'].includes(profile.role))
@@ -74,6 +76,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Navigate to="/" replace />} />
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin" replace />
             : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
+            : <RoadmapEditor key={path} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/academic" element={admin ? <Navigate to="/admin" replace /> : <>
             <p className="sample-notice"><strong>시연용 sample 학업 현황</strong> · 본인 원장 API와 연결되지 않았습니다.</p>

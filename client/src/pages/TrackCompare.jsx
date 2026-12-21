@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
-import { createRoadmap, getTrackComparison, getTracks } from '../api.js';
+import { createRoadmap, getTrackComparison, getTracks, isRoadmapId } from '../api.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
 
 // S-08 1·2트랙 조합 비교(EXPL-03). 주소의 ?first=&second= 로 고른 트랙을 기억해 새로고침, 공유해도 같은 화면
@@ -13,6 +13,9 @@ export default function TrackCompare({ token, onUnauthenticated }) {
   const [result, setResult] = useState({ status: 'idle' });
   const [saving, setSaving] = useState({ status: 'idle' });
   const navigate = useNavigate();
+  const pending = useRef(false);
+
+  useEffect(() => () => { pending.current = false; }, []);
 
   useEffect(() => {
     let active = true;
@@ -44,20 +47,30 @@ export default function TrackCompare({ token, onUnauthenticated }) {
   };
 
   async function makeRoadmap() {
+    if (pending.current) return;
+    pending.current = true;
     setSaving({ status: 'saving' });
     try {
       const names = [result.first.track.name, result.second.track.name].map(n => n.replace(/트랙$/, ''));
-      await createRoadmap(token, { title: `${names.join(' + ')} 로드맵`, primaryTrackId: first, secondaryTrackId: second }, onUnauthenticated);
-      navigate('/roadmaps');
+      const created = await createRoadmap(token, { title: `${names.join(' + ')} 로드맵`, primaryTrackId: first, secondaryTrackId: second }, onUnauthenticated);
+      if (!pending.current) return;
+      if (!isRoadmapId(created?.id)) throw new Error('생성 결과를 확인할 수 없습니다. 내 로드맵 목록을 확인해 주세요.');
+      navigate(`/roadmaps/${created.id}/edit`);
     } catch (error) {
-      if (error.status !== 401) setSaving({ status: 'error', message: error.message });
+      pending.current = false;
+      if (error.status !== 401) setSaving({
+        status: 'error',
+        message: error.code === 'NETWORK_ERROR'
+          ? '연결이 끊겨 생성 여부를 확인할 수 없습니다. 다시 만들기 전에 내 로드맵 목록을 확인해 주세요.'
+          : error.message,
+      });
     }
   }
 
   const options = tracks.items;
   const select = (key, value, label, other) => <label className="field">
     <span>{label}</span>
-    <select value={value} onChange={e => choose(key, e.target.value)}>
+    <select value={value} disabled={saving.status === 'saving'} onChange={e => choose(key, e.target.value)}>
       <option value="">트랙 선택</option>
       {options.map(t => <option key={t.id} value={t.id} disabled={t.id === other}>
         {t.department.collegeName} · {t.name}
