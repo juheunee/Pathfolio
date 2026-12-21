@@ -56,6 +56,8 @@
 | POST | `/api/v1/roadmaps/{id}/plan-check` | 교과 카드 배치 전 확인(저장 안 함) | 필요 |
 | GET | `/api/v1/roadmaps/{id}/progress` | 로드맵별 진행률: 학점(실제·계획), 비교과 포인트, 로드맵 진행률 | 필요 |
 | GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
+| GET | `/api/v1/me/retake-options` | 재수강 대상(C+ 이하) 과목, 지금 평점, 재수강 한도 | 필요 |
+| POST | `/api/v1/me/retake-simulation` | 예상 성적으로 바꾼 평점·취득학점, 한도 경고(저장 안 함) | 필요 |
 | GET | `/api/v1/me/academic-records` | 내 교과 이수 원장(조회 전용) | 필요 |
 | GET | `/api/v1/me/extracurricular-records` | 내 비교과 포인트 원장과 인정 포인트 | 필요 |
 | POST | `/api/v1/me/track-change-simulation` | 트랙 변경 시뮬레이션: 일반선택 전환 학점, 새 조합 부족 학점(저장 안 함) | 필요 |
@@ -468,6 +470,51 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 교과: `items[]`(기록 그대로, 재수강 이력 포함: `course`, `takenYear`, `termCode`, `gradeLetter`(수강 중이면 null), `earnedCredits`, `recordCategory`, `recognizedTrack`, `isSample`)와 `courses[]`(과목별 현재 상태: `status` 가 `EARNED`, `IN_PROGRESS`, `RETAKING`, `FAILED`, `earnedCredits`, `retakeCount`)
 - 비교과: `items[]`(학기별 기록)와 `recognized`(`required`, `recognized`, `raw`, `byCategory`, `terms`, `guide`)
+
+### GET /api/v1/me/retake-options, POST /api/v1/me/retake-simulation
+
+재수강 시뮬레이션(RESULT-03). 로드맵과 상관없이 학생마다 하나. 예상 성적으로 다시 계산만 하고 원장은 바꾸지 않는다. 근거: 학업이수가이드 11쪽(재수강).
+
+계산 규칙:
+- 대상: 과목별 최종 확정 성적이 C+ 이하(C+, C0, D+, D0, F)이고 지금 재수강 중이 아닌 과목. 이미 재수강했다면 마지막 성적으로 판단한다.
+- 재수강 성적은 A0 까지. 재수강한 최종 성적(F 포함)만 인정한다. 그래서 취득학점은 늘지 않고, F 과목을 통과하면 늘고, 통과했던 과목을 재수강해 F 를 받으면 준다.
+- 평점평균: 4.5 만점(A+ 4.5, A0 4.0, B+ 3.5, B0 3.0, C+ 2.5, C0 2.0, D+ 1.5, D0 1.0, F 0, 가이드에 표가 없어 종합정보시스템 성적표의 평점총계·평균평점으로 대조 확인). 11학번 이후는 `총 평점 계 / 총 신청 학점`(F 포함), 10학번 이전은 `/ 총 취득 학점`. P/NP 는 평점에서 뺀다. 과목마다 최종 성적 한 번만 센다.
+- 한도: 재학 중 12학점(F 과목 재수강, 계절학기 재수강은 제외), 정규학기 한 학기 3학점(4학년은 학기 제한 없음). 넘어도 막지 않고 `warnings` 로 알린다.
+
+`GET /me/retake-options`:
+
+```json
+{
+  "current": { "gpa": 3.61, "gradePoints": 86.7, "gpaCredits": 24, "earnedCredits": 24 },
+  "retakeLimit": { "total": 12, "perTerm": 3, "used": 0, "remaining": 12 },
+  "maxGrade": "A0",
+  "gradeOptions": ["A0", "B+", "B0", "C+", "C0", "D+", "D0", "F"],
+  "items": [{ "courseId": "5", "code": "V020010", "name": "알고리즘", "credits": 3, "gradeLetter": "C+", "takenYear": 2025, "termCode": "2",
+              "recordCategory": "MAJOR_ELECTIVE", "recognizedTrackId": "1", "retakeCount": 0, "countsTowardLimit": true }],
+  "notice": "학교 공식 판정 아님. 예상 성적으로 계산했으며 이수 원장은 바뀌지 않음"
+}
+```
+
+- `current.gpa`: 소수 둘째 자리 반올림, 성적이 하나도 없으면 null. `gpaCredits`: 평점 분모 학점.
+- `retakeLimit.used`: 이미 쓴 재수강 학점(수강 중인 재수강 포함). 4학년은 `perTerm: null`.
+- `countsTowardLimit: false` 는 F 과목(12학점 한도 밖).
+
+`POST /me/retake-simulation` 요청: `{ "retakes": [{ "courseId": "5", "expectedGrade": "A0" }] }` (여러 과목을 한 번에 계산할 수 있게 API 계약의 과목 1개 대신 배열)
+
+```json
+{
+  "before": { "gpa": 3.61, "gradePoints": 86.7, "gpaCredits": 24, "earnedCredits": 24 },
+  "after":  { "gpa": 3.68, "gradePoints": 88.2, "gpaCredits": 24, "earnedCredits": 24 },
+  "gpaChange": 0.07,
+  "items": [{ "courseId": "5", "code": "V020010", "gradeLetter": "C+", "expectedGrade": "A0", "earnedCreditsChange": 0, "...": "재수강 대상 항목과 같음" }],
+  "retakeLimit": { "total": 12, "used": 0, "selected": 3, "remainingAfter": 9 },
+  "warnings": [],
+  "notice": "학교 공식 판정 아님. 예상 성적으로 계산했으며 이수 원장은 바뀌지 않음"
+}
+```
+
+- `warnings[].code`: `RETAKE_LIMIT_EXCEEDED`(재학 중 12학점 초과, `details: { used, selected, limit }`), `RETAKE_TERM_LIMIT`(고른 과목이 한 학기 3학점 초과, 4학년 제외, `details: { selected, perTerm }`).
+- 400: 빈 목록, 같은 과목 두 번, A+ 등 고를 수 없는 성적, 형식 오류. 422 `RETAKE_NOT_ALLOWED`: C+ 이하가 아니거나 재수강 중인 과목(`details.courseIds`).
 
 ## 8. 홀랜드(RIASEC) 기반 1·2트랙 추천
 

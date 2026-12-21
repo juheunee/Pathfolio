@@ -7,6 +7,7 @@ import { roadmapsRouter } from "./routes/roadmaps.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { sharingRouter } from "./routes/sharing.js";
 import { recommendationsRouter } from "./routes/recommendations.js";
+import { retakeRouter } from "./routes/retake.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -21,6 +22,8 @@ app.get("/api/v1/health", (req, res) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/me", meRouter);
+// 재수강 시뮬레이션(/me/retake-options, /me/retake-simulation)
+app.use("/api/v1/me", retakeRouter);
 // 공개 범위, 공개 목록, 공유 상세, 가져오기. /roadmaps/... 주소도 있어 roadmapsRouter 의 로그인 검사가 두 번 돌지 않게 먼저 연결
 app.use("/api/v1", sharingRouter);
 app.use("/api/v1/roadmaps", roadmapsRouter);
