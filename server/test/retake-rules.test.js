@@ -69,3 +69,16 @@ test("재수강 대상이 아닌 과목이 섞이면 그 과목 번호를 돌려
   const r = simulateRetakes(base(), [{ courseId: 1, expectedGrade: "A0" }, { courseId: 99, expectedGrade: "A0" }], { admissionYear: 2024 });
   assert.deepEqual(r.error.courseIds, [1, 99]);
 });
+
+test("P/NP 과목: 평점에서는 빼고 취득학점은 원장 값 그대로(P 3학점 취득, NP 0학점), 재수강 시뮬레이션 전후에도 유지", () => {
+  const pass = { ...rec(7, 3, "P"), earnedCredits: 3 };
+  const nonPass = { ...rec(8, 3, "NP"), earnedCredits: 0 };
+  const records = [...base(), pass, nonPass];
+  // 평점은 base 와 같고(2.5), 취득학점은 9 + P 3 = 12
+  assert.deepEqual(computeGpa(records, { admissionYear: 2024 }), { gpa: 2.5, gradePoints: 30, gpaCredits: 12, earnedCredits: 12 });
+  assert.ok(!retakeOptions(records).some((o) => o.code === "C7" || o.code === "C8"));
+  const r = simulateRetakes(records, [{ courseId: 3, expectedGrade: "A0" }], { admissionYear: 2024, gradeLevel: 4 });
+  assert.equal(r.before.earnedCredits, 12);
+  assert.equal(r.after.earnedCredits, 12);
+  assert.equal(r.after.gpa, 2.88); // C+ 7.5 → A0 12: (30 - 7.5 + 12) / 12 = 2.875
+});

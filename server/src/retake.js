@@ -51,7 +51,11 @@ export function computeGpa(records, { admissionYear, overrides = {} } = {}) {
   for (const { final } of courseStates(records)) {
     if (!final) continue;
     const grade = overrides[final.courseId] ?? final.gradeLetter;
-    if (!(grade in GRADE_POINTS)) continue; // P/NP 등은 평점에서 뺌
+    if (!(grade in GRADE_POINTS)) {
+      // P/NP 등은 평점에서 빼되 취득학점은 원장 값 그대로(P 는 취득, NP 는 0)
+      earned += final.earnedCredits ?? 0;
+      continue;
+    }
     const credits = final.courseCredits;
     if (grade !== "F") earned += credits;
     if (grade === "F" && !failCounts) continue;
