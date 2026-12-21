@@ -53,7 +53,8 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
           <span>{visibility[roadmap.visibility] ?? '공개 범위 확인 필요'}</span>
         </div>
       </section>
-      <RoadmapBoard roadmapId={id} terms={roadmap.terms} />
+      <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
+        refresh={data => setState({ status: 'ready', data })} />
       <section className="panel">
         <h2>졸업 후 마일스톤</h2>
         {roadmap.milestones.length ? <ul className="records">

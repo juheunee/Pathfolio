@@ -1,16 +1,20 @@
 import { Link } from 'react-router';
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
 
-function RoadmapItem({ item }) {
+function RoadmapItem({ item, open }) {
   const course = item.kind === 'COURSE';
   const title = typeof item.title === 'string' && item.title.trim()
     ? item.title : item.kind === 'EXTERNAL' && typeof item.customTitle === 'string' && item.customTitle.trim();
   return <li className="plan-item">
     <span className="badge" data-kind={item.kind}>{itemLabel(item.kind)}</span>
     <div className="plan-content">
-      <strong>{title || '제목 확인 필요'}</strong>
+      {open ? <button type="button" className="item-trigger" data-card={item.id} aria-haspopup="dialog"
+        onClick={() => open({ item, title: title || '제목 확인 필요' })}>
+        <strong>{title || '제목 확인 필요'}</strong> <span>관리</span>
+      </button> : <strong>{title || '제목 확인 필요'}</strong>}
       {course && <div className="plan-meta">
         {typeof item.courseCode === 'string' && <span>{item.courseCode}</span>}
         {Number.isFinite(item.credits) && item.credits >= 0 && <span>{item.credits}학점</span>}
@@ -22,7 +26,7 @@ function RoadmapItem({ item }) {
   </li>;
 }
 
-function RoadmapTerm({ year, slot, roadmapId }) {
+function RoadmapTerm({ year, slot, roadmapId, open }) {
   const { code, regular, term } = slot;
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
@@ -34,16 +38,39 @@ function RoadmapTerm({ year, slot, roadmapId }) {
       </strong></span>}
     </div>
     {term?.items.length ? <ul className="plan-items">
-      {term.items.map(item => <RoadmapItem key={item.id} item={item} />)}
+      {term.items.map(item => <RoadmapItem key={item.id} item={item} open={!term.incomplete && open} />)}
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
       term.incomplete ? '카드 정보를 확인할 수 없습니다.' : '등록된 계획이 없습니다.'}</p>}
     {roadmapId && term && !term.incomplete && <Link className="button secondary" to={`/courses?roadmapId=${roadmapId}&termId=${term.id}`}>교과 카드 추가</Link>}
   </section>;
 }
 
-export default function RoadmapBoard({ roadmapId, terms }) {
+export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh }) {
   const { years, issues } = buildBoard(terms);
-  return <section className="roadmap-board">
+  const [selection, setSelection] = useState(null);
+  const [notice, setNotice] = useState('');
+  const board = useRef(null);
+  const available = years.flatMap(y => y.columns.flat().map(s => s.term)).filter(t => t && !t.incomplete);
+
+  function close(focusId) {
+    setSelection(null);
+    requestAnimationFrame(() => {
+      const node = board.current;
+      const card = node?.querySelector('[data-card="' + focusId + '"]');
+      (card ?? node?.querySelector('[role="status"]'))?.focus();
+    });
+  }
+
+  function onSaved(data, message, focusId) {
+    refresh(data);
+    setNotice(message);
+    close(focusId);
+  }
+
+  return <section className="roadmap-board" ref={board}>
+    {notice && <p role="status" tabIndex={-1} className="callout">{notice}</p>}
+    {selection && <RoadmapItemDialog {...selection} terms={available} roadmapId={roadmapId}
+      token={token} onUnauthenticated={onUnauthenticated} close={() => close(selection.item.id)} onSaved={onSaved} />}
     <div className="split">
       <h2>학기별 계획</h2>
       <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
@@ -53,7 +80,8 @@ export default function RoadmapBoard({ roadmapId, terms }) {
       <h3>{year}학년</h3>
       <div className="term-grid">
         {columns.map(column => <div className="term-column" key={column[0].code}>
-          {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId} />)}
+          {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId}
+            open={refresh && (value => { setNotice(''); setSelection(value); })} />)}
         </div>)}
       </div>
     </section>)}
