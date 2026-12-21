@@ -5,7 +5,7 @@
 // - 11학번 이후 평점평균 = 총 평점 계 / 총 신청 학점 수(F 포함), 10학번 이전 = 총 평점 계 / 총 취득 학점 수
 import { RETAKE_GRADES, latestRecord } from "./plan-check.js";
 
-// 4.5 만점 등급 점수. 가이드에 점수표가 없어 학칙 기준으로 둠(확인 필요)
+// 4.5 만점 등급 점수. 가이드에 점수표가 없어 종합정보시스템 학기 성적표의 평점총계·평균평점과 대조해 확인
 export const GRADE_POINTS = { "A+": 4.5, A0: 4.0, "B+": 3.5, B0: 3.0, "C+": 2.5, C0: 2.0, "D+": 1.5, D0: 1.0, F: 0 };
 export const MAX_RETAKE_GRADE = "A0";
 export const EXPECTED_GRADES = ["A0", "B+", "B0", "C+", "C0", "D+", "D0", "F"];
