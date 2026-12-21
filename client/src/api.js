@@ -51,8 +51,7 @@ export async function getRoadmap(token, id, onUnauthenticated) {
   const data = await apiRequest(`/roadmaps/${encodeURIComponent(id)}`, { token, onUnauthenticated });
   if (data?.id !== id || typeof data.title !== 'string' ||
       typeof data.primaryTrack?.name !== 'string' || typeof data.secondaryTrack?.name !== 'string' ||
-      !Array.isArray(data.terms) || !data.terms.every(term =>
-        Array.isArray(term?.items) && term.items.every(item => typeof item?.title === 'string')) ||
+      !Array.isArray(data.terms) ||
       !Array.isArray(data.milestones) || !data.milestones.every(item => typeof item?.title === 'string')) {
     throw new ApiError('로드맵 상세 응답을 확인할 수 없습니다.', 502, 'INVALID_RESPONSE');
   }
