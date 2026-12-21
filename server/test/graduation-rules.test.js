@@ -1,7 +1,7 @@
 // 졸업 계산 단위 테스트(DB 없이 실행). 사례 1~3 은 노션 「공식 학사 데이터 및 졸업 요건 조사」의 검증 사례(가상 이수 내역으로 같은 숫자를 재현)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRequirements, computeGraduation, computePoints, summarizeRecords, termOrdinal } from "../src/graduation.js";
+import { buildRequirements, compareTrackChange, computeGraduation, computePoints, summarizeRecords, termOrdinal } from "../src/graduation.js";
 
 // 시드와 같은 24학번 융합전공Ⅰ 요건 행
 const requirements = buildRequirements(
@@ -208,3 +208,54 @@ test("19~23학번 졸업 요건: 교양 28학점과 배분이수 3개 영역만 
   assert.equal(r.eligibleActual, false);
 });
 
+
+// 트랙 변경 시뮬레이션(EXPL-04): 사례 1(모바일 27 + 웹공학 30, 확정 91)에서 2트랙 웹공학 → BA
+const change = (records, plannedCourses = [], requiredCourses = {}) =>
+  compareTrackChange({ requirements, currentTracks: tracksOf(MOBILE, WEB), newTracks: tracksOf(MOBILE, BA), records, plannedCourses, requiredCourses });
+
+test("트랙 변경: 빠지는 트랙(웹공학) 30학점은 일반선택으로, 총 취득학점 91 은 그대로, 새 트랙 BA 는 39학점 부족", () => {
+  const r = change(case1Records());
+  assert.equal(r.convertedCredits, 30);
+  assert.equal(r.convertedToGeneralElective.length, 10);
+  assert.ok(r.convertedToGeneralElective.every((c) => c.fromTrackId === WEB));
+  assert.deepEqual(r.totalCredits, { actual: 91, withPlan: 91 });
+  assert.deepEqual(r.majorCredits, { required: 78, before: { actual: 57, withPlan: 57 }, after: { actual: 27, withPlan: 27 } });
+  assert.deepEqual(r.generalElective.before, { actual: 3, withPlan: 3 });
+  assert.deepEqual(r.generalElective.after, { actual: 33, withPlan: 33 });
+  const [mobile, ba] = r.newTrackStatus;
+  assert.deepEqual([mobile.isNew, mobile.actual, mobile.shortBy], [false, 27, 12]);
+  assert.deepEqual([ba.isNew, ba.actual, ba.required, ba.shortBy], [true, 0, 39, 39]);
+  assert.deepEqual(ba.byCategory.map((c) => [c.category, c.shortBy]), [["MAJOR_BASIC", 3], ["MAJOR_REQUIRED", 15], ["MAJOR_ELECTIVE", 21]]);
+  assert.deepEqual(r.eligibleWithPlan, { before: false, after: false });
+  assert.equal(r.notice, "학교 공식 판정 아님");
+});
+
+test("트랙 변경: 로드맵 계획 과목은 새 조합 기준으로 인정, 예전 변경으로 이미 일반선택인 과목은 이번 전환량에서 뺌", () => {
+  // BA 로만 인정되는 계획 과목 2개, 웹공학으로만 인정되는 계획 과목 1개(새 조합에서는 일반선택)
+  const planned = [
+    { itemId: "1", courseId: 901, code: "B1", name: "BA1", credits: 3, rules: [{ trackId: BA, category: "MAJOR_BASIC" }] },
+    { itemId: "2", courseId: 902, code: "B2", name: "BA2", credits: 3, rules: [{ trackId: BA, category: "MAJOR_REQUIRED" }] },
+    { itemId: "3", courseId: 903, code: "W1", name: "웹1", credits: 3, rules: [{ trackId: WEB, category: "MAJOR_ELECTIVE" }] },
+  ];
+  // 예전에 빅데이터(트랙 9)로 인정된 과목: 지금 조합에도 없어 이미 일반선택
+  const old = rec("MAJOR_ELECTIVE", 9);
+  const r = change([...case1Records(), old], planned);
+  assert.equal(r.convertedCredits, 30);
+  assert.ok(!r.convertedToGeneralElective.some((c) => c.code === old.courseCode));
+  const ba = r.newTrackStatus[1];
+  assert.deepEqual([ba.actual, ba.withPlan, ba.shortBy], [0, 6, 33]);
+  assert.deepEqual(r.generalElective.after, { actual: 36, withPlan: 39 });
+  assert.equal(r.totalCredits.withPlan, 94 + 9);
+});
+
+test("트랙 변경: 새 트랙의 아직 넣지 않은 전필 과목을 보여 주고 IPP 과목은 따로 표시", () => {
+  const requiredCourses = {
+    [BA]: [
+      { courseId: 801, code: "R1", name: "경영데이터분석", credits: 3 },
+      { courseId: 802, code: "R2", name: "SW설계 및 테스트(IPP)", credits: 3 },
+    ],
+  };
+  const r = change(case1Records(), [], requiredCourses);
+  const ba = r.missingCourses.filter((c) => c.trackId === BA);
+  assert.deepEqual(ba.map((c) => [c.code, c.isIppOnly]), [["R1", false], ["R2", true]]);
+});

@@ -1,11 +1,13 @@
 // 로그인한 본인 정보
 import { Router } from "express";
+import { z } from "zod";
 import { query, withConnection } from "../db.js";
 import { requireAuth, defaultMode, effectiveMode } from "../auth.js";
-import { listRoadmaps } from "../roadmap-store.js";
-import { loadAccount, loadExtracurricular, loadRecords, loadRequirementRows, pointsFor } from "../graduation-store.js";
+import { idField, listRoadmaps } from "../roadmap-store.js";
+import { parseOrThrow } from "../errors.js";
+import { loadAccount, loadExtracurricular, loadRecords, loadRequirementRows, pointsFor, simulateTrackChange } from "../graduation-store.js";
 import { buildRequirements, summarizeRecords } from "../graduation.js";
-import { stringifyIds } from "./progress.js";
+import { NO_BASIS_NOTICE, stringifyIds } from "./progress.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -98,4 +100,43 @@ meRouter.get("/extracurricular-records", async (req, res) => {
     recognized: result.points,
     nextCursor: null,
   });
+});
+
+const trackChangeSchema = z
+  .object({
+    newPrimaryTrackId: idField,
+    newSecondaryTrackId: idField,
+    roadmapId: idField.optional(),
+  })
+  .strict()
+  .refine((b) => b.newPrimaryTrackId !== b.newSecondaryTrackId, {
+    message: "1트랙과 2트랙은 서로 다른 트랙이어야 합니다.",
+    path: ["newSecondaryTrackId"],
+  });
+
+// POST /api/v1/me/track-change-simulation: 트랙을 바꾸면 일반선택으로 바뀌는 학점과 새 조합의 부족 학점(EXPL-04). 저장 안 함
+meRouter.post("/track-change-simulation", async (req, res) => {
+  const body = parseOrThrow(trackChangeSchema, req.body ?? {});
+  const sim = await withConnection((conn) => simulateTrackChange(conn, req.accountId, body));
+  const { result, basis } = sim;
+  res.json(
+    stringifyIds({
+      currentTermOrdinal: sim.currentTermOrdinal,
+      remainingTerms: sim.remainingTerms,
+      currentTracks: sim.currentTracks.map((t) => ({ trackId: t.id, name: t.name })),
+      newTracks: sim.newTracks.map((t) => ({ trackId: t.id, name: t.name })),
+      roadmapId: sim.roadmapId,
+      convertedToGeneralElective: result.convertedToGeneralElective,
+      convertedCredits: result.convertedCredits,
+      totalCredits: result.totalCredits,
+      majorCredits: result.majorCredits,
+      generalElective: result.generalElective,
+      newTrackStatus: result.newTrackStatus,
+      eligibleWithPlan: result.eligibleWithPlan,
+      missingCredits: result.missingCredits,
+      missingCourses: result.missingCourses,
+      basis,
+      notice: basis ? `${result.notice}. 실제 트랙과 이수 기록은 바뀌지 않음` : `${result.notice}. ${NO_BASIS_NOTICE}`,
+    }),
+  );
 });
