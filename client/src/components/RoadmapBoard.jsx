@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import React from 'react';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
@@ -21,7 +22,7 @@ function RoadmapItem({ item }) {
   </li>;
 }
 
-function RoadmapTerm({ year, slot }) {
+function RoadmapTerm({ year, slot, roadmapId }) {
   const { code, regular, term } = slot;
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
@@ -36,10 +37,11 @@ function RoadmapTerm({ year, slot }) {
       {term.items.map(item => <RoadmapItem key={item.id} item={item} />)}
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
       term.incomplete ? '카드 정보를 확인할 수 없습니다.' : '등록된 계획이 없습니다.'}</p>}
+    {roadmapId && term && !term.incomplete && <Link className="button secondary" to={`/courses?roadmapId=${roadmapId}&termId=${term.id}`}>교과 카드 추가</Link>}
   </section>;
 }
 
-export default function RoadmapBoard({ terms }) {
+export default function RoadmapBoard({ roadmapId, terms }) {
   const { years, issues } = buildBoard(terms);
   return <section className="roadmap-board">
     <div className="split">
@@ -51,7 +53,7 @@ export default function RoadmapBoard({ terms }) {
       <h3>{year}학년</h3>
       <div className="term-grid">
         {columns.map(column => <div className="term-column" key={column[0].code}>
-          {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} />)}
+          {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId} />)}
         </div>)}
       </div>
     </section>)}

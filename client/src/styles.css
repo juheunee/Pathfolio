@@ -150,3 +150,15 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .site-header { padding-inline: 1rem; }
   .site-header > span { display: none; }
 }
+.course-fields { display: flex; align-items: end; gap: .8rem; flex-wrap: wrap; }
+.course-fields .field { margin: 0; min-width: 0; }
+.course-fields input, .course-fields select { font: inherit; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; max-width: 100%; }
+.catalog { margin-top: 1rem; overflow-wrap: anywhere; }
+.catalog .selected { border-color: var(--blue); box-shadow: inset 4px 0 var(--blue); }
+.catalog .detail { position: sticky; top: 1rem; max-height: 90vh; overflow: auto; }
+@media (max-width: 800px) {
+  .catalog.detail-open { grid-template-columns: 1fr; }
+  .catalog .detail { grid-row: 1; position: static; }
+}
+.roadmap-board .term > .button { margin: 0 1rem .8rem; font-size: .88rem; }
+fieldset.panel { min-width: 0; }

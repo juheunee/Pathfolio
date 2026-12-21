@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router';
-import { courses, terms } from './data/sample.js';
 import { ApiError, getMe, login } from './api.js';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -8,7 +7,6 @@ import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
 import RoadmapEditor from './pages/RoadmapEditor.jsx';
-import Roadmap from './pages/Roadmap.jsx';
 import NotFound from './pages/NotFound.jsx';
 import TrackExplore from './pages/TrackExplore.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
@@ -16,7 +14,7 @@ import TrackCompare from './pages/TrackCompare.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
-  '/academic': '학업 현황', '/sample/roadmap': 'sample 로드맵', '/admin': '관리자 홈',
+  '/academic': '학업 현황', '/admin': '관리자 홈',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
 const titleOf = path => titles[path] ?? (/^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
@@ -28,7 +26,6 @@ function requireProfile(profile) {
 }
 
 function Workspace({ profile, token, onUnauthenticated, onLogout }) {
-  const [draft, setDraft] = useState([]);
   const main = useRef(null);
   const moved = useRef(false);
   const navigate = useNavigate();
@@ -40,12 +37,6 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     if (moved.current) main.current?.querySelector('h1')?.focus();
     moved.current = true;
   }, [path]);
-
-  function addCourse(code, term) {
-    if (!courses.some(course => course.code === code) || !terms.some(option => option.id === term)) return;
-    setDraft(items => items.some(item => item.code === code) ? items : [...items, { code, term }]);
-    navigate('/sample/roadmap');
-  }
 
   return <>
     <header className="site-header">
@@ -65,7 +56,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <span aria-hidden="true">◇</span>트랙 탐색</Link>
           <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
-          <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목 <small>sample</small></NavLink>
+          <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
         </>}
       </nav>
       <main ref={main}>
@@ -83,14 +74,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <p className="sample-notice"><strong>시연용 sample 학업 현황</strong> · 본인 원장 API와 연결되지 않았습니다.</p>
             <Academic profile={profile} />
           </>} />
-          <Route path="/courses" element={admin ? <Navigate to="/admin" replace /> : <>
-            <p className="sample-notice"><strong>시연용 sample 교과목</strong> · 실제 교과 검색 API와 연결되지 않았습니다.</p>
-            <Courses draft={draft} onAdd={addCourse} />
-          </>} />
-          <Route path="/sample/roadmap" element={admin ? <Navigate to="/admin" replace /> : <>
-            <p className="sample-notice"><strong>시연용 sample 로드맵</strong> · 이 초안은 계정에 저장되지 않습니다.</p>
-            <Roadmap draft={draft} profile={profile} />
-          </>} />
+          <Route path="/courses" element={admin ? <Navigate to="/admin" replace />
+            : <Courses token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/sample/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/explore/departments" element={admin ? <Navigate to="/admin" replace />
             : <TrackExplore token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/compare" element={admin ? <Navigate to="/admin" replace />
