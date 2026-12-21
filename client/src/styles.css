@@ -200,3 +200,9 @@ fieldset.panel { min-width: 0; }
 .career-goal { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: baseline; text-align: left; border: 1px solid var(--border); background: white; border-radius: 8px; margin-top: .4rem; padding: .7rem; color: inherit; overflow-wrap: anywhere; }
 .career-goal:hover { border-color: var(--blue); }
 .goal-memo { grid-column: 2; white-space: pre-wrap; }
+
+/* S-27 재수강 시뮬레이션 */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.retake-table td { vertical-align: middle; }
+.retake-table select { font: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
+.metrics small { color: var(--muted); }
