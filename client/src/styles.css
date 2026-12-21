@@ -162,3 +162,20 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 }
 .roadmap-board .term > .button { margin: 0 1rem .8rem; font-size: .88rem; }
 fieldset.panel { min-width: 0; }
+
+.plan-item { position: relative; }
+.item-trigger, .item-dialog .close-note { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.item-trigger span, .item-dialog .close-note { color: var(--blue); font-size: .85rem; }
+.item-trigger::after { content: ''; position: absolute; inset: 0; border-radius: 6px; }
+.item-trigger:hover::after { background: #064ca809; }
+.item-trigger:focus-visible::after { outline: 2px solid var(--blue); }
+.plan-item .plan-done { color: #12604e; font-weight: 700; }
+.plan-content p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-dialog { width: min(480px, calc(100% - 2rem)); overflow-wrap: anywhere; }
+.item-dialog form { gap: .85rem; }
+.item-dialog .field { margin: 0; }
+.item-dialog textarea { font: inherit; font-weight: 400; border: 1px solid var(--border); padding: .7rem; border-radius: 8px; resize: vertical; width: 100%; }
+.item-dialog small, .item-dialog time { color: var(--muted); }
+.item-dialog form > .actions:last-child { justify-content: flex-end; }
+.item-dialog .button.secondary.danger { margin-right: auto; color: #9b1c1c; }
+.item-dialog .button.danger:not(.secondary) { background: #9b1c1c; }
