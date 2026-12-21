@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getRoadmap } from '../api.js';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
@@ -8,6 +8,7 @@ const visibility = { FRIENDS: '친구 공개', PRIVATE: '비공개', PUBLIC: '�
 
 export default function RoadmapEditor({ token, onUnauthenticated }) {
   const { id } = useParams();
+  const saved = useLocation().state?.courseSaved;
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -34,7 +35,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
     </PageTitle>
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
-      <h2>로드맵을 불러오지 못했습니다</h2>
+      <h2>{saved ? "교과 카드는 저장됐지만 로드맵을 다시 불러오지 못했습니다." : "로드맵을 불러오지 못했습니다"}</h2>
       <p>{state.message}</p>
       {state.retry && <button className="button secondary" type="button" onClick={() => {
         setState({ status: 'loading' });
@@ -52,7 +53,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
           <span>{visibility[roadmap.visibility] ?? '공개 범위 확인 필요'}</span>
         </div>
       </section>
-      <RoadmapBoard terms={roadmap.terms} />
+      <RoadmapBoard roadmapId={id} terms={roadmap.terms} />
       <section className="panel">
         <h2>졸업 후 마일스톤</h2>
         {roadmap.milestones.length ? <ul className="records">

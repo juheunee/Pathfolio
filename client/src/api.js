@@ -1,10 +1,11 @@
 const API_BASE = (import.meta.env?.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '');
 
 export class ApiError extends Error {
-  constructor(message, status = 0, code = 'NETWORK_ERROR') {
+  constructor(message, status = 0, code = 'NETWORK_ERROR', details) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -29,7 +30,7 @@ export async function apiRequest(path, { token, onUnauthenticated, ...options } 
       throw new ApiError('서버가 응답하지 않습니다. 서버 실행 상태를 확인해 주세요.');
     const code = body?.error?.code ?? 'REQUEST_FAILED';
     if (response.status === 401 && token) onUnauthenticated?.();
-    throw new ApiError(body?.error?.message ?? '요청을 처리하지 못했습니다.', response.status, code);
+    throw new ApiError(body?.error?.message ?? '요청을 처리하지 못했습니다.', response.status, code, body?.error?.details);
   }
   return body;
 }
