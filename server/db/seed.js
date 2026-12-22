@@ -18,7 +18,7 @@ const COLLEGE_BY_DEPARTMENT = {
 
 // 자식 테이블부터 삭제하는 순서
 const TABLES = [
-  "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
+  "academic_events", "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
   "extracurricular_records", "academic_records", "accounts", "jobs", "academic_programs",
   "extracurricular_programs", "extracurricular_categories", "graduation_requirements",
   "course_prerequisites", "track_course_rules", "course_offered_terms", "courses", "tracks", "departments",
@@ -356,12 +356,29 @@ try {
     });
   }
 
+  // 학사일정 예시. 책자, 가이드에 날짜가 없어 시연용으로 지은 값(isSample)
+  const SAMPLE_EVENT = "시연용 예시 일정(실제 학사일정 아님)";
+  const events = [
+    ["2027-1학기 수강 희망과목 담기", "REGISTRATION", "2027-01-26", "2027-01-28", null, 2027, "1"],
+    ["2027-1학기 수강신청", "REGISTRATION", "2027-02-09", "2027-02-12", null, 2027, "1"],
+    ["2027-1학기 비교과 프로그램 신청", "EXTRACURRICULAR", "2027-03-03", "2027-03-16", null, 2027, "1"],
+    ["2027 여름 계절학기 수강신청", "REGISTRATION", "2027-05-24", "2027-05-26", null, 2027, "SUMMER"],
+    ["2028학년도 트랙 선택 신청", "TRACK_SELECTION", "2027-11-08", "2027-11-12", 1, 2027, "2"],
+  ];
+  for (const [title, category, start, end, grade, year, termCode] of events) {
+    await conn.execute(
+      `INSERT INTO academic_events (title, category, start_date, end_date, target_grade, target_year, target_term_code, source_note, is_sample)
+       VALUES (:title, :category, TO_DATE(:startDate, 'YYYY-MM-DD'), TO_DATE(:endDate, 'YYYY-MM-DD'), :grade, :year, :termCode, :note, TRUE)`,
+      { title, category, startDate: start, endDate: end, grade, year, termCode, note: SAMPLE_EVENT },
+    );
+  }
+
   await conn.commit();
   console.log(
     `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
       `이수 내역 ${records.length}개, 비교과 포인트 ${pointRecords.length}개, 비교과 카테고리 ${data.extracurricular.length}개, ` +
-      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍`,
+      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍, 학사일정 ${events.length}개(예시)`,
   );
 } catch (e) {
   await conn.rollback();

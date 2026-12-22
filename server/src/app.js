@@ -8,6 +8,8 @@ import { catalogRouter } from "./routes/catalog.js";
 import { sharingRouter } from "./routes/sharing.js";
 import { recommendationsRouter } from "./routes/recommendations.js";
 import { retakeRouter } from "./routes/retake.js";
+import { academicEventsRouter } from "./routes/academic-events.js";
+import { adminRouter } from "./routes/admin.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -31,6 +33,10 @@ app.use("/api/v1/roadmaps", roadmapsRouter);
 app.use("/api/v1", catalogRouter);
 // 홀랜드 문항, 1·2트랙 조합 추천(/holland/questions, /explore/recommendations)
 app.use("/api/v1", recommendationsRouter);
+// 학사일정 조회(/academic-events)
+app.use("/api/v1", academicEventsRouter);
+// 관리자 전용. 학생 토큰은 403, 토큰 없으면 401
+app.use("/api/v1/admin", adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

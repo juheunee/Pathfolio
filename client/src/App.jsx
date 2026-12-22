@@ -14,10 +14,11 @@ import NotFound from './pages/NotFound.jsx';
 import TrackExplore from './pages/TrackExplore.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
+import AdminSchedule from './pages/AdminSchedule.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
-  '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈',
+  '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
@@ -53,7 +54,10 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     </header>
     <div className="layout">
       <nav aria-label="주 메뉴">
-        {admin ? <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink> : <>
+        {admin ? <>
+          <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink>
+          <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
+        </> : <>
           <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
           {/* 학과 둘러보기, 트랙 분석, 조합 비교 모두 '트랙 탐색' 메뉴로 표시 */}
           <Link to="/explore/departments" aria-current={/^\/(explore|tracks)(\/|$)/.test(path) ? 'page' : undefined}>
@@ -71,6 +75,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} />} />
           <Route path="/admin" element={admin
             ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
+            : <Navigate to="/" replace />} />
+          <Route path="/admin/schedule" element={admin
+            ? <AdminSchedule token={token} onUnauthenticated={onUnauthenticated} />
             : <Navigate to="/" replace />} />
           <Route path="/public/roadmaps/:id?" element={admin ? <Navigate to="/admin" replace />
             : <PublicRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
@@ -158,7 +165,8 @@ export default function App() {
     generation.current += 1;
     clearImports();
     sessionStorage.setItem(TOKEN_KEY, result.accessToken);
-    const allowed = requested && (profile.role === 'ADMIN' ? requested === '/admin' : requested !== '/admin');
+    const adminPath = /^\/admin(\/|$)/.test(requested ?? '');
+    const allowed = requested && (profile.role === 'ADMIN' ? adminPath : !adminPath);
     const redirect = allowed ? requested : profile.role === 'ADMIN' ? '/admin' : '/';
     setAuth({ status: 'ready', profile, token: result.accessToken, notice: '', redirect });
     return profile;

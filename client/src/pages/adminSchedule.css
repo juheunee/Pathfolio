@@ -1,0 +1,8 @@
+.schedule-form fieldset { border: 0; padding: 0; }
+.schedule-row { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.schedule-form input:not([type=checkbox]), .schedule-form textarea {
+  font: inherit; font-weight: 400; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%;
+}
+.schedule-table td:first-child, .schedule-table td:last-child, .schedule-table td:nth-child(3) { white-space: nowrap; }
+.schedule-form .danger { border-color: #9b1c1c; color: #9b1c1c; margin-right: auto; }
+.schedule-form .danger:not(:disabled):hover { background: #9b1c1c; color: #fff; }

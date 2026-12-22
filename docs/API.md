@@ -31,6 +31,7 @@
 | 200 | - | 성공 |
 | 400 | `INVALID_REQUEST` | 필수 칸 누락, 형식 오류, JSON 형식 오류 |
 | 401 | `UNAUTHENTICATED` | 토큰 없음·틀림·만료, 아이디·비밀번호 불일치, 비활성 계정 |
+| 403 | `FORBIDDEN` | 관리자가 아닌 계정의 `/api/v1/admin/...` 요청 |
 | 404 | `NOT_FOUND` | 없는 주소, 없거나 다른 사람의 로드맵, 학기 칸, 카드, 마일스톤(존재 여부를 알리지 않음) |
 | 409 | `ALREADY_EXISTS` | 같은 학년에 이미 있는 학기 칸 추가 |
 | 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제, 가져오기 요청 키를 다른 요청에 재사용 |
@@ -74,6 +75,10 @@
 | POST | `/api/v1/roadmaps/{id}/items/import` | 다른 사람 로드맵의 카드 1장을 내 로드맵에 가져오기 | 필요 |
 | GET | `/api/v1/holland/questions` | 홀랜드 문항 12개, 관심 키워드 8개, 외부 검사 안내 | 필요 |
 | POST | `/api/v1/explore/recommendations` | 홀랜드 유형·관심 키워드로 1·2트랙 조합 추천(저장 안 함) | 필요 |
+| GET | `/api/v1/academic-events[?from=&to=&grade=]` | 학사일정 조회 | 필요 |
+| POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
+| PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
+| DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
 
 ## 3. 상세
 
@@ -582,3 +587,45 @@ POST 요청(종류별로 대상 칸 하나만):
 - `alternative`: `{ "label": "관심 분야 기준 대안", "track": { 트랙 모양 } }` 또는 null.
 - 추천 트랙으로 로드맵을 만들려면 `primaryTrack.id`, `secondaryTrack.id` 를 `POST /roadmaps` 의 `primaryTrackId`, `secondaryTrackId` 로 넘긴다.
 - 400: 형식 오류(빠진 문항, 1~5 밖, 같은 유형 2번, 키워드 3개 이상, 없는 키워드). 401: 로그인 필요.
+
+## 9. 학사일정과 관리자 권한
+
+- `/api/v1/admin/...` 은 모두 로그인 후 토큰 계정의 DB 역할이 `ADMIN` 인지 서버가 확인한다. 토큰 없음 401, 학생·졸업생 계정 403 `FORBIDDEN`.
+- 일정 모양:
+
+```json
+{
+  "id": "2", "title": "2027-1학기 수강신청", "category": "REGISTRATION",
+  "startDate": "2027-02-09", "endDate": "2027-02-12",
+  "targetGrade": null, "targetYear": 2027, "targetTermCode": "1",
+  "description": null, "sourceNote": "시연용 예시 일정(실제 학사일정 아님)", "isSample": true
+}
+```
+
+- `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과 신청), `OTHER`(기타 학사).
+- 날짜는 `YYYY-MM-DD`. `targetGrade` 가 null 이면 전 학년 대상.
+- `targetYear`, `targetTermCode`: 일정이 속한 학기(학년도와 학기 구분). 로드맵 학기 칸에 놓을 때 쓴다(1학기 수강신청은 2월이라 날짜만으로는 칸을 정할 수 없음). 둘 다 있거나 둘 다 null.
+- 시드의 일정 5개는 책자, 가이드에 날짜가 없어 지은 시연용 값(`isSample: true`).
+
+### GET /api/v1/academic-events
+
+- `from`, `to`(날짜): 기간과 하루라도 겹치는 일정. `grade`(1~6): 그 학년 대상과 전 학년 대상 일정만. 모두 생략하면 전체.
+- 200: `{ "items": [일정, ...] }`, 시작일 순.
+- 400: 날짜 형식 오류, `from` 이 `to` 보다 뒤.
+
+### POST /api/v1/admin/academic-events
+
+- 필수: `title`, `category`, `startDate`, `endDate`. 나머지는 생략하면 null(`isSample` 은 false).
+- 201: 만든 일정.
+- 400: 종료일이 시작일보다 앞섬, 대상 학기 연도와 구분 중 하나만 보냄, 없는 날짜(2월 30일 등).
+
+### PATCH /api/v1/admin/academic-events/{id}
+
+- 바꿀 칸만 보낸다. 기존 값과 합친 뒤 등록과 같은 규칙으로 검사한다.
+- 200: 수정한 일정. 404: 없는 일정.
+
+### DELETE /api/v1/admin/academic-events/{id}
+
+- 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
+- API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
+- API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.

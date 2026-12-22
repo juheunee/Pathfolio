@@ -1,7 +1,7 @@
 // 로그인 토큰(JWT) 생성 및 확인, 화면 모드 계산
 import jwt from "jsonwebtoken";
 import { query } from "./db.js";
-import { unauthorized } from "./errors.js";
+import { forbidden, unauthorized } from "./errors.js";
 
 const TOKEN_LIFETIME = "8h";
 
@@ -43,5 +43,11 @@ export async function requireAuth(req, res, next) {
 
   req.accountId = account.id;
   req.role = account.role;
+  next();
+}
+
+// 관리자 API 앞에 requireAuth 다음으로 붙이는 검사. 화면이 보낸 값이 아닌 DB 역할(req.role)로 판단
+export function requireAdmin(req, res, next) {
+  if (req.role !== "ADMIN") throw forbidden("관리자만 사용할 수 있습니다.");
   next();
 }
