@@ -5,8 +5,7 @@ import { getRoadmap } from '../api.js';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
-
-const visibility = { FRIENDS: '친구 공개', PRIVATE: '비공개', PUBLIC: '전체 공개', ANONYMOUS: '익명 공개' };
+import VisibilitySettings from '../components/VisibilitySettings.jsx';
 
 export default function RoadmapEditor({ token, onUnauthenticated }) {
   const { id } = useParams();
@@ -78,7 +77,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
         </div>
         <div className="actions">
           {roadmap.isRepresentative && <span className="badge">대표 로드맵</span>}
-          <span>{visibility[roadmap.visibility] ?? '공개 범위 확인 필요'}</span>
+          <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />
         </div>
       </section>
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}

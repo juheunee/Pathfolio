@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { isRoadmapId } from '../api.js';
+import { getMyRoadmaps, isRoadmapId } from '../api.js';
 import { authorTypes, publicError, sharedRoadmap, unavailable, visibilityLabels } from '../publicRoadmaps.js';
-import { itemLabel } from '../roadmapBoard.js';
-import { TERM_LABELS } from '../trackInfo.js';
+import ImportDialog from '../components/ImportDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
@@ -34,34 +33,42 @@ export function MapInfo({ map, detail = false }) {
   </>;
 }
 
-function CardDetail({ selection: { item, title }, terms, onClose }) {
-  const dialog = useRef(null);
-  const term = terms.find(t => t.id === item.termId);
-  useEffect(() => {
-    const node = dialog.current;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  function close() {
-    dialog.current.close();
-    onClose();
-  }
-  return <dialog className="item-dialog public-dialog" ref={dialog} aria-labelledby="shared-title"
-    onCancel={e => { e.preventDefault(); close(); }}>
-    <span className="badge">{itemLabel(item.kind)}</span>
-    <h2 id="shared-title">{title}</h2>
-    <p>{term.planYear}학년 · {TERM_LABELS[term.termCode]}</p>
-    {item.kind === 'COURSE' && <p>{item.courseCode} {Number.isFinite(item.credits) && ' · ' + item.credits + '학점'}</p>}
-    <div className="split"><small>공유 카드 · 읽기 전용</small>
-      <button className="button secondary" onClick={close}>닫기</button></div>
-  </dialog>;
-}
-
 export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState(null);
+  const [maps, setMaps] = useState(null);
+  const [listError, setListError] = useState(false);
+  const [listRetry, setListRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    getMyRoadmaps(token, onUnauthenticated).then(data => {
+      if (!Array.isArray(data?.items)) throw new Error();
+      if (active) setMaps(data.items);
+    }).catch(() => { if (active) setListError(true); });
+    return () => { active = false; };
+  }, [token, onUnauthenticated, listRetry]);
+
+  async function refresh() {
+    const [source, mine] = await Promise.allSettled([
+      sharedRoadmap(id, { token, onUnauthenticated }),
+      getMyRoadmaps(token, onUnauthenticated),
+    ]);
+    if (mine.status === 'fulfilled' && Array.isArray(mine.value.items)) setMaps(mine.value.items);
+    if (source.status === 'rejected') throw source.reason;
+    setMap(source.value);
+    if (mine.status === 'rejected' || !Array.isArray(mine.value.items)) throw new Error();
+  }
+
+  function closeImport(recheck) {
+    setSelection(null);
+    if (recheck) {
+      setMap(null);
+      setAttempt(n => n + 1);
+    }
+  }
+
   useEffect(() => {
     if (!isRoadmapId(id)) { setError(unavailable); return; }
     const controller = new AbortController();
@@ -83,8 +90,13 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
       }}>다시 시도</button>}
     </section> : !map ? <p role="status">계획을 불러오는 중입니다.</p> : <>
       <section className="panel shared-summary"><MapInfo map={map} detail /></section>
+      {listError && <p role="alert">내 로드맵 목록을 불러오지 못했습니다. <button className="button secondary"
+        onClick={() => { setListError(false); setListRetry(n => n + 1); }}>다시 조회</button></p>}
+      {maps && !maps.some(m => m.id === id) && <div className="actions">
+        <button className="button" onClick={() => setSelection({})}>내 로드맵으로 가져오기</button>
+      </div>}
       <RoadmapBoard terms={map.terms} onInspect={setSelection} />
-      {selection && <CardDetail selection={selection} terms={map.terms} onClose={() => setSelection(null)} />}
+      {selection && <ImportDialog {...{ map, maps, selection, refresh }} auth={{ token, onUnauthenticated }} onClose={closeImport} />}
       <CareerTimeline goals={map.milestones} />
     </>}
   </div>;

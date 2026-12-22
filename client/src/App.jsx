@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router';
 import { ApiError, getMe, login } from './api.js';
+import { clearImports } from './sharing.js';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Graduation from './pages/Graduation.jsx';
@@ -105,6 +106,7 @@ export default function App() {
 
   const clearAuth = useCallback((notice = '') => {
     generation.current += 1;
+    clearImports();
     sessionStorage.removeItem(TOKEN_KEY);
     setAuth({ status: 'signedOut', profile: null, token: null, notice, preserveTarget: false });
   }, []);
@@ -154,6 +156,7 @@ export default function App() {
       throw new ApiError('로그인은 되었지만 본인 정보를 확인하지 못했습니다. 다시 시도해 주세요.', 0, 'PROFILE_FAILED');
     }
     generation.current += 1;
+    clearImports();
     sessionStorage.setItem(TOKEN_KEY, result.accessToken);
     const allowed = requested && (profile.role === 'ADMIN' ? requested === '/admin' : requested !== '/admin');
     const redirect = allowed ? requested : profile.role === 'ADMIN' ? '/admin' : '/';

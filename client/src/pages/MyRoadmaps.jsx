@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { visibilityLabels } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
 import { getMyRoadmaps } from '../api.js';
 
@@ -34,7 +35,8 @@ export default function MyRoadmaps({ token, onUnauthenticated }) {
       ? <section className="panel"><h2>아직 만든 로드맵이 없습니다</h2><p>두 트랙을 비교하고 첫 로드맵을 만들어 보세요.</p></section>
       : <ul className="records">{state.items.map(item => <li className="panel" key={item.id}>
         <Link className="split roadmap-link" to={`/roadmaps/${encodeURIComponent(item.id)}/edit`}>
-          <strong>{item.title}</strong><span>{item.isRepresentative ? '대표 로드맵' : '내 로드맵'} →</span>
+          <strong>{item.title}</strong>
+          <span className="badge">{visibilityLabels[item.visibility]}</span><span>{item.isRepresentative ? '대표 로드맵' : '내 로드맵'} →</span>
         </Link>
       </li>)}</ul>)}
   </>;
