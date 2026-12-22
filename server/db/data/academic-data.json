@@ -19,6 +19,7 @@
   ],
   "courses": [
     { "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -26,6 +27,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "CTE0002", "name": "웹프로그래밍기초", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -33,6 +35,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "V020004", "name": "프로그래밍랩", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -55,7 +58,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "V021006", "name": "고급모바일프로그래밍", "credits": 3, "offeredTerms": [
-      { "termCode": "2", "isSample": true, "note": "시연용 가정: 해마다 2학기에만 개설. 2024-2~2026-2 수강신청 책자 5종에서 2학기에만 개설 기록, 학교 공식 개설 패턴 규정은 없음" },
+      { "termCode": "2", "isSample": true, "note": "시연용 가정: 해마다 2학기에만 개설. 2024-1~2026-2 수강신청 책자 6종에서 2학기에만 개설 기록, 학교 공식 개설 패턴 규정은 없음" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
@@ -96,6 +99,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "R010055", "name": "서비스운영관리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
@@ -117,6 +121,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "R010064", "name": "공급사슬전략", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
@@ -144,6 +149,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "CTS0009", "name": "경영학의 이해", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -186,6 +192,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "CTA0014", "name": "UX 디자인의 이해", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -284,6 +291,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "CTE0003", "name": "전자공학의 기초", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -329,6 +337,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "V030027", "name": "무선통신공학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
@@ -462,6 +471,7 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "R015005", "name": "공공조직론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -469,6 +479,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R015004", "name": "행정조사방법론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -476,6 +487,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010045", "name": "지방행정론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -486,14 +498,17 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010019", "name": "경제학원론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010049", "name": "복지정책론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010109", "name": "사회과학 프리인턴십", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -501,14 +516,17 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010056", "name": "조직행동론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R019005", "name": "경영전략", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R019004", "name": "유통관리론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -517,6 +535,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R019006", "name": "서비스품질경영", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -525,30 +544,37 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010061", "name": "경영정보학원론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010013", "name": "재무관리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010018", "name": "기업윤리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010065", "name": "하이테크마케팅", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010015", "name": "관리회계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R012010", "name": "국제마케팅캡스톤디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R010073", "name": "고급회계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -565,6 +591,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "R01B009", "name": "재무정보시스템 종합설계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -599,18 +626,22 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "M039003", "name": "디지털 촬영 입문", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "T02A001", "name": "UXUI디자인프로젝트1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "T02A002", "name": "컴퓨터응용디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "T02A005", "name": "UXUI디자인스튜디오1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -623,6 +654,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "T020023", "name": "디자인컨셉", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
@@ -630,54 +662,67 @@
       { "termCode": "2", "academicYear": 2026, "note": "2026-2 강의정보 책자에 개설" }
     ] },
     { "code": "T023001", "name": "디자인상품화스튜디오", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "T026012", "name": "브랜드숍디자인", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020001", "name": "객체지향언어1", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020002", "name": "자료구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020003", "name": "컴퓨터구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020005", "name": "프로그래밍언어론", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020006", "name": "확률및통계", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V021004", "name": "안드로이드프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020014", "name": "운영체제", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020012", "name": "데이터베이스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설(과목 코드 V022003 인쇄 오류로 판단)" }
     ] },
     { "code": "V020013", "name": "소프트웨어공학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020015", "name": "컴퓨터그래픽스", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V021005", "name": "Ios프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -686,37 +731,47 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020020", "name": "정보보안", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020022", "name": "컴파일러", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020028", "name": "취창업 세미나", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020024", "name": "SW 통합구현(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020025", "name": "사용자인터페이스와 서버구현(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
+      { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설(누락 보완)" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V020026", "name": "SW설계 및 테스트(IPP)", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V022003", "name": "데이터마이닝", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V024004", "name": "웹서버프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V022005", "name": "빅데이터프로그래밍", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -725,6 +780,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V023004", "name": "영상처리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -733,6 +789,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V023006", "name": "디지털콘텐츠기획및제작", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -741,6 +798,7 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V024006", "name": "웹프레임워크2", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
@@ -749,52 +807,64 @@
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030021", "name": "전자기학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V031011", "name": "논리회로", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V031014", "name": "회로이론Ⅰ", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2024, "note": "2024-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "2", "academicYear": 2025, "note": "2025-2 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030026", "name": "제어공학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030058", "name": "디지털신호처리", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V031006", "name": "컴퓨터구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V031012", "name": "통신공학Ⅰ", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030046", "name": "전자종합설계프로젝트", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030051", "name": "공학수학", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030052", "name": "프로그래밍언어", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V035001", "name": "반도체소자", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
     { "code": "V030056", "name": "자료구조", "credits": 3, "offeredTerms": [
+      { "termCode": "1", "academicYear": 2024, "note": "2024-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2025, "note": "2025-1 수강신청 책자에 개설" },
       { "termCode": "1", "academicYear": 2026, "note": "2026-1 수강신청 책자에 개설" }
     ] },
