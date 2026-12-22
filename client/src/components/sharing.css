@@ -1,0 +1,15 @@
+.sharing-dialog { padding: 1.4rem; max-height: 90vh; }
+.sharing-dialog > * + * { margin-top: .9rem; }
+.sharing-dialog > strong { display: block; }
+.sharing-dialog fieldset { border: 1px solid var(--border); border-radius: 10px; padding: .8rem; }
+.sharing-dialog legend { font-weight: 700; font-size: .9rem; }
+.share-option { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem; border-radius: 8px; cursor: pointer; }
+.share-option:has(:checked) { background: var(--light); color: var(--blue); }
+.share-option small { display: block; margin-top: .3rem; line-height: 1.5; }
+.sharing-dialog input { accent-color: var(--blue); }
+.sharing-dialog select { width: 100%; min-width: 0; }
+.sharing-dialog [role="alert"] { color: #9c390f; }
+.sharing-dialog > .actions:last-child { justify-content: flex-end; }
+.sharing-dialog .callout { font-size: .9rem; }
+.sharing-dialog small { display: block; margin-top: .4rem; color: var(--muted); }
+.sharing-dialog .field { margin-top: .9rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
