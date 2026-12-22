@@ -78,6 +78,7 @@
 | GET | `/api/v1/academic-events[?from=&to=&grade=]` | 학사일정 조회 | 필요 |
 | POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
 | PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
+| DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
 
 ## 3. 상세
 
@@ -622,4 +623,9 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 바꿀 칸만 보낸다. 기존 값과 합친 뒤 등록과 같은 규칙으로 검사한다.
 - 200: 수정한 일정. 404: 없는 일정.
-- API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)와 삭제는 아직 없다.
+
+### DELETE /api/v1/admin/academic-events/{id}
+
+- 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
+- API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
+- API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.

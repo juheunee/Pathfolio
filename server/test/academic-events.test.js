@@ -16,7 +16,7 @@ async function api(token, method, path, body) {
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: res.status === 204 ? null : await res.json() };
 }
 
 async function login(loginId) {
@@ -116,4 +116,14 @@ test("없는 일정 수정은 404, 학사일정 조회는 로그인 필요", asy
   const seeded = await api(student, "GET", "/academic-events?from=2027-01-01&to=2027-12-31");
   assert.ok(seeded.body.items.length >= 5);
   assert.ok(seeded.body.items.every((e) => typeof e.isSample === "boolean"));
+});
+
+test("관리자가 삭제한 일정은 조회에서 빠지고, 학생 삭제는 403, 없는 일정 삭제는 404", async () => {
+  const { body: created } = await api(admin, "POST", "/admin/academic-events",
+    event({ title: "테스트 삭제 대상", startDate: "2032-03-02", endDate: "2032-03-06", targetYear: 2032 }));
+  assert.equal((await api(student, "DELETE", `/admin/academic-events/${created.id}`)).status, 403);
+  assert.equal((await api(admin, "DELETE", `/admin/academic-events/${created.id}`)).status, 204);
+  const { body } = await api(student, "GET", "/academic-events?from=2032-01-01&to=2032-12-31");
+  assert.deepEqual(body.items, []);
+  assert.equal((await api(admin, "DELETE", `/admin/academic-events/${created.id}`)).status, 404);
 });

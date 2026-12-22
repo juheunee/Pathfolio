@@ -36,3 +36,5 @@ export const listEvents = auth => apiRequest('/academic-events', auth);
 export const saveEvent = (auth, id, form) => apiRequest('/admin/academic-events' + (id ? '/' + id : ''), {
   ...auth, method: id ? 'PATCH' : 'POST', body: JSON.stringify(toBody(form)),
 });
+
+export const deleteEvent = (auth, id) => apiRequest('/admin/academic-events/' + id, { ...auth, method: 'DELETE' });

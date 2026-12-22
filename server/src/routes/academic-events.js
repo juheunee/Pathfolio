@@ -1,4 +1,4 @@
-// 학사일정: 로그인 사용자 조회(홈 다가오는 일정, 로드맵 학기 칸)와 관리자 단건 등록, 수정
+// 학사일정: 로그인 사용자 조회(홈 다가오는 일정, 로드맵 학기 칸)와 관리자 단건 등록, 수정, 삭제
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth.js";
@@ -107,4 +107,14 @@ adminEventsRouter.patch("/:eventId", async (req, res) => {
     return loadEvent(conn, eventId);
   });
   res.json(saved);
+});
+
+// DELETE /api/v1/admin/academic-events/:eventId: 일정 삭제. 다른 테이블이 참조하지 않아 행만 지움
+adminEventsRouter.delete("/:eventId", async (req, res) => {
+  const eventId = toId(req.params.eventId);
+  await inTransaction(async (conn) => {
+    const r = await conn.execute(`DELETE FROM academic_events WHERE id = :eventId`, { eventId });
+    if (r.rowsAffected === 0) throw notFound("학사일정을 찾을 수 없습니다.");
+  });
+  res.status(204).end();
 });

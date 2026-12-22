@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PageTitle from '../components/PageTitle.jsx';
 import './adminSchedule.css';
-import { emptyForm, eventCategories, eventTerms, listEvents, saveEvent, targetText, toForm } from '../adminSchedule.js';
+import { deleteEvent, emptyForm, eventCategories, eventTerms, listEvents, saveEvent, targetText, toForm } from '../adminSchedule.js';
 
-// S-20 학사일정 관리: 목록, 단건 등록, 수정
+// S-20 학사일정 관리: 목록, 단건 등록, 수정, 삭제
 export default function AdminSchedule({ token, onUnauthenticated }) {
   const auth = { token, onUnauthenticated };
   const [state, setState] = useState({ status: 'loading' });
@@ -28,13 +28,13 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
   const set = key => event => setForm(f => ({ ...f, [key]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   const start = item => { setEditing(item); setForm(item ? toForm(item) : emptyForm); setMessage({ text: '', error: false }); };
 
-  async function submit(event) {
-    event.preventDefault();
+  // 저장, 삭제 공통: 성공하면 입력칸을 비우고 목록 다시 조회
+  async function run(action, done) {
     if (busy) return;
     setBusy(true);
     try {
-      await saveEvent(auth, editing?.id, form);
-      setMessage({ text: editing ? '일정을 수정했습니다.' : '일정을 등록했습니다.', error: false });
+      await action();
+      setMessage({ text: done, error: false });
       setEditing(null);
       setForm(emptyForm);
       setAttempt(value => value + 1);
@@ -44,6 +44,16 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    run(() => saveEvent(auth, editing?.id, form), editing ? '일정을 수정했습니다.' : '일정을 등록했습니다.');
+  }
+
+  function remove() {
+    if (!window.confirm(`'${editing.title}' 일정을 삭제할까요? 삭제한 일정은 되돌릴 수 없습니다.`)) return;
+    run(() => deleteEvent(auth, editing.id), '일정을 삭제했습니다.');
   }
 
   return <>
@@ -81,6 +91,7 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
       </fieldset>
       {message.text && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'form-error' : undefined}>{message.text}</p>}
       <div className="actions">
+        {editing && <button type="button" className="button secondary danger" disabled={busy} onClick={remove}>일정 삭제</button>}
         <button type="submit" className="button" disabled={busy}>{busy ? '저장하는 중' : editing ? '수정 저장' : '등록'}</button>
       </div>
     </form>
