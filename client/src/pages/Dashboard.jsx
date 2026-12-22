@@ -23,9 +23,9 @@ export default function Dashboard({ profile }) {
       <p>계정의 effectiveMode 값이 필요합니다. 관리자에게 문의해 주세요.</p>
     </section>}
     <section className="panel">
-      <h2>현재 연결 상태</h2>
-      <p>로그인·본인 프로필·내 로드맵 목록은 서버 API를 사용합니다. 학업 이수와 교과 추천은 아직 실제 API와 연결되지 않았습니다.</p>
-      <Link to="/academic">학업 현황 sample 보기 →</Link>
+      <h2>학업 현황</h2>
+      <p>과목별 이수 상태와 취득 학점, 비교과 인정 포인트를 확인하세요.</p>
+      <Link to="/academic">이수 내역 보기 →</Link>
     </section>
   </>;
 }

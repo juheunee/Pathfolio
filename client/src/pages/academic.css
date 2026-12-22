@@ -1,0 +1,32 @@
+.academic { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.academic .panel { min-width: 0; }
+.ledger-summary { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; }
+.ledger-summary div + div { padding-left: 1rem; border-left: 1px solid var(--border); }
+.ledger-summary dt, .ledger-hint, .academic td small { font-size: .86rem; color: var(--muted); }
+.ledger-summary dd { margin-top: .3rem; color: var(--blue); font-weight: 800; font-size: 1.55rem; }
+.ledger-summary small { font-size: .9rem; }
+.ledger-filters { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+.ledger-filters label:first-child { flex: 1 1 175px; }
+.ledger-filters input { border: 1px solid var(--border); border-radius: 8px; padding: .59rem; min-width: 0; width: 100%; }
+.ledger-filters .field { margin: 0; font-size: .88rem; }
+.academic table, .ledger-summary, .point-list { font-variant-numeric: tabular-nums; }
+.academic table { table-layout: fixed; }
+.academic .course-ledger { min-width: 940px; }
+.course-ledger th:nth-child(1) { width: 16%; }
+.course-ledger th:nth-child(2) { width: 21%; }
+.course-ledger th:nth-child(3) { width: 12%; }
+.course-ledger th:nth-child(5) { width: 9%; }
+.course-ledger th:nth-child(6) { width: 8%; }
+.academic .number { text-align: right; }
+.academic td small { display: block; margin-top: .2rem; font-size: .78rem; }
+.academic tbody tr:hover { background: #f5f9ff; }
+.academic [data-status] { gap: .3rem; white-space: nowrap; }
+.academic [data-status="EARNED"] { background: #dcf5ee; color: #12604e; }
+.academic [data-status="RETAKING"] { background: #eee7ff; color: #583f89; }
+.academic [data-status="FAILED"] { background: #fff0e6; color: #973b09; }
+.point-list div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--border); padding: .65rem 0; }
+.point-list dd { font-weight: 700; white-space: nowrap; }
+@media (max-width: 820px) {
+  .ledger-summary { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ledger-summary div + div { border: 0; padding: 0; }
+}
