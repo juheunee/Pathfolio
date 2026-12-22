@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getRoadmap } from '../api.js';
+import CareerTimeline from '../components/CareerTimeline.jsx';
+import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
 const visibility = { FRIENDS: '친구 공개', PRIVATE: '비공개', PUBLIC: '전체 공개', ANONYMOUS: '익명 공개' };
@@ -11,6 +13,10 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
   const saved = useLocation().state?.courseSaved;
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+
+  const [selection, setSelection] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const trigger = React.useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +35,27 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
   }, [id, token, onUnauthenticated, attempt]);
 
   const roadmap = state.data;
+
+  function openPlan(value) {
+    trigger.current = document.activeElement;
+    setNotice(null);
+    setSelection(value);
+  }
+
+  function closePlan() {
+    setSelection(null);
+    requestAnimationFrame(() => {
+      if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus();
+      else document.getElementById('plan-notice')?.focus();
+    });
+  }
+
+  function refresh(data, message) {
+    setState({ status: 'ready', data });
+    const year = selection?.options || selection?.term ? selection.year : null;
+    setNotice(message ? { message, year } : null);
+    if (message) closePlan();
+  }
   return <div className="roadmap-detail">
     <PageTitle title={roadmap?.title ?? '로드맵 상세'}>
       <Link to="/roadmaps" className="button secondary">내 로드맵 목록</Link>
@@ -54,16 +81,11 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
         </div>
       </section>
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
-        refresh={data => setState({ status: 'ready', data })} />
-      <section className="panel">
-        <h2>졸업 후 마일스톤</h2>
-        {roadmap.milestones.length ? <ul className="records">
-          {roadmap.milestones.map(item => <li key={item.id}>
-            <strong>졸업 후 {item.yearAfterGraduation}년차 · {item.title}</strong>
-            {item.memo && <p>{item.memo}</p>}
-          </li>)}
-        </ul> : <p className="empty">등록된 마일스톤이 없습니다.</p>}
-      </section>
+        refresh={refresh} openPlan={openPlan} notice={notice} />
+      {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
+      <CareerTimeline goals={roadmap.milestones} open={openPlan} />
+      {selection && <RoadmapPlanDialog selection={selection} roadmapId={id} token={token}
+        onUnauthenticated={onUnauthenticated} close={closePlan} refresh={refresh} />}
     </>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { canRemoveTerm, termOptions } from '../roadmapPlans.js';
 import { Link } from 'react-router';
 import React, { useRef, useState } from 'react';
 import RoadmapItemDialog from './RoadmapItemDialog.jsx';
@@ -26,7 +27,7 @@ function RoadmapItem({ item, open }) {
   </li>;
 }
 
-function RoadmapTerm({ year, slot, roadmapId, open }) {
+function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
   const { code, regular, term } = slot;
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
@@ -42,10 +43,13 @@ function RoadmapTerm({ year, slot, roadmapId, open }) {
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
       term.incomplete ? '카드 정보를 확인할 수 없습니다.' : '등록된 계획이 없습니다.'}</p>}
     {roadmapId && term && !term.incomplete && <Link className="button secondary" to={`/courses?roadmapId=${roadmapId}&termId=${term.id}`}>교과 카드 추가</Link>}
+    {!regular && term && openPlan && (canRemoveTerm(term)
+      ? <button type="button" className="plan-action remove-term" onClick={() => openPlan({ year, term })}>학기 삭제</button>
+      : <small className="term-help">{term.incomplete ? '카드 정보를 확인해 주세요.' : '학기를 삭제하려면 카드를 먼저 이동하거나 삭제하세요.'}</small>)}
   </section>;
 }
 
-export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh }) {
+export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, openPlan, notice: planNotice }) {
   const { years, issues } = buildBoard(terms);
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState('');
@@ -76,14 +80,24 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
       <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
     </div>
     {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
-    {years.map(({ year, columns }) => <section key={year} className="plan-year">
-      <h3>{year}학년</h3>
-      <div className="term-grid">
-        {columns.map(column => <div className="term-column" key={column[0].code}>
-          {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId}
-            open={refresh && (value => { setNotice(''); setSelection(value); })} />)}
-        </div>)}
-      </div>
-    </section>)}
+    {years.map(({ year, columns }) => {
+      const options = termOptions(terms, year);
+      return <section key={year} className="plan-year">
+        <div className="split year-heading">
+          <h3>{year}학년</h3>
+          {openPlan && (options.some(o => !o.disabled)
+            ? <button type="button" className="plan-action" aria-label={year + '학년 학기 추가'}
+                onClick={() => { setNotice(''); openPlan({ year, options }); }}>+ 학기 추가</button>
+            : <small>추가 학기 모두 등록됨</small>)}
+        </div>
+        {planNotice?.year === year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{planNotice.message}</p>}
+        <div className="term-grid">
+          {columns.map(column => <div className="term-column" key={column[0].code}>
+            {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId} openPlan={openPlan}
+              open={refresh && (value => { setNotice(''); setSelection(value); })} />)}
+          </div>)}
+        </div>
+      </section>;
+    })}
   </section>;
 }

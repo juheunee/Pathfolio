@@ -179,3 +179,24 @@ fieldset.panel { min-width: 0; }
 .item-dialog form > .actions:last-child { justify-content: flex-end; }
 .item-dialog .button.secondary.danger { margin-right: auto; color: #9b1c1c; }
 .item-dialog .button.danger:not(.secondary) { background: #9b1c1c; }
+
+.year-heading { margin-bottom: .55rem; }
+.year-heading h3 { margin: 0; }
+.plan-action { color: var(--blue); border: none; background: transparent; font-weight: 700; font-size: .9rem; padding: .35rem .5rem; border-radius: 6px; }
+.plan-action:hover { background: var(--light); }
+.remove-term { color: #9b1c1c; }
+.term-help { display: block; margin: 0 1rem .8rem; color: var(--muted); }
+.plan-dialog input[type=text] { border: 1px solid var(--border); padding: .65rem; border-radius: 8px; width: 100%; font-weight: 400; }
+.goal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.plan-dialog .field { min-width: 0; }
+.plan-dialog .field select { min-width: 0; }
+.career-years { padding: 0; list-style: none; margin: 1rem 0 0; }
+.career-years > li { position: relative; padding: 0 0 1.1rem 1.5rem; }
+.career-years > li:last-child { padding-bottom: 0; }
+.career-years > li:not(:last-child)::before { content: ''; position: absolute; top: 1rem; bottom: -1rem; left: 5px; border-left: 2px solid var(--border); }
+.career-years > li::after { content: ''; position: absolute; top: .65rem; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); }
+.career-years h3 { font-size: 1rem; color: var(--blue); }
+.career-years p, .goal-memo { color: var(--muted); font-size: .9rem; }
+.career-goal { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: .25rem .75rem; align-items: baseline; text-align: left; border: 1px solid var(--border); background: white; border-radius: 8px; margin-top: .4rem; padding: .7rem; color: inherit; overflow-wrap: anywhere; }
+.career-goal:hover { border-color: var(--blue); }
+.goal-memo { grid-column: 2; white-space: pre-wrap; }
