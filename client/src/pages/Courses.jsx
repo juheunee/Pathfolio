@@ -57,7 +57,7 @@ export default function Courses({ token, onUnauthenticated }) {
     .flatMap(y => y.columns.flat().map(s => s.term)).filter(t => t && !t.incomplete) : [];
   const termId = terms.find(t => t.id === term)?.id;
   const planned = new Set(terms.flatMap(t => t.items.map(i => i.courseId)));
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState(() => ({ query: params.get('query')?.slice(0, 50) || '' }));
   const [composing, compose] = useState(false);
   const [cursor, setCursor] = useState(null);
   const [retry, setRetry] = useState(0);

@@ -3,6 +3,7 @@ import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from
 import { ApiError, getMe, login } from './api.js';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Graduation from './pages/Graduation.jsx';
 import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
@@ -14,7 +15,7 @@ import TrackCompare from './pages/TrackCompare.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
-  '/academic': '학업 현황', '/admin': '관리자 홈',
+  '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
 const titleOf = path => titles[path] ?? (/^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
@@ -57,6 +58,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
           <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
+          <NavLink to="/graduation"><span aria-hidden="true">◔</span>졸업 시뮬레이션</NavLink>
           <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
         </>}
       </nav>
@@ -71,6 +73,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
             : <RoadmapEditor key={path} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
+          <Route path="/graduation" element={admin ? <Navigate to="/admin" replace />
+            : <Graduation profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/academic" element={admin ? <Navigate to="/admin" replace />
             : <Academic profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/courses" element={admin ? <Navigate to="/admin" replace />

@@ -31,6 +31,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
   const roadmap = state.data;
   return <div className="roadmap-detail">
     <PageTitle title={roadmap?.title ?? '로드맵 상세'}>
+      {roadmap && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업 시뮬레이션</Link>}
       <Link to="/roadmaps" className="button secondary">내 로드맵 목록</Link>
     </PageTitle>
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중입니다.</p>}
