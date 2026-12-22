@@ -3,7 +3,7 @@
 - 실제 코드: [`server/db/migrations/`](../server/db/migrations/) 의 SQL 파일(`0001_p0_schema.sql` 부터 번호 순). 둘이 다르면 SQL 이 기준이며, 이 문서를 같이 고친다.
 - 칸 이름은 snake_case, API 응답에서는 camelCase 로 바꾼다. 참/거짓 칸은 Oracle 23ai 이상의 `BOOLEAN` 이다.
 - 시연용 데이터는 `is_sample = TRUE`, 출처는 `source_note` 에 적는다.
-- 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과 데이터는 [`server/db/data/academic-data.json`](../server/db/data/academic-data.json) 에서 넣는다(형식: 같은 폴더 `README.md`). 졸업 요건, 시연 계정, 이수 내역, 직무, 공개 시연 로드맵, 친구 관계는 [`server/db/seed.js`](../server/db/seed.js), 가상 학생·졸업생 50명은 [`server/db/dummy-students.js`](../server/db/dummy-students.js).
+- 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과 데이터는 [`server/db/data/academic-data.json`](../server/db/data/academic-data.json) 에서 넣는다(형식: 같은 폴더 `README.md`). 졸업 요건, 시연 계정, 이수 내역, 직무, 공개 시연 로드맵, 친구 관계, 학사일정 예시는 [`server/db/seed.js`](../server/db/seed.js), 가상 학생·졸업생 50명은 [`server/db/dummy-students.js`](../server/db/dummy-students.js).
 - 기존 PostgreSQL 모델과의 대응은 [oracle-model-mapping.md](oracle-model-mapping.md). [ERDCloud 그림](https://www.erdcloud.com/d/kvMfT3qtAjhd2kHEc)은 이전 PostgreSQL 스키마 기준이다.
 
 ## 전체 관계도
@@ -66,6 +66,7 @@ erDiagram
 | | `milestones` | 졸업 후 1~5년 카드 |
 | | `roadmap_import_events` | 통째, 카드 가져오기 성공 1건씩. 원본의 가져오기 수 = 건수. `target_item_id` 는 카드 가져오기로 만든 카드 |
 | 친구 | `friendships` | 친구 요청, 수락 상태. 수락(ACCEPTED)된 관계만 FRIENDS 로드맵 열람 |
+| 운영 | `academic_events` | 관리자가 등록하는 학사일정. 기간, 분류, 대상 학년, 대상 학기(학년도, 학기 구분) |
 
 ## DB 가 막는 규칙(제약)
 
@@ -80,8 +81,10 @@ erDiagram
 | 같은 계정이 같은 요청 키로 가져오기를 다시 보내면 거절 | `uq_imports_account_request_key` |
 | 복사본을 지워도 원본의 가져오기 수 유지 | `fk_imports_target` (ON DELETE SET NULL) |
 | 친구 관계는 방향과 관계없이 한 쌍에 한 행, 자기 자신 금지 | `ux_friendships_pair`, `ck_friendships_not_self` |
+| 학사일정 종료일은 시작일과 같거나 뒤 | `ck_events_period` |
+| 학사일정 대상 학기는 학년도와 학기 구분을 함께 두거나 둘 다 비움 | `ck_events_target_term` |
 | 학기 코드, 학년 범위, 마일스톤 1~5년 등 | 각 칸의 CHECK |
 
 로드맵, 카드를 부모로 둔 외래키 칸에는 모두 인덱스를 둔다(`ix_milestones_roadmap`, `ix_roadmaps_copied_from`, `ix_imports_target`, `ix_imports_source_item`, `ix_imports_target_item` 등). 인덱스가 없으면 Oracle 이 부모 행을 지울 때 자식 테이블 전체를 잠가, 여러 사용자가 동시에 로드맵, 카드를 지울 때 대기, 교착(ORA-00060)이 생긴다. 시드에서만 지우는 기준 데이터(과목, 트랙, 학부 등)의 외래키는 제외.
 
-데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일, `academic_records.section_id`(분반)는 P1 에서 추가, `friendships` 의 공유 선택 칸(`share_timetable`, `share_roadmap`)은 누가 고르는 값인지 정해지는 친구 기능에서 추가.
+데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일, `academic_records.section_id`(분반)는 P1 에서 추가, `friendships` 의 공유 선택 칸(`share_timetable`, `share_roadmap`)은 누가 고르는 값인지 정해지는 친구 기능에서 추가. `academic_events` 에는 데이터 설계에 없는 대상 학기 칸(`target_year`, `target_term_code`)을 더함(날짜만으로는 일정이 어느 학기 칸에 속하는지 정할 수 없음), 시작·끝은 시각이 아닌 날짜(`start_date`, `end_date`).
