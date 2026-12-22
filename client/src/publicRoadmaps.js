@@ -1,0 +1,73 @@
+import { apiRequest, isRoadmapId } from './api.js';
+
+export const authorTypes = { STUDENT: '재학생', ALUMNI: '졸업생', ADMIN: '관리자' };
+export const visibilityLabels = { PUBLIC: '전체 공개', ANONYMOUS: '익명 공개', FRIENDS: '친구 공개', PRIVATE: '비공개' };
+export const unavailable = '해당 로드맵을 찾을 수 없거나 조회할 수 없습니다.';
+
+export function publicFilters(params) {
+  const filters = new URLSearchParams();
+  for (const name of ['primaryTrackId', 'secondaryTrackId', 'jobId']) {
+    if (isRoadmapId(params.get(name))) filters.set(name, params.get(name));
+  }
+  const type = params.get('authorType');
+  if (Object.hasOwn(authorTypes, type)) filters.set('authorType', type);
+  if (params.get('sort') === 'IMPORTS') filters.set('sort', 'IMPORTS');
+  return filters;
+}
+
+export function listQuery(filters, cursor) {
+  const query = publicFilters(filters);
+  if (!query.has('sort')) query.set('sort', 'RECENT');
+  query.set('limit', '20');
+  if (cursor) query.set('cursor', cursor);
+  return query.toString();
+}
+
+export function visibleAuthor({ visibility, author }) {
+  const allowed = visibility === 'PUBLIC';
+  return {
+    type: author?.type,
+    displayName: allowed ? author?.displayName : null,
+    email: allowed ? author?.email : null,
+  };
+}
+
+function summary(map) {
+  const { id, title, primaryTrack, secondaryTrack, job, visibility, isRecommended,
+    recommendationNote, importCount, updatedAt } = map;
+  return { id, title, primaryTrack, secondaryTrack, job, visibility, isRecommended,
+    recommendationNote, importCount, updatedAt, author: visibleAuthor(map) };
+}
+
+export function mergePublic(previous, items) {
+  const unique = new Map(previous.map(item => [item.id, item]));
+  for (const item of items) {
+    if (isRoadmapId(item?.id) && ['PUBLIC', 'ANONYMOUS'].includes(item.visibility)) {
+      unique.set(item.id, summary(item));
+    }
+  }
+  return [...unique.values()];
+}
+
+// 편집용 보드에 개인 기록이 전달되지 않도록 공유 카드의 표시 필드만 선택한다.
+export function sharedCard({ id, termId, kind, courseId, title, customTitle, credits, courseCode, sortOrder }) {
+  return { id, termId, kind, courseId, title, customTitle, credits, courseCode, sortOrder };
+}
+
+export function publicError(error) {
+  return [403, 404].includes(error.status) ? unavailable : '로드맵을 불러오지 못했습니다. 연결 상태를 확인해 주세요.';
+}
+
+export async function sharedRoadmap(id, auth) {
+  if (!isRoadmapId(id)) throw new Error(unavailable);
+  const map = await apiRequest('/shared/roadmaps/' + id, auth);
+  if (map?.id !== id || !Array.isArray(map.terms) || !Array.isArray(map.milestones)) {
+    throw new Error('공유 상세 응답을 확인해 주세요.');
+  }
+  return {
+    ...summary(map),
+    terms: map.terms.map(({ id, planYear, termCode, items }) =>
+      ({ id, planYear, termCode, items: Array.isArray(items) ? items.map(sharedCard) : null })),
+    milestones: map.milestones,
+  };
+}
