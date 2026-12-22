@@ -42,6 +42,12 @@ export const login = (loginId, password) => apiRequest('/auth/login', {
 export const getMe = (token, onUnauthenticated) =>
   apiRequest('/me', { token, onUnauthenticated });
 
+export const getAcademicRecords = (token, onUnauthenticated, signal) =>
+  apiRequest('/me/academic-records', { token, onUnauthenticated, signal });
+
+export const getExtracurricularRecords = (token, onUnauthenticated, signal) =>
+  apiRequest('/me/extracurricular-records', { token, onUnauthenticated, signal });
+
 export const getMyRoadmaps = (token, onUnauthenticated) =>
   apiRequest('/me/roadmaps', { token, onUnauthenticated });
 

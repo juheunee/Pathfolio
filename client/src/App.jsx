@@ -56,6 +56,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <span aria-hidden="true">◇</span>트랙 탐색</Link>
           <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
+          <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
           <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
         </>}
       </nav>
@@ -70,10 +71,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
             : <RoadmapEditor key={path} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
-          <Route path="/academic" element={admin ? <Navigate to="/admin" replace /> : <>
-            <p className="sample-notice"><strong>시연용 sample 학업 현황</strong> · 본인 원장 API와 연결되지 않았습니다.</p>
-            <Academic profile={profile} />
-          </>} />
+          <Route path="/academic" element={admin ? <Navigate to="/admin" replace />
+            : <Academic profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/courses" element={admin ? <Navigate to="/admin" replace />
             : <Courses token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/sample/roadmap" element={<Navigate to="/roadmaps" replace />} />
