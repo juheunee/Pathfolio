@@ -5,7 +5,7 @@ import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
 
-function RoadmapItem({ item, open }) {
+function RoadmapItem({ item, open, action }) {
   const course = item.kind === 'COURSE';
   const title = typeof item.title === 'string' && item.title.trim()
     ? item.title : item.kind === 'EXTERNAL' && typeof item.customTitle === 'string' && item.customTitle.trim();
@@ -14,7 +14,7 @@ function RoadmapItem({ item, open }) {
     <div className="plan-content">
       {open ? <button type="button" className="item-trigger" data-card={item.id} aria-haspopup="dialog"
         onClick={() => open({ item, title: title || '제목 확인 필요' })}>
-        <strong>{title || '제목 확인 필요'}</strong> <span>관리</span>
+        <strong>{title || '제목 확인 필요'}</strong> <span>{action}</span>
       </button> : <strong>{title || '제목 확인 필요'}</strong>}
       {course && <div className="plan-meta">
         {typeof item.courseCode === 'string' && <span>{item.courseCode}</span>}
@@ -39,7 +39,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
       </strong></span>}
     </div>
     {term?.items.length ? <ul className="plan-items">
-      {term.items.map(item => <RoadmapItem key={item.id} item={item} open={!term.incomplete && open} />)}
+      {term.items.map(item => <RoadmapItem key={item.id} item={item} action={roadmapId ? '관리' : '상세'} open={!term.incomplete && open} />)}
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
       term.incomplete ? '카드 정보를 확인할 수 없습니다.' : '등록된 계획이 없습니다.'}</p>}
     {roadmapId && term && !term.incomplete && <Link className="button secondary" to={`/courses?roadmapId=${roadmapId}&termId=${term.id}`}>교과 카드 추가</Link>}
@@ -49,7 +49,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
   </section>;
 }
 
-export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, openPlan, notice: planNotice }) {
+export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, openPlan, onInspect, notice: planNotice }) {
   const { years, issues } = buildBoard(terms);
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState('');
@@ -71,6 +71,11 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
     close(focusId);
   }
 
+  function editCard(value) {
+    setNotice('');
+    setSelection(value);
+  }
+
   return <section className="roadmap-board" ref={board}>
     {notice && <p role="status" tabIndex={-1} className="callout">{notice}</p>}
     {selection && <RoadmapItemDialog {...selection} terms={available} roadmapId={roadmapId}
@@ -85,7 +90,7 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
       return <section key={year} className="plan-year">
         <div className="split year-heading">
           <h3>{year}학년</h3>
-          {openPlan && (options.some(o => !o.disabled)
+          {!onInspect && openPlan && (options.some(o => !o.disabled)
             ? <button type="button" className="plan-action" aria-label={year + '학년 학기 추가'}
                 onClick={() => { setNotice(''); openPlan({ year, options }); }}>+ 학기 추가</button>
             : <small>추가 학기 모두 등록됨</small>)}
@@ -93,8 +98,9 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
         {planNotice?.year === year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{planNotice.message}</p>}
         <div className="term-grid">
           {columns.map(column => <div className="term-column" key={column[0].code}>
-            {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot} roadmapId={roadmapId} openPlan={openPlan}
-              open={refresh && (value => { setNotice(''); setSelection(value); })} />)}
+            {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot}
+              roadmapId={onInspect ? undefined : roadmapId} openPlan={onInspect ? undefined : openPlan}
+              open={onInspect ?? (refresh && editCard)} />)}
           </div>)}
         </div>
       </section>;

@@ -1,0 +1,32 @@
+.public-explore { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.05rem; overflow-wrap: anywhere; }
+.public-explore > p, .public-explore small, .public-meta, .public-author { color: var(--muted); }
+.public-explore > .page-title + p { margin-top: -.65rem; }
+.public-filters { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1.25fr)) minmax(0, .85fr) auto; align-items: end; }
+.public-filters .field { font-size: .9rem; min-width: 0; margin: 0; }
+.public-filters select, .public-sort select { max-width: 100%; width: 100%; min-width: 0; height: 2.65rem; color: inherit; }
+.public-filters + small { display: block; }
+.public-sort select { width: auto; background: white; font: inherit; padding: 0 .65rem; border-radius: 8px; border: 1px solid var(--border); }
+.public-sort h2 { margin-bottom: .25rem; }
+.public-grid { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.public-card { display: flex; flex-direction: column; text-decoration: none; color: inherit; height: 100%; }
+.public-card:hover { border-color: var(--blue); box-shadow: 0 4px 12px #18376012; }
+.public-card h3 { font-size: 1.15rem; letter-spacing: -.03em; line-height: 1.45; }
+.public-card:hover h3 { color: var(--blue); }
+.public-author, .public-meta { font-size: .83rem; gap: .45rem; }
+.public-author > :last-child { margin-left: auto; }
+.public-job { color: var(--blue); font-weight: 700; font-size: .96rem; }
+.public-tracks { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .84rem; color: var(--muted); padding-bottom: 1rem; }
+.public-tracks b { color: #263d62; }
+.public-card.panel .public-meta { margin-top: auto; }
+.public-meta { border-top: 1px solid var(--border); padding-top: .8rem; }
+.public-footer { text-align: center; }
+.public-dialog > * + * { margin-top: .9rem; }
+@media (max-width: 1250px) {
+  .public-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .public-grid, .public-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+.public-explore .career-goal:hover { border-color: var(--border); }

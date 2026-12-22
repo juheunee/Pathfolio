@@ -5,6 +5,7 @@ import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
+import PublicRoadmaps from './pages/PublicRoadmaps.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
 import RoadmapEditor from './pages/RoadmapEditor.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -16,7 +17,8 @@ const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/academic': '학업 현황', '/admin': '관리자 홈',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
-const titleOf = path => titles[path] ?? (/^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
+const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
+  : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
 function requireProfile(profile) {
@@ -55,6 +57,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Link to="/explore/departments" aria-current={/^\/(explore|tracks)(\/|$)/.test(path) ? 'page' : undefined}>
             <span aria-hidden="true">◇</span>트랙 탐색</Link>
           <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
+          <NavLink to="/public/roadmaps"><span aria-hidden="true">◎</span>공개 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
           <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
           <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
@@ -66,6 +69,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/admin" element={admin
             ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
             : <Navigate to="/" replace />} />
+          <Route path="/public/roadmaps/:id?" element={admin ? <Navigate to="/admin" replace />
+            : <PublicRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin" replace />
             : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
