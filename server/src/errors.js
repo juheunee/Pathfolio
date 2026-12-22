@@ -15,6 +15,8 @@ export class HttpError extends Error {
 
 export const badRequest = (message, details) => new HttpError(400, "INVALID_REQUEST", message, details);
 export const unauthorized = (message = "로그인이 필요합니다.") => new HttpError(401, "UNAUTHENTICATED", message);
+// 로그인은 했지만 역할상 허용되지 않는 작업(학생의 관리자 API 요청 등)
+export const forbidden = (message = "권한이 없습니다.") => new HttpError(403, "FORBIDDEN", message);
 export const notFound = (message = "찾을 수 없습니다.") => new HttpError(404, "NOT_FOUND", message);
 export const conflict = (code, message, details) => new HttpError(409, code, message, details);
 // 형식은 맞지만 학사 규칙에 맞지 않는 요청(개설 학기 불일치, 재수강 불가 등)
