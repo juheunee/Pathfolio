@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import { yearText } from '../trackInfo.js';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
 import { courseLabel, creditSummary, pointAdvice, selectedRoadmap, status, unit, validReport } from '../graduation.js';
 import './graduation.css';
@@ -183,7 +184,7 @@ function NextSteps({ simulation, courses, root }) {
           <h3>{t.name} {gap && <small>· {gap.shortBy}학점 부족</small>}</h3>
           {options.map(c => <Link key={c.courseId} to={courses + '&query=' + encodeURIComponent(c.code)}>
             <span>{c.name} {courseLabel(c) && <small className="grad-tag">{courseLabel(c)}</small>}</span>
-            <small>{c.code} · {c.credits}학점 ↗</small>
+            <small>{[c.code, c.credits + '학점', yearText(c.recommendedYear)].filter(Boolean).join(' · ')} ↗</small>
           </Link>)}
         </div>;
       })}</div>

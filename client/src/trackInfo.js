@@ -3,6 +3,13 @@ export const CATEGORY_LABELS = { MAJOR_BASIC: '전공기초', MAJOR_REQUIRED: '�
 export const CATEGORIES = Object.keys(CATEGORY_LABELS);
 export const TERM_LABELS = { 1: '1학기', 2: '2학기', SUMMER: '여름', WINTER: '겨울', SANGSANG: '상상더학기' };
 
+// 트랙 기준 권장 학년(책자에 표시가 없으면 null 이라 추측하지 않고 생략)
+export const yearText = year => (Number.isInteger(year) && year >= 1 && year <= 4 ? `${year}학년 권장` : null);
+
+// 과목 인정 정보 한 줄: 트랙 · 인정 구분 · 권장 학년(같은 과목도 트랙마다 다를 수 있음)
+export const recognitionText = r => [r.trackName, CATEGORY_LABELS[r.category] ?? r.category, yearText(r.recommendedYear)]
+  .filter(Boolean).join(' · ');
+
 // 2027 개편 뒤 명칭(괄호 안 내용은 적용 시점)
 export const RENAMED_2027 = {
   '디지털콘텐츠·가상현실트랙': '지능형실감미디어공학트랙(2027년 11월 트랙 선택부터)',
