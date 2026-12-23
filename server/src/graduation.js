@@ -101,7 +101,7 @@ const sumAll = (b) =>
  * @param input.tracks [{ id, name }] 로드맵의 1·2트랙(순서대로)
  * @param input.records 본인 교과 이수 원장 [{ courseId, courseCode, courseName, takenYear, termCode, gradeLetter, earnedCredits, recordCategory, recognizedTrackId, liberalArea }]
  * @param input.plannedCourses 로드맵 교과 카드 [{ itemId, courseId, code, name, credits, isRetake, liberalArea, rules: [{ trackId, category }] }] (rules 는 로드맵 두 트랙의 인정 구분만)
- * @param input.requiredCourses 트랙별 전공필수 과목 { trackId: [{ courseId, code, name, credits }] }
+ * @param input.requiredCourses 트랙별 전공필수 과목 { trackId: [{ courseId, code, name, credits, recommendedYear }] }
  * @param input.points 비교과 인정 결과(computePoints)
  */
 export function computeGraduation({ requirements: req, tracks, records, plannedCourses, requiredCourses = {}, points }) {
