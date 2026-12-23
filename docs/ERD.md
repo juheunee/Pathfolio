@@ -88,3 +88,8 @@ erDiagram
 로드맵, 카드를 부모로 둔 외래키 칸에는 모두 인덱스를 둔다(`ix_milestones_roadmap`, `ix_roadmaps_copied_from`, `ix_imports_target`, `ix_imports_source_item`, `ix_imports_target_item` 등). 인덱스가 없으면 Oracle 이 부모 행을 지울 때 자식 테이블 전체를 잠가, 여러 사용자가 동시에 로드맵, 카드를 지울 때 대기, 교착(ORA-00060)이 생긴다. 시드에서만 지우는 기준 데이터(과목, 트랙, 학부 등)의 외래키는 제외.
 
 데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일, `academic_records.section_id`(분반)는 P1 에서 추가, `friendships` 의 공유 선택 칸(`share_timetable`, `share_roadmap`)은 누가 고르는 값인지 정해지는 친구 기능에서 추가. `academic_events` 에는 데이터 설계에 없는 대상 학기 칸(`target_year`, `target_term_code`)을 더함(날짜만으로는 일정이 어느 학기 칸에 속하는지 정할 수 없음), 시작·끝은 시각이 아닌 날짜(`start_date`, `end_date`).
+
+
+## 학기 회고 · PROG-04
+
+0005_semester_reflections.sql의 semester_reflections는 accounts 1:N 개인 기록이다. account_id(FK), academic_year, term_code 복합 PK로 로드맵 수와 관계없이 공식 학기별 한 행을 저장한다. satisfaction(1~5), went_well·next_change(각 500 CHAR), created_at·updated_at(TIMESTAMP WITH TIME ZONE)은 필수다. 원장과 로드맵에는 쓰지 않는다.
