@@ -31,7 +31,7 @@
 | 200 | - | 성공 |
 | 400 | `INVALID_REQUEST` | 필수 칸 누락, 형식 오류, JSON 형식 오류 |
 | 401 | `UNAUTHENTICATED` | 토큰 없음·틀림·만료, 아이디·비밀번호 불일치, 비활성 계정 |
-| 403 | `FORBIDDEN` | 관리자가 아닌 계정의 `/api/v1/admin/...` 요청 |
+| 403 | `FORBIDDEN` | 역할 또는 작성자 권한 부족 |
 | 404 | `NOT_FOUND` | 없는 주소, 없거나 다른 사람의 로드맵, 학기 칸, 카드, 마일스톤(존재 여부를 알리지 않음) |
 | 409 | `ALREADY_EXISTS` | 같은 학년에 이미 있는 학기 칸 추가 |
 | 409 | `STATE_CONFLICT` | 정규학기 칸 삭제, 카드가 있는 학기 칸 삭제, 가져오기 요청 키를 다른 요청에 재사용 |
@@ -82,6 +82,15 @@
 | POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
 | PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
 | DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
+| GET | `/api/v1/community/posts` | 트랙별 목록과 다음 커서 | 학생·졸업생 |
+| GET | `/api/v1/community/posts/{postId}` | 본문 전체와 공개 댓글 수 | 학생·졸업생 |
+| POST | `/api/v1/community/posts` | 게시글 작성 | 학생·졸업생 |
+| PATCH | `/api/v1/community/posts/{postId}` | 내 게시글 수정 | 학생·졸업생 |
+| DELETE | `/api/v1/community/posts/{postId}` | 내 게시글 삭제 | 학생·졸업생 |
+| GET | `/api/v1/community/posts/{postId}/comments` | 공개 댓글 작성순 조회 | 학생·졸업생 |
+| POST | `/api/v1/community/posts/{postId}/comments` | 댓글 작성 | 학생·졸업생 |
+| PATCH | `/api/v1/community/comments/{commentId}` | 내 댓글 수정 | 학생·졸업생 |
+| DELETE | `/api/v1/community/comments/{commentId}` | 내 댓글 삭제 | 학생·졸업생 |
 
 ## 3. 상세
 
@@ -659,3 +668,72 @@ STUDENT 전용이며 Bearer 토큰에서 확인한 계정만 대상으로 한다
     {"academicYear":2025,"termCode":"2","resultsPosted":true,"canWrite":true,"recognizedPoints":140,"recordResults":[{"recordId":"6","status":"EARNED"}],"reflection":null}
 
 reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이며 비교과 인정량이 불분명하면 recognizedPoints는 null이다. 400 INVALID_REQUEST, 401 UNAUTHENTICATED, 403 FORBIDDEN, 404 NOT_FOUND(본인 학기 없음), 422 RESULTS_PENDING(작성 미개방 또는 미확정).
+
+## 트랙별 학술 커뮤니티 · COMM-01 D1-1
+
+2026-12-23 기준 S-15·S-23의 기존 조합 라운지 초안을 변경했다. 기존 Notion의 `/lounge/posts?roadmapId=...`는 구현된 경로가 아니다. 이 API는 `/api/v1/community`를 사용하고 로드맵 정보를 읽거나 변경하지 않는다.
+
+### 피드와 검색
+
+- 모든 요청에 Bearer 토큰이 필요하다. 활성 STUDENT와 ALUMNI가 모든 트랙을 탐색하고 글·댓글을 쓸 수 있다. ADMIN은 이 학생용 API에서 403이다.
+- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 제1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
+- `trackId=all`은 전체, `trackId=2`는 지정 트랙이다. `relatedTrackId`는 글의 주제와 관련된 다른 트랙이다. 방향이 있는 조건으로 1→2와 2→1은 다르다. 전체에서 관련 트랙만 검색할 때도 `trackId=all`을 명시한다.
+- `category`는 ACADEMIC(수강·학업), CAREER(진로·취업), PROJECT(프로젝트·스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
+- `limit`은 1~50, 기본 20이다. 작성 시각 내림차순 후 ID 내림차순으로 조회한다. 응답의 `nextCursor`를 같은 조건의 다음 요청에 `cursor`로 보내고 null이면 끝낸다. 현재 커서는 마지막 글의 양의 정수 ID 문자열이다. 필터가 바뀌면 커서를 비운다.
+- 예시 요청은 `GET /api/v1/community/posts?trackId=1&relatedTrackId=2&category=ACADEMIC&query=운영체제&limit=10`이다.
+
+### 게시글
+
+`POST /api/v1/community/posts`에 아래 JSON을 보낸다. 관련 트랙은 생략 또는 null 가능하다. 제목은 1~100자, 본문은 1~5,000자다. 텍스트의 양끝 공백을 제거하고 유니코드 코드 포인트 수로 검사한다. HTML로 해석하지 않는다.
+
+```json
+{
+  "trackId": "1", "relatedTrackId": "2", "category": "ACADEMIC",
+  "title": "운영체제 수강 전에 무엇을 복습할까요?",
+  "content": "다음 학기 수강을 고민하고 있습니다."
+}
+```
+
+작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자의 `preview`를 준다.
+
+```json
+{
+  "id": "41",
+  "track": { "id": "1", "name": "모바일소프트웨어트랙" },
+  "relatedTrack": { "id": "2", "name": "웹공학트랙" },
+  "category": "ACADEMIC", "title": "운영체제 수강 전에 무엇을 복습할까요?",
+  "content": "다음 학기 수강을 고민하고 있습니다.", "commentCount": 0,
+  "author": { "displayName": "나" }, "isMine": true, "canEdit": true, "canDelete": true,
+  "createdAt": "2026-12-23T07:00:00.000Z", "updatedAt": "2026-12-23T07:00:00.000Z"
+}
+```
+
+- `PATCH /posts/{postId}`에는 title, content, category, relatedTrackId 중 하나 이상을 보낸다. 예를 들어 `{"category":"PROJECT","relatedTrackId":null}`은 관련 트랙을 해제한다. 게시 대상 트랙과 작성자는 바꿀 수 없다.
+- `DELETE /posts/{postId}`는 204와 빈 본문을 반환한다. 댓글은 보존하되 글과 함께 비공개 처리한다.
+
+### 댓글과 권한
+
+- `POST /posts/{postId}/comments`와 `PATCH /comments/{commentId}`는 `{"content":"저는 포인터를 먼저 복습했습니다."}`만 받는다. 1~1,000자다. POST는 201, PATCH는 200과 댓글 객체를 준다. `DELETE /comments/{commentId}`는 204다.
+- `GET /posts/{postId}/comments`는 공개 댓글 전체를 작성 시각, ID 오름차순으로 반환한다. 댓글이 없으면 items는 빈 배열이다. 대댓글은 지원하지 않는다.
+
+```json
+{
+  "items": [{
+    "id": "221", "postId": "41", "content": "저는 포인터를 먼저 복습했습니다.",
+    "author": { "displayName": "참여자" }, "isMine": false, "canEdit": false, "canDelete": false,
+    "createdAt": "2026-12-23T07:05:00.000Z", "updatedAt": "2026-12-23T07:05:00.000Z"
+  }],
+  "nextCursor": null
+}
+```
+
+작성자는 토큰 계정에서 정한다. 본인은 ‘나’, 타인은 ‘참여자’로 표시한다. 계정 ID, 실명, 학번, 이메일과 실제 트랙을 응답에 넣지 않는다. 수정·삭제는 본인만 가능하며 서버가 매 요청 검사한다. 댓글 수는 삭제·숨김 없는 댓글만 집계한다. 글 삭제·숨김 후에는 소유자를 포함해 상세, 댓글 조회·작성·수정·삭제가 모두 차단된다.
+
+| 상태 | 코드 | 처리 기준 |
+| --- | --- | --- |
+| 400 | INVALID_REQUEST | 공백·길이, 없는 트랙, 중복 트랙, 잘못된 분류·목록 파라미터, 허용되지 않은 작성·수정 필드 |
+| 401 | UNAUTHENTICATED | 토큰 누락·만료, 비활성 계정 |
+| 403 | FORBIDDEN | 관리자 계정 또는 타인의 공개 글·댓글 변경 |
+| 404 | NOT_FOUND | 경로 ID 형식 오류, 없는 글·댓글, 삭제·숨김 상태 또는 비공개 부모 |
+
+D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시·신고·관리자 숨김은 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.

@@ -1,4 +1,4 @@
-# Pathfolio ERD (Oracle P0)
+# Pathfolio ERD (Oracle)
 
 - 실제 코드: [`server/db/migrations/`](../server/db/migrations/) 의 SQL 파일(`0001_p0_schema.sql` 부터 번호 순). 둘이 다르면 SQL 이 기준이며, 이 문서를 같이 고친다.
 - 칸 이름은 snake_case, API 응답에서는 camelCase 로 바꾼다. 참/거짓 칸은 Oracle 23ai 이상의 `BOOLEAN` 이다.
@@ -10,6 +10,12 @@
 
 ```mermaid
 erDiagram
+    accounts ||--o{ community_posts : "작성"
+    tracks ||--o{ community_posts : "게시 대상"
+    tracks |o--o{ community_posts : "관련 주제"
+    community_posts ||--o{ community_comments : "댓글"
+    accounts ||--o{ community_comments : "작성"
+
     departments ||--o{ tracks : "소속 트랙"
     departments ||--o{ courses : "개설 학부"
     departments ||--o{ accounts : "소속"
@@ -66,6 +72,7 @@ erDiagram
 | | `milestones` | 졸업 후 1~5년 카드 |
 | | `roadmap_import_events` | 통째, 카드 가져오기 성공 1건씩. 원본의 가져오기 수 = 건수. `target_item_id` 는 카드 가져오기로 만든 카드 |
 | 친구 | `friendships` | 친구 요청, 수락 상태. 수락(ACCEPTED)된 관계만 FRIENDS 로드맵 열람 |
+| 커뮤니티 | `community_posts`, `community_comments` | 트랙별 게시글과 단일 단계 댓글 |
 | 운영 | `academic_events` | 관리자가 등록하는 학사일정. 기간, 분류, 대상 학년, 대상 학기(학년도, 학기 구분) |
 
 ## DB 가 막는 규칙(제약)
@@ -93,3 +100,19 @@ erDiagram
 ## 학기 회고 · PROG-04
 
 0005_semester_reflections.sql의 semester_reflections는 accounts 1:N 개인 기록이다. account_id(FK), academic_year, term_code 복합 PK로 로드맵 수와 관계없이 공식 학기별 한 행을 저장한다. satisfaction(1~5), went_well·next_change(각 500 CHAR), created_at·updated_at(TIMESTAMP WITH TIME ZONE)은 필수다. 원장과 로드맵에는 쓰지 않는다.
+
+## 트랙별 커뮤니티 · COMM-01
+
+[0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 제1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
+
+| 칸 | Oracle 자료형 및 관계 |
+| --- | --- |
+| 공통 id, author_id | NUMBER(10) IDENTITY PK, NUMBER(10) FK → accounts.id |
+| 공통 created_at, updated_at | TIMESTAMP WITH TIME ZONE, 기본 SYSTIMESTAMP. PATCH 시 updated_at 갱신 |
+| 공통 deleted_at, hidden_at | nullable TIMESTAMP WITH TIME ZONE. 각각 작성자 삭제와 후속 관리자 숨김 |
+| 공통 fixture_key | nullable VARCHAR2(40) UNIQUE. 개발용 중복 방지와 정리 식별자. API로 설정 불가 |
+| community_posts.track_id, related_track_id | NUMBER(10) FK → tracks.id. 대상은 필수, 관련은 선택, 동일 값 금지 |
+| community_posts.category, title, content | VARCHAR2(20) CHECK 5종, VARCHAR2(100 CHAR), CLOB. API는 본문 5,000자까지 허용 |
+| community_comments.post_id, content | NUMBER(10) FK → community_posts.id, VARCHAR2(1000 CHAR) |
+
+트랙별·전체 최신순 인덱스는 (track_id, created_at, id)와 (created_at, id)다. (related_track_id, track_id), 댓글 (post_id, created_at, id), 각 author_id에도 인덱스가 있다. 두 상태 시각이 모두 NULL인 글과 그 아래 동일 조건의 댓글만 공개한다. 글을 삭제해도 댓글 행은 남긴다. 댓글 수는 저장하지 않고 조회 시 계산한다. 물리 삭제 연쇄는 두지 않았다. 신고 테이블과 처리 API는 D2에서 별도 설계한다.
