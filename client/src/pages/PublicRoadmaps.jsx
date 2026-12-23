@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import { apiRequest, getTracks } from '../api.js';
-import { authorTypes, listQuery, mergePublic, publicError, publicFilters } from '../publicRoadmaps.js';
+import { getJobs, getTracks } from '../api.js';
+import { authorTypes, mergePublic, publicError, publicFilters, publicPage } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
 import SharedRoadmap, { MapInfo } from './SharedRoadmap.jsx';
 import './publicRoadmaps.css';
@@ -14,7 +14,6 @@ export default function PublicRoadmaps({ token, onUnauthenticated }) {
   const filters = publicFilters(params);
   const query = filters.toString();
   const position = useRef(null);
-  const [jobs, setJobs] = useState([]);
   const auth = { token, onUnauthenticated };
 
   if (id) return <SharedRoadmap key={id} id={id} auth={auth} back={base + (query ? '?' + query : '')} />;
@@ -31,20 +30,20 @@ export default function PublicRoadmaps({ token, onUnauthenticated }) {
   return <div className="public-explore">
     <PageTitle title="공개 로드맵" />
     <p>희망 직무와 트랙 조합으로 다른 사람의 학기별 계획과 졸업 후 진로를 살펴보세요.</p>
-    <Filters {...{ filters, jobs, change, auth }} />
-    <Results key={query} {...{ query, auth, position, setJobs }} change={change} />
+    <Filters {...{ filters, change, auth }} />
+    <Results key={query} {...{ query, auth, position }} change={change} />
   </div>;
 }
 
-function Filters({ filters, jobs, change, auth: { token, onUnauthenticated } }) {
-  const [tracks, setTracks] = useState([]);
+function Filters({ filters, change, auth: { token, onUnauthenticated } }) {
+  const [{ tracks, jobs }, setOptions] = useState({ tracks: [], jobs: [] });
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    getTracks(token, onUnauthenticated).then(result => {
-      if (!Array.isArray(result?.items)) throw new Error();
-      if (active) setTracks(result.items);
+    Promise.all([getTracks(token, onUnauthenticated), getJobs(token, onUnauthenticated)]).then(([trackList, jobList]) => {
+      if (!Array.isArray(trackList?.items) || !Array.isArray(jobList?.items)) throw new Error();
+      if (active) setOptions({ tracks: trackList.items, jobs: jobList.items });
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [token, onUnauthenticated, retry]);
@@ -68,35 +67,24 @@ function Filters({ filters, jobs, change, auth: { token, onUnauthenticated } }) 
       {field('authorType', '작성자', Object.entries(authorTypes).map(([id, name]) => ({ id, name })))}
       <button className="button secondary" onClick={() => change()}>조건 초기화</button>
     </div>
-    <small>희망 직무는 지금까지 불러온 공개 로드맵에서 선택할 수 있어요.</small>
-    {failed && <p role="alert">트랙 목록을 불러오지 못했습니다. <button className="button secondary"
-      onClick={() => { setFailed(false); setRetry(n => n + 1); }}>트랙 다시 시도</button></p>}
+    {failed && <p role="alert">트랙과 희망 직무 목록을 불러오지 못했습니다. <button className="button secondary"
+      onClick={() => { setFailed(false); setRetry(n => n + 1); }}>목록 다시 시도</button></p>}
   </section>;
 }
 
-function Results({ query, auth: { token, onUnauthenticated }, position, setJobs, change }) {
-  const [page, setPage] = useState({ items: [], count: 0 });
-  const [request, setRequest] = useState({ cursor: null });
+function Results({ query, auth: { token, onUnauthenticated }, position, change }) {
+  const [page, setPage] = useState({ items: [], count: 0, next: { cursor: null } });
+  const [request, setRequest] = useState(page.next);
   const [error, setError] = useState('');
   const filters = new URLSearchParams(query);
 
   useEffect(() => {
     if (!request) return;
-    const { cursor } = request;
     const controller = new AbortController();
     const { signal } = controller;
-    const path = '/public/roadmaps?' + listQuery(new URLSearchParams(query), cursor);
-    apiRequest(path, { token, onUnauthenticated, signal }).then(data => {
+    publicPage(new URLSearchParams(query), request, { token, onUnauthenticated, signal }).then(result => {
       if (signal.aborted) return;
-      if (!Array.isArray(data?.items)) throw new Error();
-      const incoming = mergePublic([], data.items);
-      setJobs(previous => {
-        const options = new Map(previous.map(job => [job.id, job]));
-        for (const { job } of incoming) if (job?.id && job.name) options.set(job.id, job);
-        return [...options.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-      });
-      const next = data.nextCursor && data.nextCursor !== cursor ? data.nextCursor : null;
-      setPage(prev => ({ items: mergePublic(prev.items, incoming), next, count: prev.count + 1 }));
+      setPage(prev => ({ ...result, items: mergePublic(prev.items, result.items), count: prev.count + 1 }));
       setRequest(null);
     }).catch(err => {
       if (signal.aborted || err.status === 401) return;
@@ -104,14 +92,14 @@ function Results({ query, auth: { token, onUnauthenticated }, position, setJobs,
       setRequest(null);
     });
     return () => controller.abort();
-  }, [request, token, onUnauthenticated, query, setJobs]);
+  }, [request, token, onUnauthenticated, query]);
 
   // 상세에서 돌아오면 공개 권한을 다시 확인하며 이전 위치까지 서버 커서를 따라간다.
   useEffect(() => {
     const saved = position.current;
     if (request || error || saved?.query !== query) return;
     if (page.count < saved.pages && page.next) {
-      setRequest({ cursor: page.next });
+      setRequest(page.next);
       return;
     }
     position.current = null;
@@ -127,6 +115,9 @@ function Results({ query, auth: { token, onUnauthenticated }, position, setJobs,
         <option value="IMPORTS">가져오기 많은 순</option>
       </select>
     </div>
+    {page.sameFirstTrack && page.items.length > 0 && <p className="callout" role="status">
+      조건에 맞는 같은 조합의 로드맵이 없어요. 대신 <b>1트랙이 같은 로드맵</b>을 보여드려요. 2트랙은 선택한 트랙과 달라요.
+    </p>}
     <ul className="public-grid">
       {page.items.map(map => <li key={map.id}>
         <Link className="panel public-card" id={'public-map-' + map.id} to={base + '/' + map.id + (query ? '?' + query : '')}
@@ -138,13 +129,13 @@ function Results({ query, auth: { token, onUnauthenticated }, position, setJobs,
     <div className="public-footer">
       {request ? <p role="status">로드맵을 불러오는 중입니다.</p>
         : error ? <div role="alert">{error} <button className="button secondary"
-          onClick={() => { setError(''); setRequest({ cursor: page.next }); }}>다시 시도</button></div>
+          onClick={() => { setError(''); setRequest(page.next); }}>다시 시도</button></div>
         : !page.items.length ? <section className="panel">
           <h2>{['jobId', 'primaryTrackId', 'secondaryTrackId', 'authorType'].some(key => filters.has(key))
             ? '조건에 맞는 로드맵이 없습니다.' : '아직 공개된 로드맵이 없습니다.'}</h2>
           <button className="button secondary" onClick={() => change()}>전체 조건으로 보기</button>
         </section>
-        : page.next && <button className="button secondary" onClick={() => setRequest({ cursor: page.next })}>더 보기</button>}
+        : page.next && <button className="button secondary" onClick={() => setRequest(page.next)}>더 보기</button>}
     </div>
   </>;
 }

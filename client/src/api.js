@@ -72,6 +72,9 @@ export const getDepartments = (token, onUnauthenticated) =>
 export const getTracks = (token, onUnauthenticated) =>
   apiRequest('/tracks', { token, onUnauthenticated });
 
+export const getJobs = (token, onUnauthenticated) =>
+  apiRequest('/jobs', { token, onUnauthenticated });
+
 export const getTrackCourses = (token, trackId, onUnauthenticated) =>
   apiRequest(`/tracks/${encodeURIComponent(trackId)}/courses`, { token, onUnauthenticated });
 
