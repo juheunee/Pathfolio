@@ -11,7 +11,7 @@ import VisibilitySettings from '../components/VisibilitySettings.jsx';
 export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
   const { id } = useParams();
   const [revision, refreshGraduationSimulation] = React.useReducer(n => n + 1, 0);
-  const saved = useLocation().state?.courseSaved;
+  const { courseSaved: saved, focusTerm } = useLocation().state ?? {};
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -36,6 +36,13 @@ export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
   }, [id, token, onUnauthenticated, attempt]);
 
   const roadmap = state.data;
+  const ready = !!roadmap;
+  useEffect(() => {
+    if (!ready || !focusTerm) return;
+    const target = document.getElementById('term-' + focusTerm);
+    target?.focus();
+    target?.scrollIntoView({ block: 'center' });
+  }, [ready, focusTerm]);
 
   function openPlan(value) {
     trigger.current = document.activeElement;
