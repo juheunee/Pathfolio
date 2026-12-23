@@ -8,7 +8,7 @@ import { TERM_LABELS } from '../trackInfo.js';
 
 const label = t => t.planYear + '학년 ' + TERM_LABELS[t.termCode];
 
-export default function RoadmapItemDialog({ item, title, terms, roadmapId, token, onUnauthenticated, close, onSaved }) {
+export default function RoadmapItemDialog({ item, title, terms, roadmapId, token, onUnauthenticated, close, onSaved, refreshGraduationSimulation }) {
   const dialog = useRef(null);
   const lock = useRef(false);
   const source = terms.find(t => t.id === item.termId);
@@ -23,8 +23,8 @@ export default function RoadmapItemDialog({ item, title, terms, roadmapId, token
   const [error, setError] = useState('');
   const [check, setCheck] = useState(null);
   const [retry, setRetry] = useState(0);
-  const actions = useMemo(() => itemActions({ token, onUnauthenticated }, roadmapId, item.id),
-    [token, onUnauthenticated, roadmapId, item.id]);
+  const actions = useMemo(() => itemActions({ token, onUnauthenticated }, roadmapId, item.id, refreshGraduationSimulation),
+    [token, onUnauthenticated, roadmapId, item.id, refreshGraduationSimulation]);
   const moving = termId !== source.id;
   const needsCheck = moving && item.kind === 'COURSE';
   const changes = itemChanges(item, { termId, position, completed, note }, original);

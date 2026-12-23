@@ -84,7 +84,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin" replace />
             : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
-            : <RoadmapEditor key={path} token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <RoadmapEditor key={path} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/graduation" element={admin ? <Navigate to="/admin" replace />
             : <Graduation profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />

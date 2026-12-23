@@ -9,7 +9,7 @@ export function itemChanges(item, { termId, position, completed, note }, origina
   return changes;
 }
 
-export function itemActions(auth, roadmapId, itemId) {
+export function itemActions(auth, roadmapId, itemId, refreshGraduationSimulation) {
   if (![roadmapId, itemId].every(isRoadmapId)) throw new Error('카드 주소를 확인해 주세요.');
   const base = '/roadmaps/' + roadmapId;
   const path = base + '/items/' + itemId;
@@ -17,7 +17,15 @@ export function itemActions(auth, roadmapId, itemId) {
     check: termId => apiRequest(base + '/plan-check', {
       ...auth, method: 'POST', body: JSON.stringify({ termId, itemId }),
     }),
-    update: changes => apiRequest(path, { ...auth, method: 'PATCH', body: JSON.stringify(changes) }),
-    remove: () => apiRequest(path, { ...auth, method: 'DELETE' }),
+    async update(changes) {
+      const result = await apiRequest(path, { ...auth, method: 'PATCH', body: JSON.stringify(changes) });
+      if (changes.termId) refreshGraduationSimulation?.();
+      return result;
+    },
+    async remove() {
+      const result = await apiRequest(path, { ...auth, method: 'DELETE' });
+      refreshGraduationSimulation?.();
+      return result;
+    },
   };
 }
