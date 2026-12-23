@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import RemainingRequirements from '../components/RemainingRequirements.jsx';
 import { getRoadmap } from '../api.js';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 import VisibilitySettings from '../components/VisibilitySettings.jsx';
 
-export default function RoadmapEditor({ token, onUnauthenticated }) {
+export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
   const { id } = useParams();
+  const [revision, refreshGraduationSimulation] = React.useReducer(n => n + 1, 0);
   const { courseSaved: saved, focusTerm } = useLocation().state ?? {};
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -64,7 +66,7 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
   }
   return <div className="roadmap-detail">
     <PageTitle title={roadmap?.title ?? '로드맵 상세'}>
-      {roadmap && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업 시뮬레이션</Link>}
+      {roadmap && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업요건 자세히 보기</Link>}
       <Link to="/roadmaps" className="button secondary">내 로드맵 목록</Link>
     </PageTitle>
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중입니다.</p>}
@@ -87,8 +89,9 @@ export default function RoadmapEditor({ token, onUnauthenticated }) {
           <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />
         </div>
       </section>
+      <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} />
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
-        refresh={refresh} openPlan={openPlan} notice={notice} />
+        refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
       <CareerTimeline goals={roadmap.milestones} open={openPlan} />
       {selection && <RoadmapPlanDialog selection={selection} roadmapId={id} token={token}

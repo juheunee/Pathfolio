@@ -58,7 +58,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
   </section>;
 }
 
-export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, openPlan, onInspect, notice: planNotice }) {
+export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation, openPlan, onInspect, notice: planNotice }) {
   const { history, notice: historyNotice } = useCourseHistory(onInspect ? null : token, onUnauthenticated);
   const { years, issues } = buildBoard(terms);
   const [selection, setSelection] = useState(null);
@@ -88,7 +88,7 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
 
   return <section className="roadmap-board" ref={board}>
     {notice && <p role="status" tabIndex={-1} className="callout">{notice}</p>}
-    {selection && <RoadmapItemDialog {...selection} terms={available} roadmapId={roadmapId}
+    {selection && <RoadmapItemDialog {...selection} terms={available} roadmapId={roadmapId} refreshGraduationSimulation={refreshGraduationSimulation}
       token={token} onUnauthenticated={onUnauthenticated} close={() => close(selection.item.id)} onSaved={onSaved} />}
     <div className="split">
       <h2>학기별 계획</h2>

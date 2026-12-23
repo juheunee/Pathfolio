@@ -201,6 +201,10 @@ fieldset.panel { min-width: 0; }
 .career-goal:hover { border-color: var(--blue); }
 .goal-memo { grid-column: 2; white-space: pre-wrap; }
 
+.roadmap-detail .remaining { display: grid; gap: .4rem; padding-block: .85rem; font-size: .9rem; }
+.remaining summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.remaining details[open] { line-height: 1.7; }
+
 /* S-27 재수강 시뮬레이션 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .retake-table td { vertical-align: middle; }
