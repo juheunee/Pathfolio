@@ -1,3 +1,5 @@
+import CourseStatus, { useCourseHistory } from './CourseStatus.jsx';
+import { statusLabels } from '../academicRecords.js';
 import { canRemoveTerm, termOptions } from '../roadmapPlans.js';
 import { Link } from 'react-router';
 import React, { useRef, useState } from 'react';
@@ -5,8 +7,11 @@ import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
 
+const OfficialRecords = React.createContext(null);
+
 function RoadmapItem({ item, open, action }) {
   const course = item.kind === 'COURSE';
+  const official = React.useContext(OfficialRecords)?.get(item.courseId);
   const title = typeof item.title === 'string' && item.title.trim()
     ? item.title : item.kind === 'EXTERNAL' && typeof item.customTitle === 'string' && item.customTitle.trim();
   return <li className="plan-item">
@@ -19,7 +24,10 @@ function RoadmapItem({ item, open, action }) {
       {course && <div className="plan-meta">
         {typeof item.courseCode === 'string' && <span>{item.courseCode}</span>}
         {Number.isFinite(item.credits) && item.credits >= 0 && <span>{item.credits}학점</span>}
-        {item.isRetake === true && <span>재수강</span>}
+        {item.isRetake === true && <span>재수강 계획</span>}
+        {official && <CourseStatus status={{
+          label: '공식 ' + statusLabels[official.status], locked: official.status !== 'FAILED' && !item.isRetake,
+        }} />}
       </div>}
       {typeof item.resultNote === 'string' && item.resultNote.trim() && <p>{item.resultNote}</p>}
     </div>
@@ -50,6 +58,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
 }
 
 export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, openPlan, onInspect, notice: planNotice }) {
+  const { history, notice: historyNotice } = useCourseHistory(onInspect ? null : token, onUnauthenticated);
   const { years, issues } = buildBoard(terms);
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState('');
@@ -84,7 +93,9 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
       <h2>학기별 계획</h2>
       <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
     </div>
+    {historyNotice}
     {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
+    <OfficialRecords.Provider value={history?.records}>
     {years.map(({ year, columns }) => {
       const options = termOptions(terms, year);
       return <section key={year} className="plan-year">
@@ -105,5 +116,6 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
         </div>
       </section>;
     })}
+    </OfficialRecords.Provider>
   </section>;
 }

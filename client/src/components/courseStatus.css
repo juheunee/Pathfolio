@@ -1,0 +1,16 @@
+.course-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .12rem .5rem;
+  margin-right: .35rem;
+  border-radius: 6px;
+  background: #edf1f6;
+  color: #364760;
+  font-size: .84rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.course-status[data-retake=true] { background: #def5eb; color: #116448; }
+.course-status.planned { background: var(--light); color: var(--blue); }
+.catalog .detail .button:disabled { cursor: not-allowed; }
