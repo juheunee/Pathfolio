@@ -18,6 +18,7 @@ const COLLEGE_BY_DEPARTMENT = {
 
 // 자식 테이블부터 삭제하는 순서
 const TABLES = [
+  "community_comments", "community_posts",
   "academic_events", "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
   "semester_reflections", "extracurricular_records", "academic_records", "accounts", "jobs", "academic_programs",
   "extracurricular_programs", "extracurricular_categories", "graduation_requirements",

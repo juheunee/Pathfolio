@@ -8,6 +8,7 @@
     "start": "node --env-file=.env src/index.js",
     "db:migrate": "node --env-file=.env db/migrate.js",
     "db:seed": "node --env-file=.env db/seed.js",
+    "community:fixture": "node --env-file=.env db/community-fixture.js",
     "data:check": "node db/academic-data.js",
     "test": "node --env-file=.env --test"
   },

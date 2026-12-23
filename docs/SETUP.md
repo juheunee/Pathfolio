@@ -126,3 +126,12 @@ pnpm test:server  # 로그인, /me, 401, 로드맵 저장·재조회 (db:migrate
 ## 학기 회고 · PROG-04
 
 기존 DB는 pnpm db:migrate로 신규 테이블을 적용한다. 기존 데이터를 유지할 때 db:seed를 실행하지 않는다. server/.env의 REFLECTION_RELEASED_TERMS에 확인된 학기만 쉼표로 구분해 지정하고 서버를 다시 시작한다. 미설정 시 회고 조회만 가능하다. 시연 예시는 2024/1,2024/2,2025/1,2025/2 이며 학교 공식 일정을 의미하지 않는다. 별도 서버 사용 시 Vite 실행 환경에 PATHFOLIO_API_TARGET을 지정할 수 있다(기본 http://localhost:4000).
+
+## 기존 개인 Oracle에 커뮤니티 추가
+
+1. `server/.env`가 개인 개발용 Oracle을 가리키는지 확인한다. `pnpm db:migrate`는 미적용 SQL을 순서대로 실행한다. 0006은 새 테이블 2개와 인덱스를 만든다. 기존 DB에 `pnpm db:seed`를 다시 실행하면 커뮤니티를 포함한 기존 데이터가 삭제된다.
+2. 학사 시드가 이미 있는 로컬 FREEPDB1에서 `pnpm --filter server community:fixture add`로 가상 학생의 글 16개와 댓글 22개를 추가한다. MOBILE, WEB, BIGDATA 트랙과 활성 sample 계정 3개 이상이 필요하다. 시연 데이터는 질문·경험 예시다. 반복 실행해도 기존 D1V1 키를 덮어쓰지 않는다.
+3. `pnpm --filter server community:fixture clean`은 D1V1 키로 등록된 댓글과 글만 정리한다. 시연 글에 일반 댓글이 달려 있으면 FK가 삭제를 막아 트랜잭션 전체가 롤백된다. 이 경우 댓글 보존 방안을 먼저 합의한다.
+4. 서버 폴더에서 `node --env-file=.env --test test/community.test.js`로 통합 검증한다. 테스트가 만든 ID만 정리한다.
+
+이 저장소는 번호 SQL을 한 번 적용하는 방식으로 자동 down 명령이 없다. Oracle DDL은 문장마다 커밋된다. 중간 실패 시 schema_migrations와 사용자 테이블·인덱스의 생성 상태를 대조해 누락된 문장만 복구하고 완료를 확인한 후에만 적용 기록을 정리한다. 앱을 되돌릴 때는 두 테이블을 보존할 수 있다. 물리 복구가 꼭 필요하면 먼저 별도 백업과 삭제 합의를 거쳐 댓글 → 글 → 0006 적용 기록 순으로 처리한다. 기존 계정·트랙·학사 테이블은 복구 대상에서 제외한다.
