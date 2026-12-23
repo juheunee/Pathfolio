@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getMe } from '../api.js';
 import { eventCategories, listEvents } from '../adminSchedule.js';
-import { periodText, todayText, upcomingEvents } from '../academicEvents.js';
+import { foldTermEvents, periodText, todayText, upcomingEvents } from '../academicEvents.js';
 import './academicEvents.css';
 
 // 학사일정 조회. withYear 면 학기 칸 계산에 쓰는 입학년도도 함께 조회, token 이 없으면 조회하지 않음
@@ -53,11 +53,20 @@ export function UpcomingEvents({ grade, token, onUnauthenticated }) {
   </section>;
 }
 
-// 로드맵 학기 칸: 해당 학기 일정
+const TermEventList = ({ items }) => <ul>{items.map(event => <li key={event.id}>
+  <span className="event-period">{periodText(event)}</span>
+  <span>{event.title} <SampleBadge event={event} /></span>
+</li>)}</ul>;
+
+// 로드맵 학기 칸: 해당 학기 일정. 모두 끝난 학기는 접힌 한 줄만 표시
 export function TermEvents({ items }) {
   if (!items.length) return null;
-  return <ul className="term-events" aria-label="학사일정">{items.map(event => <li key={event.id}>
-    <span className="event-period">{periodText(event)}</span>
-    <span>{event.title} <SampleBadge event={event} /></span>
-  </li>)}</ul>;
+  const { shown, rest } = foldTermEvents(items, todayText());
+  return <div className="term-events" role="group" aria-label="학사일정">
+    {shown.length > 0 && <TermEventList items={shown} />}
+    {rest.length > 0 && <details>
+      <summary>{shown.length ? '나머지' : '지난'} 일정 {rest.length}개</summary>
+      <TermEventList items={rest} />
+    </details>}
+  </div>;
 }

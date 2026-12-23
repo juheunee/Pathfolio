@@ -10,6 +10,14 @@ export const termEvents = ({ items, admissionYear }, planYear, termCode) => admi
   : (items ?? []).filter(event => event.targetYear === admissionYear + planYear - 1 && event.targetTermCode === termCode
     && (event.targetGrade == null || event.targetGrade === planYear));
 
+// 학기 칸에서 계획 카드가 밀려나지 않게 일정은 최대 4줄. 5개부터 끝나지 않은 일정 3개만 먼저 보이고 나머지는 접음
+// 4개는 접어도 줄 수가 같아 모두 표시
+export function foldTermEvents(items, today) {
+  if (items.length <= 4) return { shown: items, rest: [] };
+  const shown = items.filter(event => event.endDate >= today).slice(0, 3);
+  return { shown, rest: items.filter(event => !shown.includes(event)) };
+}
+
 // 같은 해면 종료일의 연도 생략. 예: 2027.2.16 ~ 2.18
 export function periodText({ startDate, endDate }) {
   const text = date => date.split('-').map(Number).join('.');
