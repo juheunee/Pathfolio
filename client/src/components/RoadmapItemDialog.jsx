@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ProgramInfo } from './ActivityDialog.jsx';
 import { Link } from 'react-router';
 import { getRoadmap } from '../api.js';
 import { canAdd } from '../courseApi.js';
@@ -8,7 +9,7 @@ import { TERM_LABELS } from '../trackInfo.js';
 
 const label = t => t.planYear + '학년 ' + TERM_LABELS[t.termCode];
 
-export default function RoadmapItemDialog({ item, title, terms, roadmapId, token, onUnauthenticated, close, onSaved, refreshGraduationSimulation }) {
+export default function RoadmapItemDialog({ item, program, title, terms, roadmapId, token, onUnauthenticated, close, onSaved, refreshGraduationSimulation }) {
   const dialog = useRef(null);
   const lock = useRef(false);
   const source = terms.find(t => t.id === item.termId);
@@ -86,6 +87,7 @@ export default function RoadmapItemDialog({ item, title, terms, roadmapId, token
           : <>
             {item.kind === 'COURSE' && <p>{item.courseCode ?? '코드 없음'} · {Number.isFinite(item.credits) ? item.credits + '학점' : '학점 정보 없음'}
               {item.isRetake && ' · 재수강'}</p>}
+            <ProgramInfo program={program} />
             <label className="field">배치 학기
               <select value={termId} disabled={busy} onChange={e => {
                 setTerm(e.target.value); setCheck(null); setError(''); setPosition(original);
@@ -110,7 +112,7 @@ export default function RoadmapItemDialog({ item, title, terms, roadmapId, token
             <label><input type="checkbox" checked={completed} disabled={busy}
               onChange={e => setCompleted(e.target.checked)} /> 계획 완료</label>
             {completed && item.completedAt && <time dateTime={item.completedAt}>완료 일시 · {new Date(item.completedAt).toLocaleString('ko-KR')}</time>}
-            <small>완료 표시는 공식 이수 내역이나 취득 학점에 영향을 주지 않습니다.</small>
+            <small>완료 표시는 신청·승인, 공식 이수 내역이나 확정 포인트에 영향을 주지 않습니다.</small>
             <label className="field">결과 메모
               <textarea rows={4} maxLength={500} disabled={busy} value={note}
                 placeholder="활동 결과나 회고를 기록하세요." onChange={e => setNote(e.target.value)} />

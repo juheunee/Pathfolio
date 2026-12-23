@@ -1,17 +1,21 @@
 import CourseStatus, { useCourseHistory } from './CourseStatus.jsx';
 import { statusLabels } from '../academicRecords.js';
 import { canRemoveTerm, termOptions } from '../roadmapPlans.js';
-import { Link } from 'react-router';
+import ActivityDialog, { usePrograms } from './ActivityDialog.jsx';
+import { programMeta } from '../activityCards.js';
 import React, { useRef, useState } from 'react';
 import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
 
-const OfficialRecords = React.createContext(null);
+const BoardData = React.createContext(null);
+const programFor = (programs, item) => programs[item.kind]?.get(item.programId ?? item.academicProgramId);
 
 function RoadmapItem({ item, open, action }) {
+  const { programs, records } = React.useContext(BoardData);
+  const program = programFor(programs, item);
   const course = item.kind === 'COURSE';
-  const official = React.useContext(OfficialRecords)?.get(item.courseId);
+  const official = records?.get(item.courseId);
   const title = typeof item.title === 'string' && item.title.trim()
     ? item.title : item.kind === 'EXTERNAL' && typeof item.customTitle === 'string' && item.customTitle.trim();
   return <li className="plan-item">
@@ -21,6 +25,7 @@ function RoadmapItem({ item, open, action }) {
         onClick={() => open({ item, title: title || '제목 확인 필요' })}>
         <strong>{title || '제목 확인 필요'}</strong> <span>{action}</span>
       </button> : <strong>{title || '제목 확인 필요'}</strong>}
+      {program && <div className="plan-meta">{programMeta(program)}</div>}
       {course && <div className="plan-meta">
         {typeof item.courseCode === 'string' && <span>{item.courseCode}</span>}
         {Number.isFinite(item.credits) && item.credits >= 0 && <span>{item.credits}학점</span>}
@@ -35,7 +40,7 @@ function RoadmapItem({ item, open, action }) {
   </li>;
 }
 
-function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
+function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
   const { code, regular, term } = slot;
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
@@ -51,7 +56,8 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
       {term.items.map(item => <RoadmapItem key={item.id} item={item} action={roadmapId ? '관리' : '상세'} open={!term.incomplete && open} />)}
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
       term.incomplete ? '카드 정보를 확인할 수 없습니다.' : '등록된 계획이 없습니다.'}</p>}
-    {roadmapId && term && !term.incomplete && <Link className="button secondary" to={`/courses?roadmapId=${roadmapId}&termId=${term.id}`}>교과 카드 추가</Link>}
+    {roadmapId && term && !term.incomplete && <button className="button secondary" type="button"
+      onClick={() => add(term.id)} aria-haspopup="dialog">카드 추가</button>}
     {!regular && term && openPlan && (canRemoveTerm(term)
       ? <button type="button" className="plan-action remove-term" onClick={() => openPlan({ year, term })}>학기 삭제</button>
       : <small className="term-help">{term.incomplete ? '카드 정보를 확인해 주세요.' : '학기를 삭제하려면 카드를 먼저 이동하거나 삭제하세요.'}</small>)}
@@ -66,6 +72,18 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
   const board = useRef(null);
   const available = years.flatMap(y => y.columns.flat().map(s => s.term)).filter(t => t && !t.incomplete);
 
+  const [adding, setAdding] = useState(null);
+  const [kind, setKind] = useState('COURSE');
+  const auth = { token, onUnauthenticated };
+  const needed = type => !onInspect && ((adding && kind === type)
+    || available.some(t => t.items.some(item => item.kind === type)));
+  const catalogs = {
+    EXTRACURRICULAR: usePrograms('EXTRACURRICULAR', needed('EXTRACURRICULAR'), auth),
+    ACADEMIC_PROGRAM: usePrograms('ACADEMIC_PROGRAM', needed('ACADEMIC_PROGRAM'), auth),
+  };
+  const programs = Object.fromEntries(Object.entries(catalogs).map(([type, catalog]) =>
+    [type, new Map(catalog.items?.map(p => [p.id, p]))]));
+
   function close(focusId) {
     setSelection(null);
     requestAnimationFrame(() => {
@@ -76,6 +94,7 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
   }
 
   function onSaved(data, message, focusId) {
+    setAdding(null);
     refresh(data);
     setNotice(message);
     close(focusId);
@@ -88,7 +107,11 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
 
   return <section className="roadmap-board" ref={board}>
     {notice && <p role="status" tabIndex={-1} className="callout">{notice}</p>}
-    {selection && <RoadmapItemDialog {...selection} terms={available} roadmapId={roadmapId} refreshGraduationSimulation={refreshGraduationSimulation}
+    {adding && <ActivityDialog roadmapId={roadmapId} terms={available} initialTerm={adding}
+      auth={auth} catalogs={catalogs} kind={kind} setKind={setKind} close={() => setAdding(null)}
+      refreshGraduationSimulation={refreshGraduationSimulation} onSaved={onSaved} />}
+    {selection && <RoadmapItemDialog {...selection} program={programFor(programs, selection.item)}
+      terms={available} roadmapId={roadmapId} refreshGraduationSimulation={refreshGraduationSimulation}
       token={token} onUnauthenticated={onUnauthenticated} close={() => close(selection.item.id)} onSaved={onSaved} />}
     <div className="split">
       <h2>학기별 계획</h2>
@@ -96,7 +119,11 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
     </div>
     {historyNotice}
     {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
-    <OfficialRecords.Provider value={history?.records}>
+    {Object.entries(catalogs).map(([type, catalog]) => catalog.error && needed(type) && !adding &&
+      <p key={type} role="alert">{itemLabel(type)} 부가 정보 조회 실패 · {catalog.error.message}
+        <button type="button" className="button secondary" onClick={catalog.reload}>다시 조회</button>
+      </p>)}
+    <BoardData.Provider value={{ programs, records: history?.records }}>
     {years.map(({ year, columns }) => {
       const options = termOptions(terms, year);
       return <section key={year} className="plan-year">
@@ -111,12 +138,13 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
         <div className="term-grid">
           {columns.map(column => <div className="term-column" key={column[0].code}>
             {column.map(slot => <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot}
+              add={id => { setNotice(''); setKind('COURSE'); setAdding(id); }}
               roadmapId={onInspect ? undefined : roadmapId} openPlan={onInspect ? undefined : openPlan}
               open={onInspect ?? (refresh && editCard)} />)}
           </div>)}
         </div>
       </section>;
     })}
-    </OfficialRecords.Provider>
+    </BoardData.Provider>
   </section>;
 }
