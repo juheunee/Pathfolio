@@ -75,7 +75,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       </nav>
       <main ref={main}>
         <Routes>
-          <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} />} />
+          <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin" element={admin
             ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
             : <Navigate to="/" replace />} />
