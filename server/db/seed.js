@@ -197,6 +197,17 @@ try {
     }
   }
 
+  // 7-1) 학사제도(로드맵 '학사제도' 카드 대상). 학업이수가이드에서 옮긴 공식 제도라 is_sample 은 데이터 값 그대로
+  for (const p of data.academicPrograms) {
+    await insert("academic_programs", {
+      name: p.name,
+      program_type: p.type,
+      description: p.description ?? null,
+      is_sample: p.isSample,
+      source_note: p.sourceNote ?? null,
+    });
+  }
+
   // 8) 시연 계정 4개. 비밀번호는 .env 의 DEMO_PASSWORD 를 해시해 저장, 학년 정보는 2026학년도 2학기 기준
   //    트랙은 2학년 진학 때 고르므로 신입생 계정은 트랙 없음
   const passwordHash = await bcrypt.hash(process.env.DEMO_PASSWORD, 10);
