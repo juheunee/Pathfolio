@@ -103,6 +103,19 @@ test("트랙 분석: 인정 구분별 과목과 내 이수 기록", async () => 
   assert.deepEqual(seq, [...seq].sort((a, b) => a - b));
 });
 
+test("과목 검색: 교양 구분으로 찾고 배분이수 영역을 함께 받음", async () => {
+  const required = await api(enrolled, "GET", "/courses?category=LIBERAL_REQUIRED");
+  assert.deepEqual(
+    required.body.items.map((c) => c.code).sort(),
+    ["GEN0924", "GEN0925", "GEN0926", "REQ0311", "REQ0312", "REQ0313", "REQ0421", "REQ0422", "REQ0423"],
+  );
+  const history = await api(enrolled, "GET", `/courses?category=LIBERAL_DISTRIBUTION&query=${encodeURIComponent("사건으로 본")}`);
+  assert.deepEqual(history.body.items.map((c) => [c.code, c.liberalCategory, c.liberalArea]), [["GEN0740", "LIBERAL_DISTRIBUTION", "인문학적 상상력"]]);
+  const major = await api(enrolled, "GET", "/courses?query=CTE0001");
+  assert.deepEqual([major.body.items[0].liberalCategory, major.body.items[0].liberalArea], [null, null]);
+  assert.equal((await api(enrolled, "GET", `/courses?trackId=${track.WEB}&category=LIBERAL_REQUIRED`)).body.items.length, 0);
+});
+
 test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이지", async () => {
   const byName = await api(enrolled, "GET", `/courses?query=${encodeURIComponent("웹프로")}`);
   assert.ok(byName.body.items.some((c) => c.code === "V024003"));

@@ -50,7 +50,7 @@ erDiagram
 | --- | --- | --- |
 | 학사 기준 | `departments` | 단과대학, 학부. 1트랙 후보 범위, 연계/융합 판정 |
 | | `tracks` | 트랙. `code` 는 내부 식별자(학교 공식 코드 아님), `former_name` 은 이전 명칭 |
-| | `courses` | 교과목. `liberal_area`(선택필수교양 영역), `is_industry_project`(산학협력 과목 여부) |
+| | `courses` | 교과목. `liberal_category`(교양필수, 선택필수교양, 일반교양. 전공은 NULL), `liberal_area`(선택필수교양 영역), `is_industry_project`(산학협력 과목 여부) |
 | | `course_offered_terms` | 개설 학기. `academic_year` 가 NULL 이면 해마다 같은 패턴 |
 | | `track_course_rules` | 트랙별 인정 구분(전기, 전필, 전선), 교육과정 연도, 트랙별 권장 학년·학기 |
 | | `course_prerequisites` | 선수과목 |

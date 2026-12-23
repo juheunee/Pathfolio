@@ -102,6 +102,27 @@ test("진행률: 실제 취득과 계획을 나누고, 두 트랙 모두 인정�
   assert.equal(body.notice, "학교 공식 판정 아님");
 });
 
+test("졸업 시뮬레이션: 실제 교양 과목만으로 교양 31학점과 4개 영역을 채울 수 있음", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  // 이미 취득: 영어 독해/작문(필수 2), 사건으로 본 역사(인문학 3). 나머지를 1~4학년에 나눠 계획
+  const plan = [
+    [1, "1", "GEN0926"], [1, "2", "GEN0925"], [1, "2", "REQ0421"], [1, "2", "GEN0924"], // 필수 11
+    [2, "2", "GEN0761"], [2, "2", "GEN0772"], [3, "2", "GEN0658"], [3, "2", "GEN0726"], // 사회과학, 과학기술, 예술, 융합 12
+    [4, "2", "GEN0636"], // 일반교양 3
+  ];
+  for (const [year, term, code] of plan) {
+    const termId = roadmap.terms.find((t) => t.planYear === year && t.termCode === term).id;
+    assert.equal((await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId, kind: "COURSE", courseId: course[code] })).status, 201, code);
+  }
+  const { body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`);
+  for (const [key, actual, withPlan] of [
+    ["LIBERAL_CREDITS", 5, 31], ["LIBERAL_REQUIRED", 2, 13], ["LIBERAL_DISTRIBUTION", 3, 15], ["LIBERAL_AREAS", 1, 5],
+  ]) {
+    const r = req(body, key);
+    assert.deepEqual([r.actual, r.withPlan, r.metWithPlan], [actual, withPlan, true], key);
+  }
+});
+
 test("졸업 시뮬레이션: 부족한 요건과 아직 넣지 않은 전필 과목, 학교 공식 판정 아님", async () => {
   const roadmap = await newRoadmap("MOBILE", "WEB");
   const { status, body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`);

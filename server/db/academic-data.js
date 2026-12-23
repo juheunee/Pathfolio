@@ -32,7 +32,9 @@ const schema = z.object({
       code: text,
       name: text,
       credits: z.number().int().min(0).max(10),
-      liberalArea: text.nullish(),
+      // 교양 이수구분. 전공 과목은 생략
+      liberalCategory: z.enum(["LIBERAL_REQUIRED", "LIBERAL_DISTRIBUTION", "LIBERAL_GENERAL"]).nullish(),
+      liberalArea: z.enum(["인문학적 상상력", "사회과학적 상상력", "과학기술 상상력", "예술과 스포츠 상상력", "융합적 상상력"]).nullish(),
       summary: text.nullish(),
       profileUrl: url,
       syllabusUrl: url,
@@ -117,6 +119,10 @@ export function loadAcademicData() {
   });
   // DB 의 (과목, 학기, 연도) 중복 금지 제약과 같은 기준
   data.courses.forEach((c) => {
+    // 배분이수 영역은 선택필수교양에만 있고, 선택필수교양이면 반드시 있어야 영역 수를 셀 수 있음
+    if ((c.liberalCategory === "LIBERAL_DISTRIBUTION") !== (c.liberalArea != null)) {
+      problems.push(`courses(${c.code}): liberalArea 는 선택필수교양(LIBERAL_DISTRIBUTION)에만 필요`);
+    }
     const keys = new Set();
     for (const o of c.offeredTerms) {
       const key = `${o.termCode}/${o.academicYear ?? "매년"}`;

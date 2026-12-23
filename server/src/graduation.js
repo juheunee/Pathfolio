@@ -128,7 +128,12 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
     counted.add(p.courseId);
     const rules = p.rules.filter((r) => withPlan.tracks[r.trackId]);
     let target;
-    if (rules.length === 0) {
+    // 교양 과목은 트랙 규칙 대신 과목의 교양 구분(liberalCategory)으로 배정
+    if (p.liberalCategory) {
+      withPlan[p.liberalCategory] += p.credits;
+      if (p.liberalArea) withPlan.areas.add(p.liberalArea);
+      target = { bucket: p.liberalCategory };
+    } else if (rules.length === 0) {
       withPlan.GENERAL_ELECTIVE += p.credits;
       target = { bucket: "GENERAL_ELECTIVE" };
     } else {

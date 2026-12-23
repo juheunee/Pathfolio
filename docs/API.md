@@ -298,7 +298,7 @@ POST 요청(종류별로 대상 칸 하나만):
 | 쿼리 | 설명 |
 | --- | --- |
 | `query` | 이름 또는 과목 코드에 포함(대소문자 무시, 50자 이하) |
-| `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목 |
+| `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목. `category` 에 교양 구분(`LIBERAL_REQUIRED`, `LIBERAL_DISTRIBUTION`, `LIBERAL_GENERAL`)을 주면 그 교양 과목이며, `trackId` 와 함께 주면 빈 목록. 항목의 `liberalCategory`(교양 구분)와 `liberalArea`(선택필수교양 배분이수 영역)로 확인하며 해당 없으면 null |
 | `credits` | 학점 |
 | `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
@@ -391,6 +391,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 계산 규칙:
 - 같은 과목 기록이 여러 줄(재수강)이면 학점은 한 번, 성적은 가장 최근 확정 성적, 이수구분·인정 트랙은 처음 기록을 따른다. F 는 0학점. 성적이 없는 기록은 수강 중으로 보고 계획에만 넣는다.
+- 로드맵에 넣은 교양 과목은 과목의 교양 구분(`liberalCategory`)대로 교양필수, 선택필수교양(영역 수 포함), 일반교양 계획에 더한다.
 - 공식 기록의 인정 트랙이 로드맵 조합에 없으면 그 전공 학점은 일반선택으로 바뀐다(`convertedToGeneralElective`).
 - 로드맵 교과 카드는 아직 취득·수강하지 않은 과목만 계획 학점에 더한다. 두 트랙 모두 인정되는 과목은 같은 구분에서 더 모자란 트랙(동률이면 1트랙)에 배정한다(`plannedAssignments[].assumed: true`, 학교 배정 규칙 확인 전 가정). 두 트랙 모두에 없는 과목은 일반선택.
 - 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않는다. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 요건으로 판정하지 않는다.

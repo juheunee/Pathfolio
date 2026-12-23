@@ -84,6 +84,7 @@ try {
         code: c.code,
         name: c.name,
         credits: c.credits,
+        liberal_category: c.liberalCategory ?? null,
         liberal_area: c.liberalArea ?? null,
         is_sample: c.isSample,
         source_note: c.sourceUrl ?? null,
@@ -246,12 +247,12 @@ try {
     [loginId, "V020010", startYear + 1, "2", "C+", "MAJOR_ELECTIVE", "MOBILE"],
     [loginId, "V024003", startYear + 1, "2", "B0", "MAJOR_REQUIRED", "WEB"],
     [loginId, "V021006", startYear + 2, "1", "A0", "MAJOR_REQUIRED", "MOBILE"],
-    [loginId, "SAMPLE-L01", startYear, "1", "A0", "LIBERAL_REQUIRED", null],
-    [loginId, "SAMPLE-L02", startYear, "2", "B+", "LIBERAL_DISTRIBUTION", null],
+    [loginId, "REQ0311", startYear, "1", "A0", "LIBERAL_REQUIRED", null],
+    [loginId, "GEN0740", startYear, "2", "B+", "LIBERAL_DISTRIBUTION", null],
   ];
   const records = [
     ["demo-freshman", "CTE0001", 2026, "1", "B+", "MAJOR_BASIC", null], // 트랙 선택 전 이수 [확인 필요]
-    ["demo-freshman", "SAMPLE-L01", 2026, "1", "A0", "LIBERAL_REQUIRED", null],
+    ["demo-freshman", "REQ0311", 2026, "1", "A0", "LIBERAL_REQUIRED", null],
     ...studentRecords("demo-enrolled", 2024),
     ...studentRecords("demo-alumni", 2020),
     ...dummy.records,
