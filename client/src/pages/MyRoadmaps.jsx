@@ -1,12 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
+import RoadmapActions from '../components/RoadmapActions.jsx';
 import { getMyRoadmaps } from '../api.js';
 
 export default function MyRoadmaps({ token, onUnauthenticated }) {
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [notice, setNotice] = useState('');
+  const noticeRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -21,10 +24,20 @@ export default function MyRoadmaps({ token, onUnauthenticated }) {
     return () => { active = false; };
   }, [token, onUnauthenticated, attempt]);
 
+  // 누른 버튼이 사라질 수 있어 결과 안내로 초점 이동
+  useEffect(() => { if (notice) noticeRef.current?.focus(); }, [notice]);
+
+  // 저장 성공 후 안내 표시와 목록 재조회
+  function changed(message) {
+    setNotice(message);
+    setAttempt(value => value + 1);
+  }
+
   return <>
     <PageTitle title="내 로드맵">
       <Link className="button" to="/tracks/compare">트랙 비교로 로드맵 만들기</Link>
     </PageTitle>
+    {notice && <p role="status" tabIndex={-1} ref={noticeRef} className="callout">{notice}</p>}
     {state.status === 'loading' && <p role="status">로드맵을 확인하는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
       <h2>로드맵을 불러오지 못했습니다</h2>
@@ -38,6 +51,7 @@ export default function MyRoadmaps({ token, onUnauthenticated }) {
           <strong>{item.title}</strong>
           <span className="badge">{visibilityLabels[item.visibility]}</span><span>{item.isRepresentative ? '대표 로드맵' : '내 로드맵'} →</span>
         </Link>
+        <RoadmapActions roadmap={item} others={state.items.length > 1} auth={{ token, onUnauthenticated }} done={changed} />
       </li>)}</ul>)}
   </>;
 }

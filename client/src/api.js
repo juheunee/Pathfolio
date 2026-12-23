@@ -80,3 +80,11 @@ export const getTrackComparison = (token, firstTrackId, secondTrackId, onUnauthe
 
 export const createRoadmap = (token, body, onUnauthenticated) =>
   apiRequest('/roadmaps', { method: 'POST', body: JSON.stringify(body), token, onUnauthenticated });
+
+export const renameRoadmap = (auth, id, title) =>
+  apiRequest('/roadmaps/' + id, { ...auth, method: 'PATCH', body: JSON.stringify({ title }) });
+
+export const setRepresentative = (auth, id) =>
+  apiRequest('/roadmaps/' + id + '/representative', { ...auth, method: 'PUT' });
+
+export const deleteRoadmap = (auth, id) => apiRequest('/roadmaps/' + id, { ...auth, method: 'DELETE' });
