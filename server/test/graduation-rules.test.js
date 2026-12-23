@@ -58,6 +58,24 @@ test("사례 1: 확정 91/130 → 총 부족 39, 모바일 12, 웹공학 9, 전�
   assert.equal(r.notice, "학교 공식 판정 아님");
 });
 
+test("로드맵에 넣은 교양 과목은 일반선택이 아니라 교양 구분과 배분이수 영역에 더함", () => {
+  const card = (courseId, liberalCategory, credits, liberalArea = null) =>
+    ({ itemId: String(courseId), courseId, code: `L${courseId}`, name: `교양${courseId}`, credits, liberalCategory, liberalArea, rules: [] });
+  const r = run([], undefined, [
+    card(901, "LIBERAL_REQUIRED", 2),
+    card(902, "LIBERAL_DISTRIBUTION", 3, "인문학적 상상력"),
+    card(903, "LIBERAL_DISTRIBUTION", 3, "인문학적 상상력"),
+    card(904, "LIBERAL_DISTRIBUTION", 3, "융합적 상상력"),
+    card(905, "LIBERAL_GENERAL", 3),
+  ]);
+  assert.equal(row(r, "LIBERAL_REQUIRED").withPlan, 2);
+  assert.equal(row(r, "LIBERAL_DISTRIBUTION").withPlan, 9);
+  assert.equal(row(r, "LIBERAL_AREAS").withPlan, 2);
+  assert.equal(row(r, "LIBERAL_CREDITS").withPlan, 14);
+  assert.equal(row(r, "LIBERAL_CREDITS").actual, 0);
+  assert.equal(r.info.generalElective.withPlan, 0);
+});
+
 test("사례 2: 수강 중 15학점은 확정에 넣지 않고 계획에만 → 확정 91 유지, 계획 106, 잔여 24, 전필 9/15", () => {
   const inProgress = [
     rec("MAJOR_REQUIRED", MOBILE, 3, null, 2026, "2"), // 고급모바일프로그래밍

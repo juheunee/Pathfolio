@@ -115,7 +115,7 @@ async function loadRoadmapItems(conn, roadmapId) {
     await conn.execute(
       `SELECT i.id AS "itemId", i.kind AS "kind", i.course_id AS "courseId", i.is_retake AS "isRetake",
               i.is_completed AS "isCompleted", c.code AS "code", c.name AS "name", c.credits AS "credits",
-              c.liberal_area AS "liberalArea"
+              c.liberal_category AS "liberalCategory", c.liberal_area AS "liberalArea"
          FROM roadmap_items i
          JOIN roadmap_terms t ON t.id = i.term_id
          LEFT JOIN courses c ON c.id = i.course_id

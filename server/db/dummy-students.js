@@ -70,6 +70,11 @@ export function buildDummyStudents(data) {
   };
   // 트랙 선택 전용 난수(과목 데이터가 늘어도 조합 분포가 바뀌지 않게 분리)
   const trackRnd = random(20261220);
+  // 교양 선택 전용 난수(전공 과목, 성적 분포가 바뀌지 않게 분리)
+  const liberalRnd = random(20261223);
+  // 책자 3개 연도의 2학기에 모두 열린 3학점 선택필수교양
+  const liberalElectives = data.courses.filter((c) => c.liberalArea && c.credits === 3 &&
+    [2024, 2025, 2026].every((y) => c.offeredTerms.some((o) => o.academicYear === y && o.termCode === "2")));
   const grade = () => {
     let r = rnd() * 100;
     for (const [letter, weight] of GRADES) if ((r -= weight) < 0) return letter;
@@ -125,7 +130,7 @@ export function buildDummyStudents(data) {
       for (const t of ["1", "2"]) if (isAlumni || y < CURRENT_YEAR || (y === CURRENT_YEAR && t === "1")) doneTerms.push([y, t]);
     }
 
-    // 들을 과목: 트랙 선택 조건 과목 먼저, 이어서 1, 2트랙 규칙 과목(앞 트랙 우선 인정), 교양 예시 2과목
+    // 들을 과목: 트랙 선택 조건 과목 먼저, 이어서 1, 2트랙 규칙 과목(앞 트랙 우선 인정), 교양 2과목
     const plan = new Map(); // 과목 코드 → { year: 학년, term, category, track }
     const load = new Map(); // "학년-학기" → 넣은 학점
     // 정규학기 상한 18학점(plan-check 의 CREDIT_LIMITS)을 넘으면 다음 학년 같은 학기로 미룸
@@ -164,8 +169,10 @@ export function buildDummyStudents(data) {
       const basic = rulesOf(tracks[0]).find((r) => r.category === "MAJOR_BASIC");
       if (basic) add(basic.course, 1, onlyTerm(basic.course) ?? "1", "MAJOR_BASIC", null);
     }
-    add("SAMPLE-L01", 1, "1", "LIBERAL_REQUIRED", null);
-    add("SAMPLE-L02", 1, "2", "LIBERAL_DISTRIBUTION", null);
+    // 1학년 1학기 영어는 IT공과대학 독해/작문(REQ0311~3), 나머지 단과대학 청취/회화(REQ0421~3). 끝자리는 등급(학업이수가이드 14쪽)
+    const english = ["컴퓨터공학부", "기계전자공학부"].includes(department) ? "REQ031" : "REQ042";
+    add(english + pick([1, 2, 3], liberalRnd), 1, "1", "LIBERAL_REQUIRED", null);
+    add(pick(liberalElectives, liberalRnd).code, 1, "2", "LIBERAL_DISTRIBUTION", null);
 
     // 확정 학기 안이면 성적 원장, 아니면 로드맵 계획 카드
     const items = [];

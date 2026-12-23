@@ -12,6 +12,7 @@ import { latestRecord } from "../plan-check.js";
 export const catalogRouter = Router();
 
 const CATEGORIES = ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"];
+const LIBERAL_CATEGORIES = ["LIBERAL_REQUIRED", "LIBERAL_DISTRIBUTION", "LIBERAL_GENERAL"];
 const TERM_CODES = ["1", "2", "SUMMER", "WINTER", "SANGSANG"];
 const str = (v) => (v == null ? null : String(v));
 
@@ -186,7 +187,7 @@ catalogRouter.get("/tracks/:trackId/courses", requireAuth, async (req, res) => {
 const courseSearchSchema = z.object({
   query: z.string().trim().max(50).optional(),
   trackId: idField.optional(),
-  category: z.enum(CATEGORIES).optional(),
+  category: z.enum([...CATEGORIES, ...LIBERAL_CATEGORIES]).optional(),
   credits: z.coerce.number().int().min(0).max(30).optional(),
   termCode: z.enum(TERM_CODES).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -208,12 +209,13 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
   const result = await withConnection(async (conn) => {
     const r = await conn.execute(
       `SELECT c.id AS "id", c.code AS "code", c.name AS "name", c.credits AS "credits",
-              c.is_industry_project AS "isIndustryProject", c.is_sample AS "isSample", c.source_note AS "sourceNote"
+              c.is_industry_project AS "isIndustryProject", c.is_sample AS "isSample", c.source_note AS "sourceNote",
+              c.liberal_category AS "liberalCategory", c.liberal_area AS "liberalArea"
          FROM courses c
         WHERE c.id > :afterId
           AND (:q IS NULL OR INSTR(LOWER(c.name), :q) > 0 OR INSTR(LOWER(c.code), :q) > 0)
           AND (:credits IS NULL OR c.credits = :credits)
-          AND ((:trackId IS NULL AND :category IS NULL) OR EXISTS (
+          AND ((:trackId IS NULL AND (:category IS NULL OR c.liberal_category = :category)) OR EXISTS (
                 SELECT 1 FROM track_course_rules r
                  WHERE r.course_id = c.id
                    AND (:trackId IS NULL OR r.track_id = :trackId)
@@ -252,6 +254,8 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
     return {
       items: r.rows.map((c) => ({
         ...toCourse(c, offered[c.id]),
+        liberalCategory: c.liberalCategory,
+        liberalArea: c.liberalArea,
         recognitions: recognitions[c.id],
         offeringStatus: p.termCode ? offeringStatus(offered[c.id], p.termCode) : null,
         myRecord: mine[c.id] ?? null,
