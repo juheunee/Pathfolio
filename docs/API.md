@@ -617,16 +617,18 @@ POST 요청(종류별로 대상 칸 하나만):
 ```json
 {
   "id": "2", "title": "2027-1학기 수강신청", "category": "REGISTRATION",
-  "startDate": "2027-02-09", "endDate": "2027-02-12",
+  "startDate": "2027-02-16", "endDate": "2027-02-18",
   "targetGrade": null, "targetYear": 2027, "targetTermCode": "1",
-  "description": null, "sourceNote": "시연용 예시 일정(실제 학사일정 아님)", "isSample": true
+  "description": "4학년, 3학년, 2학년 순서. 학년별 날짜는 학사공지 확인",
+  "sourceNote": "2026학년도 2학기 학업이수가이드 1~2쪽. 학교 사정에 따라 변동 가능", "isSample": false
 }
 ```
 
-- `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과 신청), `OTHER`(기타 학사).
+- `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과), `OTHER`(기타 학사).
 - 날짜는 `YYYY-MM-DD`. `targetGrade` 가 null 이면 전 학년 대상.
 - `targetYear`, `targetTermCode`: 일정이 속한 학기(학년도와 학기 구분). 로드맵 학기 칸에 놓을 때 쓴다(1학기 수강신청은 2월이라 날짜만으로는 칸을 정할 수 없음). 둘 다 있거나 둘 다 null.
-- 시드의 일정 5개는 책자, 가이드에 날짜가 없어 지은 시연용 값(`isSample: true`).
+- 시드의 일정 9개는 2026-2 학업이수가이드 1~2쪽 달력과 졸업사정 학사공지(2026-12-11)의 공식 날짜(`isSample: false`). 학교 사정에 따라 바뀔 수 있어 `sourceNote` 에 출처를 둔다.
+- 화면: 홈은 오늘 이후 끝나는 일정 중 전 학년과 본인 학년 대상 3개를 보여 준다. 로드맵 학기 칸은 `입학년도 + 학년 - 1` 을 학년도로 보고 `targetYear`, `targetTermCode` 가 같은 일정을 보여 준다(휴학 기간은 반영하지 않음).
 
 ### GET /api/v1/academic-events
 
