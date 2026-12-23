@@ -35,7 +35,8 @@ export default function PublicRoadmaps({ token, onUnauthenticated }) {
   </div>;
 }
 
-function Filters({ filters, change, auth: { token, onUnauthenticated } }) {
+// 트랙과 희망 직무 선택지 조회(공개 목록 조건, 관리자의 새 로드맵 작성 공용)
+export function useOptions({ token, onUnauthenticated }) {
   const [{ tracks, jobs }, setOptions] = useState({ tracks: [], jobs: [] });
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -47,6 +48,12 @@ function Filters({ filters, change, auth: { token, onUnauthenticated } }) {
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [token, onUnauthenticated, retry]);
+  return { tracks, jobs, notice: failed && <p role="alert">트랙과 희망 직무 목록을 불러오지 못했습니다. <button type="button" className="button secondary"
+    onClick={() => { setFailed(false); setRetry(n => n + 1); }}>목록 다시 시도</button></p> };
+}
+
+export function Filters({ filters, change, auth }) {
+  const { tracks, jobs, notice } = useOptions(auth);
 
   function field(key, label, choices) {
     const selected = filters.get(key) || '';
@@ -65,10 +72,10 @@ function Filters({ filters, change, auth: { token, onUnauthenticated } }) {
       {field('secondaryTrackId', '제2트랙', tracks)}
       {field('jobId', '희망 직무', jobs)}
       {field('authorType', '작성자', Object.entries(authorTypes).map(([id, name]) => ({ id, name })))}
+      {field('recommended', '추천 여부', [{ id: 'true', name: '추천만' }])}
       <button className="button secondary" onClick={() => change()}>조건 초기화</button>
     </div>
-    {failed && <p role="alert">트랙과 희망 직무 목록을 불러오지 못했습니다. <button className="button secondary"
-      onClick={() => { setFailed(false); setRetry(n => n + 1); }}>목록 다시 시도</button></p>}
+    {notice}
   </section>;
 }
 
@@ -109,8 +116,9 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
 
   return <>
     <div className="split public-sort">
-      <div><h2>로드맵 둘러보기</h2><small>가져오기 수는 로드맵 전체와 카드 한 장을 가져온 횟수의 합계예요.</small></div>
-      <select aria-label="정렬" value={filters.get('sort') || 'RECENT'} onChange={e => change('sort', e.target.value)}>
+      <div><h2>로드맵 둘러보기</h2><small>추천순은 관리자가 추천한 로드맵부터 보여드려요. 가져오기 수는 로드맵 전체와 카드 한 장을 가져온 횟수의 합계예요.</small></div>
+      <select aria-label="정렬" value={filters.get('sort') || 'RECOMMENDED'} onChange={e => change('sort', e.target.value)}>
+        <option value="RECOMMENDED">추천순</option>
         <option value="RECENT">최신순</option>
         <option value="IMPORTS">가져오기 많은 순</option>
       </select>
@@ -131,7 +139,7 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
         : error ? <div role="alert">{error} <button className="button secondary"
           onClick={() => { setError(''); setRequest(page.next); }}>다시 시도</button></div>
         : !page.items.length ? <section className="panel">
-          <h2>{['jobId', 'primaryTrackId', 'secondaryTrackId', 'authorType'].some(key => filters.has(key))
+          <h2>{['jobId', 'primaryTrackId', 'secondaryTrackId', 'authorType', 'recommended'].some(key => filters.has(key))
             ? '조건에 맞는 로드맵이 없습니다.' : '아직 공개된 로드맵이 없습니다.'}</h2>
           <button className="button secondary" onClick={() => change()}>전체 조건으로 보기</button>
         </section>

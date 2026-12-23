@@ -2,8 +2,8 @@ import React, { useRef, useState } from 'react';
 import { deleteRoadmap, renameRoadmap, setRepresentative } from '../api.js';
 import SharingDialog from './SharingDialog.jsx';
 
-// 내 로드맵 목록의 카드별 관리 버튼: 대표 설정, 이름 변경, 삭제
-export default function RoadmapActions({ roadmap, others, auth, done }) {
+// 로드맵 카드별 관리 버튼: 대표 설정, 이름 변경, 삭제. 관리자 화면은 대표 로드맵을 쓰지 않아 representable 을 false 로 전달
+export default function RoadmapActions({ roadmap, others, representable = true, auth, done }) {
   const [mode, setMode] = useState(null);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,7 @@ export default function RoadmapActions({ roadmap, others, auth, done }) {
 
   return <>
     <div className="actions" role="group" aria-label={roadmap.title + ' 관리'}>
-      {!roadmap.isRepresentative && <button type="button" className="button secondary" disabled={busy}
+      {representable && !roadmap.isRepresentative && <button type="button" className="button secondary" disabled={busy}
         onClick={() => run(() => setRepresentative(auth, roadmap.id), `'${roadmap.title}'을(를) 대표 로드맵으로 설정했습니다.`)}>
         대표로 설정</button>}
       <button type="button" className="button secondary" disabled={busy} onClick={() => open('rename')}>이름 변경</button>
