@@ -89,3 +89,24 @@ pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기�
 ### `extracurricular` (비교과)
 
 `{ "category": "카테고리 이름", "sourceUrl": null, "isSample": true, "programs": [ { "title": "프로그램 이름", "points": null, "sourceUrl": null, "isSample": true } ] }`
+
+### `academicPrograms` (학사제도)
+
+로드맵의 '학사제도' 카드(`kind: "ACADEMIC_PROGRAM"`)로 고를 수 있는 제도다. 2026-2 학업이수가이드에서 옮긴 공식 제도라 `isSample: false`이고, 쪽수는 가이드 인쇄 쪽수다. 신청 기간·자격처럼 학기마다 바뀌는 값은 넣지 않고 제도 설명만 둔다.
+
+`{ "name": "복수전공", "type": "MULTI_MAJOR", "description": "…", "sourceNote": "2026-2 학업이수가이드 40쪽", "isSample": false }`
+
+| `type` | 뜻 | 예시 |
+| --- | --- | --- |
+| `MULTI_MAJOR` | 다전공·제3트랙 | 복수전공, 부전공, 연계전공, 제3트랙, 자기설계전공 |
+| `MICRO_DEGREE` | Micro Degree | 유형1, 유형2, 시연 트랙과 관련된 MD 과정 4개 |
+| `SELF_DESIGNED_TERM` | 내가그린학기 | 내가그린학기 |
+| `GLOBAL` | 글로벌리더(교류) | 교환·방문학생 및 어학연수 |
+| `INDUSTRY` | 산학협력(현장실습) | 국내외 현장실습, IPP현장실습·일학습병행, SW·AI 산학협력 |
+| `STARTUP` | 창업실습 | 창업대체학점제 |
+| `CAREER` | 진로탐색 | 진로탐색학점제 |
+| `CREDIT_EXCHANGE` | 학점교류 | 타대학 학점교류 |
+| `GRADUATE_LINK` | 학·석사 연계 | 학·석사 연계교육과정 |
+| `GRADUATION` | 졸업 제도 | 조기졸업 |
+
+계절학기·상상더학기는 카드가 아니라 로드맵 학기 칸으로 추가하므로 여기에 넣지 않는다. Micro Degree 과정은 2026학년도 운영 과정 중 시연 트랙(웹·클라우드, 확장현실, 데이터, 마케팅)과 관련된 것만 넣었다.
