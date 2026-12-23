@@ -1,3 +1,5 @@
+import { courseStatus, plannedCourses } from '../courseStatus.js';
+import { useCourseHistory } from '../components/CourseStatus.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { getMyRoadmaps, getRoadmap, getTracks } from '../api.js';
@@ -56,7 +58,8 @@ export default function Courses({ token, onUnauthenticated }) {
   const terms = map.data?.id === roadmapId ? buildBoard(map.data.terms).years
     .flatMap(y => y.columns.flat().map(s => s.term)).filter(t => t && !t.incomplete) : [];
   const termId = terms.find(t => t.id === term)?.id;
-  const planned = new Set(terms.flatMap(t => t.items.map(i => i.courseId)));
+  const planned = plannedCourses(terms);
+  const { history, loading, notice } = useCourseHistory(token, onUnauthenticated, true);
   const [filters, setFilters] = useState(() => ({ query: params.get('query')?.slice(0, 50) || '' }));
   const [composing, compose] = useState(false);
   const [cursor, setCursor] = useState(null);
@@ -113,7 +116,7 @@ export default function Courses({ token, onUnauthenticated }) {
         </select></label>
         {maps.data?.items.length === 0 && <Link to="/roadmaps">먼저 로드맵을 만들어 주세요.</Link>}
       </div>
-      {maps.notice}{map.notice}
+      {maps.notice}{map.notice}{notice}
       <Filters {...{ filters, change, compose }} tracks={tracks.data?.items || []} />
       {tracks.notice}
       <p>개설 이력은 향후 개설을 보장하지 않습니다. 개설 자료가 없는 과목도 검색됩니다.</p>
@@ -126,15 +129,14 @@ export default function Courses({ token, onUnauthenticated }) {
             <button className="button secondary" disabled={busy} aria-expanded={course === item}
               aria-label={item.name + ' 상세보기'} onClick={e => { trigger.current = e.currentTarget; choose(item); }}>상세보기</button>
           </div>
-          <CourseInfo course={item} />
-          {planned.has(item.id) && <span className="badge">이미 계획에 있음</span>}
+          <CourseInfo course={item} status={courseStatus(item, history, planned)} />
         </article>)}
         {results.loading ? <p role="status">검색 중…</p> : results.error ? <p role="alert">{results.error}
           <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>
           : results.next ? <button className="button secondary" onClick={() => setCursor(results.next)}>더 보기</button>
           : !results.items.length && <p role="status">검색 결과가 없습니다.</p>}
       </div>
-      {course && <CourseDetail key={course.id} {...{ course, auth, roadmapId, termId, busy, setBusy }}
+      {course && <CourseDetail key={course.id} status={courseStatus(course, history, planned)} loading={loading} {...{ course, auth, roadmapId, termId, busy, setBusy }}
         close={() => { choose(null); trigger.current?.focus(); }} />}
     </div>
   </>;
