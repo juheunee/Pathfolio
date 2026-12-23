@@ -1,0 +1,16 @@
+.track-change { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); font-variant-numeric: tabular-nums; }
+.tc-form { display: grid; gap: .8rem; }
+.tc-fields { display: grid; gap: .8rem 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tc-fields label { display: grid; gap: .3rem; font-size: .9rem; color: var(--muted); }
+.tc-fields select { width: 100%; padding: .6rem; font: inherit; color: var(--blue); background: white; border: 1px solid var(--border); border-radius: 8px; font-weight: 700; }
+.tc-form .button { justify-self: start; }
+.tc-basis, .tc-notice { font-size: .9rem; color: var(--muted); }
+.tc-metrics { margin: .8rem 0; }
+.tc-metrics b { color: #9a470b; }
+.tc-scroll { overflow-x: auto; }
+.tc-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .9rem; }
+.tc-table :is(th, td) { padding: .55rem .6rem; text-align: right; border-bottom: 1px solid var(--border); }
+.tc-table th:first-child, .tc-table td:nth-child(2) { text-align: left; }
+.tc-table thead, .tc-table .tc-total { background: #f4f7fc; }
+.tc-table .tc-total td:last-child { font-weight: 700; color: #9a470b; }
+@media (max-width: 950px) { .tc-fields { grid-template-columns: minmax(0, 1fr); } }

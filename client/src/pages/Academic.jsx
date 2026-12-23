@@ -56,6 +56,7 @@ export default function Academic({ profile, token, onUnauthenticated }) {
       <span className="badge">{tab === 'reflection' ? '나만 보기' : '조회 전용'}</span>
       <Link to="/graduation" className="button">졸업 시뮬레이션</Link>
       <Link to="/courses" className="button secondary">교과목 검색 →</Link>
+      {profile.role === 'STUDENT' && <Link to="/track-change" className="button secondary">트랙 변경 시뮬레이션</Link>}
     </PageTitle>
     {sample && <p className="sample-notice"><span className="badge amber">sample</span> 시연용 가상 정보가 포함되어 있습니다. 학교의 공식 학사 판정에 사용할 수 없습니다.</p>}
     {tab !== 'reflection' && <>
