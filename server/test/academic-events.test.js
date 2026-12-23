@@ -118,6 +118,20 @@ test("없는 일정 수정은 404, 학사일정 조회는 로그인 필요", asy
   assert.ok(seeded.body.items.every((e) => typeof e.isSample === "boolean"));
 });
 
+test("시드의 수강신청, 트랙변경 신청 날짜는 학업이수가이드 달력과 같고 출처가 있음", async () => {
+  const { body } = await api(student, "GET", "/academic-events?from=2026-11-01&to=2027-02-28");
+  const find = (title) => body.items.find((e) => e.title === title);
+  const registration = find("2027-1학기 수강신청");
+  assert.deepEqual([registration.startDate, registration.endDate], ["2027-02-16", "2027-02-18"]);
+  assert.deepEqual([registration.targetYear, registration.targetTermCode], [2027, "1"]);
+  const change = find("트랙변경 신청");
+  assert.deepEqual([change.startDate, change.endDate], ["2027-01-18", "2027-01-22"]);
+  for (const e of [registration, change]) {
+    assert.equal(e.isSample, false);
+    assert.ok(e.sourceNote);
+  }
+});
+
 test("관리자가 삭제한 일정은 조회에서 빠지고, 학생 삭제는 403, 없는 일정 삭제는 404", async () => {
   const { body: created } = await api(admin, "POST", "/admin/academic-events",
     event({ title: "테스트 삭제 대상", startDate: "2032-03-02", endDate: "2032-03-06", targetYear: 2032 }));

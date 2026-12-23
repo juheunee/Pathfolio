@@ -369,20 +369,27 @@ try {
     });
   }
 
-  // 학사일정 예시. 책자, 가이드에 날짜가 없어 시연용으로 지은 값(isSample)
-  const SAMPLE_EVENT = "시연용 예시 일정(실제 학사일정 아님)";
+  // 학사일정. 날짜는 2026-2 학업이수가이드 1~2쪽 달력, 졸업사정 일정은 2026-12-11 학사공지 기준
+  // 1~2월의 트랙변경, 수강신청, 등록은 다음 학기 준비 일정이라 대상 학기를 2027-1로 둠
+  const CALENDAR = `${GUIDE} 1~2쪽. 학교 사정에 따라 변동 가능`;
+  const GRADUATION_NOTICE = "2026학년도 전기 졸업사정 절차 및 일정안내(2026-12-11 학사공지). 변동 가능";
   const events = [
-    ["2027-1학기 수강 희망과목 담기", "REGISTRATION", "2027-01-26", "2027-01-28", null, 2027, "1"],
-    ["2027-1학기 수강신청", "REGISTRATION", "2027-02-09", "2027-02-12", null, 2027, "1"],
-    ["2027-1학기 비교과 프로그램 신청", "EXTRACURRICULAR", "2027-03-03", "2027-03-16", null, 2027, "1"],
-    ["2027 여름 계절학기 수강신청", "REGISTRATION", "2027-05-24", "2027-05-26", null, 2027, "SUMMER"],
-    ["2028학년도 트랙 선택 신청", "TRACK_SELECTION", "2027-11-08", "2027-11-12", 1, 2027, "2"],
+    ["트랙선택 신청", "TRACK_SELECTION", "2026-11-02", "2026-11-20", 1, 2026, "2", "2학년 진급 예정 학생 대상. 주말 제외", CALENDAR],
+    ["겨울 계절학기 운영", "OTHER", "2026-12-21", "2027-01-12", null, 2026, "WINTER", null, CALENDAR],
+    ["졸업인정 비교과포인트 마감", "EXTRACURRICULAR", "2027-01-10", "2027-01-10", 4, 2026, "2", "2027년 2월 졸업사정 대상자", GRADUATION_NOTICE],
+    ["1, 2트랙 상호인정 전공과목 이수구분 변경신청", "OTHER", "2027-01-11", "2027-01-13", 4, 2026, "2",
+      "2027년 2월 졸업사정 대상자. 11일 10시부터 13일 15시까지", GRADUATION_NOTICE],
+    ["트랙변경 신청", "TRACK_SELECTION", "2027-01-18", "2027-01-22", null, 2027, "1", "트랙을 선택한 3~7학기 재학생 대상", CALENDAR],
+    ["2027-1학기 수강신청", "REGISTRATION", "2027-02-16", "2027-02-18", null, 2027, "1", "4학년, 3학년, 2학년 순서. 학년별 날짜는 학사공지 확인", CALENDAR],
+    ["2027-1학기 수강신청 1차 정정", "REGISTRATION", "2027-02-19", "2027-02-19", null, 2027, "1", null, CALENDAR],
+    ["2026학년도 전기 학위수여식", "OTHER", "2027-02-19", "2027-02-19", 4, 2026, "2", null, CALENDAR],
+    ["2027-1학기 등록", "OTHER", "2027-02-19", "2027-02-25", null, 2027, "1", "주말 제외", CALENDAR],
   ];
-  for (const [title, category, start, end, grade, year, termCode] of events) {
+  for (const [title, category, start, end, grade, year, termCode, description, note] of events) {
     await conn.execute(
-      `INSERT INTO academic_events (title, category, start_date, end_date, target_grade, target_year, target_term_code, source_note, is_sample)
-       VALUES (:title, :category, TO_DATE(:startDate, 'YYYY-MM-DD'), TO_DATE(:endDate, 'YYYY-MM-DD'), :grade, :year, :termCode, :note, TRUE)`,
-      { title, category, startDate: start, endDate: end, grade, year, termCode, note: SAMPLE_EVENT },
+      `INSERT INTO academic_events (title, category, start_date, end_date, target_grade, target_year, target_term_code, description, source_note, is_sample)
+       VALUES (:title, :category, TO_DATE(:startDate, 'YYYY-MM-DD'), TO_DATE(:endDate, 'YYYY-MM-DD'), :grade, :year, :termCode, :description, :note, FALSE)`,
+      { title, category, startDate: start, endDate: end, grade, year, termCode, description, note },
     );
   }
 
@@ -391,7 +398,7 @@ try {
     `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
       `이수 내역 ${records.length}개, 비교과 포인트 ${pointRecords.length}개, 비교과 카테고리 ${data.extracurricular.length}개, ` +
-      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍, 학사일정 ${events.length}개(예시)`,
+      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍, 학사일정 ${events.length}개`,
   );
 } catch (e) {
   await conn.rollback();
