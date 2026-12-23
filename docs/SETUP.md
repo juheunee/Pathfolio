@@ -121,3 +121,8 @@ pnpm test:server  # 로그인, /me, 401, 로드맵 저장·재조회 (db:migrate
 | `pnpm install` 에서 `ERR_PNPM_IGNORED_BUILDS` | 최신 main 을 받았는지 확인 (`pnpm-workspace.yaml` 의 `allowBuilds` 에 `esbuild`, `oracledb` 가 있어야 함) |
 | `client` 폴더에서 `npm install` 을 했음 | 화면도 pnpm 으로 설치한다. `client/package-lock.json`, `client/node_modules` 를 지우고 맨 위 폴더에서 `pnpm install` |
 | 로그인하면 401 | 비밀번호가 `.env` 의 `DEMO_PASSWORD` 와 다름. 바꿨다면 `pnpm db:seed` |
+
+
+## 학기 회고 · PROG-04
+
+기존 DB는 pnpm db:migrate로 신규 테이블을 적용한다. 기존 데이터를 유지할 때 db:seed를 실행하지 않는다. server/.env의 REFLECTION_RELEASED_TERMS에 확인된 학기만 쉼표로 구분해 지정하고 서버를 다시 시작한다. 미설정 시 회고 조회만 가능하다. 시연 예시는 2024/1,2024/2,2025/1,2025/2 이며 학교 공식 일정을 의미하지 않는다. 별도 서버 사용 시 Vite 실행 환경에 PATHFOLIO_API_TARGET을 지정할 수 있다(기본 http://localhost:4000).

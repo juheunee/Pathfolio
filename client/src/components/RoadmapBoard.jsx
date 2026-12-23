@@ -31,7 +31,8 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan }) {
   const { code, regular, term } = slot;
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
-  return <section className={`panel term${regular ? '' : ' extra-term'}`} aria-label={`${year}학년 ${label}`}>
+  return <section id={roadmapId && term ? 'term-' + term.id : undefined} tabIndex={roadmapId ? -1 : undefined}
+    className={`panel term${regular ? '' : ' extra-term'}`} aria-label={`${year}학년 ${label}`}>
     <div className="term-heading split">
       <h4>{label}</h4>
       {term && <span>카드 {term.items.length}개 · 교과 계획 <strong>

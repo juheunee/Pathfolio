@@ -629,3 +629,22 @@ POST 요청(종류별로 대상 칸 하나만):
 - 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
 - API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
 - API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.
+
+
+## 학기 회고 · PROG-04
+
+STUDENT 전용이며 Bearer 토큰에서 확인한 계정만 대상으로 한다. 응답은 private, no-store.
+
+- GET /api/v1/me/reflections → {items:[학기]}. 본인의 교과 원장 또는 기존 회고가 있는 학기를 반환한다.
+- GET /api/v1/me/reflections/{year}/{termCode} → 학기 한 건. year는 4자리 학년도, termCode는 1, 2, SUMMER, WINTER, SANGSANG 중 하나다.
+- PUT /api/v1/me/reflections/{year}/{termCode} → 200 회고. 생성·수정 공통이며 같은 내용 재전송은 수정 시각도 보존한다.
+
+요청 예시
+
+    {"satisfaction":4,"wentWell":"팀 과제 완료","nextChange":"복습 시간 확보"}
+
+만족도는 정수 1~5, 두 문장은 trim 후 각각 1~500 UTF-16 단위다. 응답 회고에는 createdAt, updatedAt(ISO 8601)이 추가된다. 학기 예시
+
+    {"academicYear":2025,"termCode":"2","resultsPosted":true,"canWrite":true,"recognizedPoints":140,"recordResults":[{"recordId":"6","status":"EARNED"}],"reflection":null}
+
+reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이며 비교과 인정량이 불분명하면 recognizedPoints는 null이다. 400 INVALID_REQUEST, 401 UNAUTHENTICATED, 403 FORBIDDEN, 404 NOT_FOUND(본인 학기 없음), 422 RESULTS_PENDING(작성 미개방 또는 미확정).

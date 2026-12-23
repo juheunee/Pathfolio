@@ -1,3 +1,4 @@
+import { reflections } from "./reflections.js";
 // 로그인한 본인 정보
 import { Router } from "express";
 import { z } from "zod";
@@ -11,6 +12,7 @@ import { NO_BASIS_NOTICE, stringifyIds } from "./progress.js";
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
+meRouter.use("/reflections", reflections);
 
 const trackOrNull = (id, code, name) => (id == null ? null : { id: String(id), code, name });
 
