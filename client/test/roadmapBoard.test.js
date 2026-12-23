@@ -40,7 +40,7 @@ test('invalid terms, duplicate IDs and misplaced cards cannot overwrite or doubl
 test('only course cards count towards planned credits, including completed plans', () => {
   const cards = ['COURSE', 'EXTRACURRICULAR', 'ACADEMIC_PROGRAM', 'EXTERNAL', 'OTHER']
     .map(kind => ({ kind, credits: 3, isCompleted: true }));
-  assert.deepEqual(cards.map(c => itemLabel(c.kind)), ['교과', '비교과', '학사 프로그램', '교외활동', '유형 확인 필요']);
+  assert.deepEqual(cards.map(c => itemLabel(c.kind)), ['교과', '비교과', '학사제도', '교외활동', '유형 확인 필요']);
   assert.equal(courseCredits(cards), 3);
   assert.equal(courseCredits([]), 0);
   assert.equal(courseCredits([...cards, { kind: 'COURSE', credits: null }]), null);

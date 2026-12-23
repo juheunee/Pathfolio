@@ -2,7 +2,7 @@
 const order = ['1', 'SUMMER', '2', 'WINTER', 'SANGSANG'];
 const kinds = new Map([
   ['COURSE', '교과'], ['EXTRACURRICULAR', '비교과'],
-  ['ACADEMIC_PROGRAM', '학사 프로그램'], ['EXTERNAL', '교외활동'],
+  ['ACADEMIC_PROGRAM', '학사제도'], ['EXTERNAL', '교외활동'],
 ]);
 
 export const itemLabel = kind => kinds.get(kind) ?? '유형 확인 필요';
