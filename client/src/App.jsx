@@ -18,11 +18,13 @@ import AdminSchedule from './pages/AdminSchedule.jsx';
 import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
+import Recommend from './pages/Recommend.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리',
-  '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션', '/track-change': '트랙 변경 시뮬레이션' };
+  '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션',
+  '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : path.startsWith('/admin/roadmaps') ? '추천 로드맵 관리'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
@@ -66,8 +68,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
         </> : <>
           <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
-          {/* 학과 둘러보기, 트랙 분석, 조합 비교, 트랙 변경 시뮬레이션(S-22) 모두 '트랙 탐색' 메뉴로 표시 */}
-          <Link to="/explore/departments" aria-current={/^\/(explore|tracks|track-change)(\/|$)/.test(path) ? 'page' : undefined}>
+          {/* 학과 둘러보기, 트랙 분석, 조합 비교, 트랙 추천(S-04/05), 트랙 변경 시뮬레이션(S-22) 모두 '트랙 탐색' 메뉴로 표시 */}
+          <Link to="/explore/departments" aria-current={/^\/(explore|tracks|recommend|track-change)(\/|$)/.test(path) ? 'page' : undefined}>
             <span aria-hidden="true">◇</span>트랙 탐색</Link>
           {/* 로드맵 목록·편집과 재수강 시뮬레이션(S-27) 모두 '내 로드맵' 메뉴로 표시 */}
           <Link to="/roadmaps" aria-current={/^\/(roadmaps|retake)(\/|$)/.test(path) ? 'page' : undefined}>
@@ -101,6 +103,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Retake token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/track-change" element={admin ? <Navigate to="/admin" replace />
             : <TrackChange profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/recommend" element={admin ? <Navigate to="/admin" replace />
+            : <Recommend profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/graduation" element={admin ? <Navigate to="/admin" replace />
             : <Graduation profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
