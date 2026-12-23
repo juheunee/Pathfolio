@@ -1,4 +1,4 @@
-// 학사 기준 데이터 조회: 학부, 트랙, 트랙별 과목, 과목 검색, 1·2트랙 조합 비교(EXPL-01~03, ROAD-01 검색 패널, S-16)
+// 학사 기준 데이터 조회: 학부, 트랙, 트랙별 과목, 과목 검색, 비교과·학사제도·직무 목록, 1·2트랙 조합 비교(EXPL-01~03, ROAD-01 검색 패널, S-16)
 // 모두 로그인 필요(IA: 로그인 전에는 로그인 화면만). 공식 자료와 시연용 생성 행은 isSample, sourceNote 로 구분
 import { Router } from "express";
 import { z } from "zod";
@@ -259,6 +259,42 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
     };
   });
   res.json(result);
+});
+
+// GET /api/v1/extracurricular-programs?query=&categoryId=: 비교과 카드로 추가할 프로그램 목록. id 는 카드 추가의 programId
+catalogRouter.get("/extracurricular-programs", requireAuth, async (req, res) => {
+  const p = parseOrThrow(
+    z.object({ query: z.string().trim().max(50).optional(), categoryId: idField.optional() }),
+    req.query,
+  );
+  const rows = await query(
+    `SELECT p.id AS "id", p.name AS "name", c.id AS "categoryId", c.name AS "categoryName", p.points AS "points",
+            p.offered_term AS "offeredTerm", p.is_sample AS "isSample", p.source_note AS "sourceNote"
+       FROM extracurricular_programs p JOIN extracurricular_categories c ON c.id = p.category_id
+      WHERE (:q IS NULL OR INSTR(LOWER(p.name), :q) > 0)
+        AND (:categoryId IS NULL OR c.id = :categoryId)
+      ORDER BY c.name, p.name, p.id`,
+    { q: p.query ? p.query.toLowerCase() : null, categoryId: p.categoryId ?? null },
+  );
+  res.json({ items: rows.map((r) => ({ ...r, id: String(r.id), categoryId: String(r.categoryId) })), nextCursor: null });
+});
+
+// GET /api/v1/academic-programs: 학사제도 카드로 추가할 제도 목록. id 는 카드 추가의 academicProgramId
+catalogRouter.get("/academic-programs", requireAuth, async (req, res) => {
+  const rows = await query(
+    `SELECT id AS "id", name AS "name", program_type AS "programType", description AS "description",
+            is_sample AS "isSample", source_note AS "sourceNote"
+       FROM academic_programs ORDER BY id`,
+  );
+  res.json({ items: rows.map((r) => ({ ...r, id: String(r.id) })), nextCursor: null });
+});
+
+// GET /api/v1/jobs: 희망 직무 목록. id 는 로드맵 저장과 공개 로드맵 목록 필터의 jobId
+catalogRouter.get("/jobs", requireAuth, async (req, res) => {
+  const rows = await query(
+    `SELECT id AS "id", name AS "name", category AS "category", is_sample AS "isSample" FROM jobs ORDER BY category, name`,
+  );
+  res.json({ items: rows.map((r) => ({ ...r, id: String(r.id) })), nextCursor: null });
 });
 
 // GET /api/v1/track-comparisons?firstTrackId=&secondTrackId=: 1·2트랙 조합 비교(S-08, EXPL-03)

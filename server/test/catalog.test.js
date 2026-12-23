@@ -3,7 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../src/app.js";
-import { initPool, closePool, query } from "../src/db.js";
+import { initPool, closePool, inTransaction, query } from "../src/db.js";
 
 let server;
 let baseUrl;
@@ -129,6 +129,64 @@ test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이
   assert.ok(page2.body.items.every((c) => !ids1.has(c.id)));
 
   assert.equal((await api(enrolled, "GET", "/courses?termCode=FALL")).status, 400);
+});
+
+test("비교과 프로그램 목록: 이름, 카테고리로 거르고 그 id 로 카드 추가", async () => {
+  assert.equal((await api(null, "GET", "/extracurricular-programs")).status, 401);
+  const all = await api(enrolled, "GET", "/extracurricular-programs");
+  assert.equal(all.status, 200);
+  const program = all.body.items.find((p) => p.name === "예시 전공 탐색 특강");
+  assert.deepEqual(Object.keys(program).sort(), [
+    "categoryId", "categoryName", "id", "isSample", "name", "offeredTerm", "points", "sourceNote",
+  ]);
+  assert.equal(program.isSample, true);
+
+  const byCategory = await api(enrolled, "GET", `/extracurricular-programs?categoryId=${program.categoryId}`);
+  assert.ok(byCategory.body.items.some((p) => p.id === program.id));
+  assert.ok(byCategory.body.items.length < all.body.items.length);
+  assert.ok(byCategory.body.items.every((p) => p.categoryId === program.categoryId));
+  const byName = await api(enrolled, "GET", `/extracurricular-programs?query=${encodeURIComponent("탐색 특강")}`);
+  assert.deepEqual(byName.body.items.map((p) => p.id), [program.id]);
+  assert.equal((await api(enrolled, "GET", "/extracurricular-programs?categoryId=abc")).status, 400);
+
+  const roadmap = await newRoadmap(enrolled);
+  const card = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, {
+    termId: termOf(roadmap, 1, "1"), kind: "EXTRACURRICULAR", programId: program.id,
+  });
+  assert.equal(card.status, 201);
+  assert.equal(card.body.programId, program.id);
+});
+
+test("학사제도 목록: 등록된 제도를 유형, 설명, 출처와 함께 반환", async () => {
+  assert.equal((await api(null, "GET", "/academic-programs")).status, 401);
+  const name = `목록 테스트 제도 ${Date.now()}`;
+  await inTransaction((conn) =>
+    conn.execute(
+      `INSERT INTO academic_programs (name, program_type, description, is_sample, source_note)
+       VALUES (:name, 'TEST', '설명', TRUE, '출처')`,
+      { name },
+    ),
+  );
+  try {
+    const { status, body } = await api(enrolled, "GET", "/academic-programs");
+    assert.equal(status, 200);
+    const { id, ...rest } = body.items.find((p) => p.name === name);
+    assert.equal(typeof id, "string");
+    assert.deepEqual(rest, { name, programType: "TEST", description: "설명", isSample: true, sourceNote: "출처" });
+  } finally {
+    await inTransaction((conn) => conn.execute(`DELETE FROM academic_programs WHERE name = :name`, { name }));
+  }
+});
+
+test("직무 목록의 id 로 공개 로드맵을 거름", async () => {
+  assert.equal((await api(null, "GET", "/jobs")).status, 401);
+  const { status, body } = await api(enrolled, "GET", "/jobs");
+  assert.equal(status, 200);
+  const job = body.items.find((j) => j.name === "모바일 앱 개발자");
+  assert.deepEqual(job, { id: job.id, name: "모바일 앱 개발자", category: "IT", isSample: true });
+  const found = await api(enrolled, "GET", `/public/roadmaps?jobId=${job.id}`);
+  assert.ok(found.body.items.length > 0);
+  assert.ok(found.body.items.every((r) => r.job.id === job.id));
 });
 
 test("1·2트랙 조합 비교", async () => {

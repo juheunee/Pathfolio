@@ -67,6 +67,9 @@
 | GET | `/api/v1/tracks/{trackId}` | 트랙 한 개 | 필요 |
 | GET | `/api/v1/tracks/{trackId}/courses[?catalogYear=]` | 트랙 분석: 인정 구분별 과목, 내 이수 기록 | 필요 |
 | GET | `/api/v1/courses` | 과목 검색(이름·코드, 트랙·인정 구분, 학점, 학기 개설 여부, 커서 페이지) | 필요 |
+| GET | `/api/v1/extracurricular-programs[?query=&categoryId=]` | 비교과 프로그램 목록 | 필요 |
+| GET | `/api/v1/academic-programs` | 학사제도 목록 | 필요 |
+| GET | `/api/v1/jobs` | 희망 직무 목록 | 필요 |
 | GET | `/api/v1/track-comparisons?firstTrackId=&secondTrackId=` | 1·2트랙 조합 비교 | 필요 |
 | PATCH | `/api/v1/roadmaps/{id}/visibility` | 공개 범위, 이름·이메일 공개 변경 | 필요 |
 | GET | `/api/v1/public/roadmaps` | 공개 로드맵 목록(PUBLIC, ANONYMOUS) | 필요 |
@@ -304,6 +307,14 @@ POST 요청(종류별로 대상 칸 하나만):
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
 
 항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category" }]`, `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+
+### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
+
+로드맵 카드 추가와 직무 선택에 쓰는 목록. 건수가 적어 한 번에 반환한다(`nextCursor` 는 항상 null). 데이터가 없으면 `items` 는 빈 배열.
+
+- 비교과: `{ "id", "name", "categoryId", "categoryName", "points", "offeredTerm", "isSample", "sourceNote" }`. `id` 를 카드 추가의 `programId` 로 보낸다. `query`(이름에 포함, 50자 이하)와 `categoryId` 로 거른다. `points`, `offeredTerm`(`1`, `2`, `SUMMER`, `WINTER`, `SANGSANG`)은 정보가 없으면 null.
+- 학사제도: `{ "id", "name", "programType", "description", "isSample", "sourceNote" }`. `id` 를 카드 추가의 `academicProgramId` 로 보낸다. `description` 은 null 일 수 있다.
+- 직무: `{ "id", "name", "category", "isSample" }`. `id` 를 로드맵 생성·수정과 공개 로드맵 목록의 `jobId` 로 보낸다.
 
 ### GET /api/v1/track-comparisons?firstTrackId=&secondTrackId=
 
