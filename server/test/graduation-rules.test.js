@@ -132,9 +132,9 @@ test("로드맵 계획 과목: 두 트랙 모두 인정이면 더 모자란 트�
 test("전필이 모자라면 아직 넣지 않은 그 트랙 전필 과목을 보여 줌", () => {
   const r = computeGraduation({
     requirements, tracks: tracksOf(MOBILE, WEB), records: [], plannedCourses: [],
-    requiredCourses: { [MOBILE]: [{ courseId: 7, code: "V021006", name: "고급모바일프로그래밍", credits: 3 }] },
+    requiredCourses: { [MOBILE]: [{ courseId: 7, code: "V021006", name: "고급모바일프로그래밍", credits: 3, recommendedYear: 3 }] },
   });
-  assert.deepEqual(r.missingCourses.map((c) => [c.trackId, c.code]), [[MOBILE, "V021006"]]);
+  assert.deepEqual(r.missingCourses.map((c) => [c.trackId, c.code, c.recommendedYear]), [[MOBILE, "V021006", 3]]);
 });
 
 test("비교과: 학기당 200pt, 넘친 몫은 다음 학기까지만 200pt 한도 이월, 8학기차 400pt", () => {

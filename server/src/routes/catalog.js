@@ -229,13 +229,13 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
     const ids = r.rows.map((c) => c.id);
     const offered = await loadOfferedTerms(conn, ids);
 
-    // 과목마다 어느 트랙에서 무엇으로 인정되는지(가장 최근 교육과정 연도)
+    // 과목마다 어느 트랙에서 무엇으로, 몇 학년 권장으로 인정되는지(가장 최근 교육과정 연도). 권장 학년은 트랙마다 다를 수 있음
     const recognitions = Object.fromEntries(ids.map((id) => [id, []]));
     if (ids.length > 0) {
       const list = inList("c", ids);
       const rr = await conn.execute(
         `SELECT r.course_id AS "courseId", t.id AS "trackId", t.code AS "trackCode", t.name AS "trackName",
-                r.recognition_category AS "category"
+                r.recognition_category AS "category", r.recommended_year AS "recommendedYear"
            FROM track_course_rules r JOIN tracks t ON t.id = r.track_id
           WHERE r.course_id IN (${list.sql})
             AND r.catalog_year = (SELECT MAX(r2.catalog_year) FROM track_course_rules r2 WHERE r2.track_id = r.track_id)
@@ -243,7 +243,8 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
         list.binds,
       );
       for (const x of rr.rows) {
-        recognitions[x.courseId].push({ trackId: String(x.trackId), trackCode: x.trackCode, trackName: x.trackName, category: x.category });
+        recognitions[x.courseId].push({ trackId: String(x.trackId), trackCode: x.trackCode, trackName: x.trackName, category: x.category,
+          recommendedYear: x.recommendedYear ?? null });
       }
     }
     const mine = await loadMyRecords(conn, req.accountId, ids);

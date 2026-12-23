@@ -306,7 +306,7 @@ POST 요청(종류별로 대상 칸 하나만):
 | `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
 
-항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category" }]`, `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
 
 ### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
 
@@ -437,7 +437,7 @@ POST 요청(종류별로 대상 칸 하나만):
 - `eligibleActual`, `eligibleWithPlan`: 실제만, 계획 포함 졸업 요건 충족 여부
 - `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId? }` (비교과 `EXTRACURRICULAR_POINTS` 포함)
 - `missingCredits[]`: 계획까지 넣어도 모자란 요건 `{ key, label, shortBy }`
-- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, isIppOnly }`. `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
+- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, recommendedYear, isIppOnly }`. `recommendedYear` 는 그 트랙 기준 권장 학년(1~4, 없으면 null). `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
 - `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
 - 남의 로드맵은 404.
 
@@ -468,7 +468,7 @@ POST 요청(종류별로 대상 칸 하나만):
   ],
   "eligibleWithPlan": { "before": false, "after": false },
   "missingCredits": [{ "key": "TRACK_TOTAL:3", "label": "빅데이터트랙 합계", "shortBy": 39 }],
-  "missingCourses": [{ "trackId": "3", "trackName": "빅데이터트랙", "courseId": "40", "code": "...", "name": "...", "credits": 3, "isIppOnly": false }],
+  "missingCourses": [{ "trackId": "3", "trackName": "빅데이터트랙", "courseId": "40", "code": "...", "name": "...", "credits": 3, "recommendedYear": 2, "isIppOnly": false }],
   "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "...": "..." },
   "notice": "학교 공식 판정 아님. 실제 트랙과 이수 기록은 바뀌지 않음"
 }

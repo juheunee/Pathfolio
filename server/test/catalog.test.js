@@ -114,6 +114,12 @@ test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이
     required.body.items.every((c) => c.recognitions.some((r) => r.trackId === track.WEB && r.category === "MAJOR_REQUIRED")),
   );
 
+  // 권장 학년은 트랙별 인정 규칙 값(웹공학 전필 V024003 은 2학년), 책자에 표시가 없는 융합교과목은 null
+  const web = byName.body.items.find((c) => c.code === "V024003").recognitions.find((r) => r.trackId === track.WEB);
+  assert.equal(web.recommendedYear, 2);
+  const fusion = (await api(enrolled, "GET", "/courses?query=M020046")).body.items.find((c) => c.code === "M020046");
+  assert.ok(fusion.recognitions.length > 0 && fusion.recognitions.every((r) => r.recommendedYear === null));
+
   // 1학기: 2학기에만 열린다고 확인된 V021006 은 빠지고, 개설 패턴 자료가 없는 과목은 UNKNOWN 으로 남음
   const first = await api(enrolled, "GET", "/courses?termCode=1&limit=50");
   assert.ok(!first.body.items.some((c) => c.code === "V021006"));
