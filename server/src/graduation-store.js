@@ -98,7 +98,7 @@ async function loadTrackRules(conn, trackIds, courseIds) {
   return (
     await conn.execute(
       `SELECT r.track_id AS "trackId", r.course_id AS "courseId", r.recognition_category AS "category",
-              c.code AS "code", c.name AS "name", c.credits AS "credits"
+              r.recommended_year AS "recommendedYear", c.code AS "code", c.name AS "name", c.credits AS "credits"
          FROM track_course_rules r JOIN courses c ON c.id = r.course_id
         WHERE r.track_id IN (${tracks.sql})
           ${courses ? `AND r.course_id IN (${courses.sql})` : ""}
@@ -138,12 +138,14 @@ async function plannedCoursesFor(conn, items, trackIds) {
   }));
 }
 
-// 트랙별 전공필수 과목
+// 트랙별 전공필수 과목(권장 학년은 그 트랙 기준, 책자에 표시가 없으면 null)
 async function loadRequiredCourses(conn, trackIds) {
   const requiredCourses = {};
   for (const r of await loadTrackRules(conn, trackIds)) {
     if (r.category !== "MAJOR_REQUIRED") continue;
-    (requiredCourses[r.trackId] ??= []).push({ courseId: r.courseId, code: r.code, name: r.name, credits: r.credits });
+    (requiredCourses[r.trackId] ??= []).push({
+      courseId: r.courseId, code: r.code, name: r.name, credits: r.credits, recommendedYear: r.recommendedYear ?? null,
+    });
   }
   return requiredCourses;
 }

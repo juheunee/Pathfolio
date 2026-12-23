@@ -10,6 +10,12 @@ const text = z.string().trim().min(1);
 const url = z.string().trim().url().nullish();
 const year = z.number().int().min(2000).max(2100);
 
+// 학사제도 유형: 다전공·제3트랙, Micro Degree, 내가그린학기, 글로벌리더, 산학협력, 창업, 진로탐색, 학점교류, 학·석사 연계, 졸업 제도
+export const ACADEMIC_PROGRAM_TYPES = [
+  "MULTI_MAJOR", "MICRO_DEGREE", "SELF_DESIGNED_TERM", "GLOBAL", "INDUSTRY",
+  "STARTUP", "CAREER", "CREDIT_EXCHANGE", "GRADUATE_LINK", "GRADUATION",
+];
+
 const schema = z.object({
   source: z.object({
     name: text,
@@ -81,6 +87,18 @@ const schema = z.object({
       }),
     )
     .default([]),
+  // 학사제도(로드맵 '학사제도' 카드 대상). type 코드와 뜻은 data/README.md
+  academicPrograms: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        type: z.enum(ACADEMIC_PROGRAM_TYPES),
+        description: z.string().trim().max(2000).nullish(),
+        sourceNote: z.string().trim().max(1000).nullish(),
+        isSample: z.boolean().default(false),
+      }),
+    )
+    .default([]),
 });
 
 // 파일 읽기, 형식 검사, 코드 연결(없는 코드, 중복) 검사 후 데이터 반환
@@ -105,6 +123,7 @@ export function loadAcademicData() {
   const trackCodes = collect(data.tracks.map((t) => t.code), "트랙");
   const courseCodes = collect(data.courses.map((c) => c.code), "과목");
   collect(data.extracurricular.map((c) => c.category), "비교과 카테고리");
+  collect(data.academicPrograms.map((p) => p.name), "학사제도");
 
   // DB 의 (트랙, 과목, 교육과정 연도) 중복 금지 제약과 같은 기준
   const ruleKeys = new Set();
@@ -141,7 +160,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const d = loadAcademicData();
     console.log(
       `academic-data.json 확인 완료: 트랙 ${d.tracks.length}개, 과목 ${d.courses.length}개, ` +
-        `인정 규칙 ${d.rules.length}개, 개설 학기 ${d.courses.reduce((n, c) => n + c.offeredTerms.length, 0)}개, 선수과목 ${d.prerequisites.length}개, 비교과 카테고리 ${d.extracurricular.length}개`,
+        `인정 규칙 ${d.rules.length}개, 개설 학기 ${d.courses.reduce((n, c) => n + c.offeredTerms.length, 0)}개, 선수과목 ${d.prerequisites.length}개, 비교과 카테고리 ${d.extracurricular.length}개, 학사제도 ${d.academicPrograms.length}개`,
     );
   } catch (e) {
     console.error(e.message);

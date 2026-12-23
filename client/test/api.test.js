@@ -1,6 +1,6 @@
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apiRequest, getMe, getRoadmap, login } from '../src/api.js';
+import { apiRequest, deleteRoadmap, getMe, getRoadmap, login, renameRoadmap, setRepresentative } from '../src/api.js';
 
 const originalFetch = globalThis.fetch;
 
@@ -87,5 +87,21 @@ test('track explore helpers call the catalog API paths with the token', async ()
     ['/api/v1/tracks/3/courses', 'GET', 'Bearer t', null],
     ['/api/v1/track-comparisons?firstTrackId=1&secondTrackId=2', 'GET', 'Bearer t', null],
     ['/api/v1/roadmaps', 'POST', 'Bearer t', '{"title":"x","primaryTrackId":"1","secondaryTrackId":"2"}'],
+  ]);
+});
+
+test('이름 변경, 대표 설정, 삭제는 해당 로드맵 주소로 요청하고 본문 없는 204도 성공으로 처리한다', async () => {
+  const calls = [];
+  globalThis.fetch = async (url, { method, body }) => {
+    calls.push([method, url, body && JSON.parse(body)]);
+    return method === 'DELETE' ? new Response(null, { status: 204 }) : Response.json({});
+  };
+  await renameRoadmap({}, '12', '새 이름');
+  await setRepresentative({}, '12');
+  await deleteRoadmap({}, '12');
+  assert.deepEqual(calls, [
+    ['PATCH', '/api/v1/roadmaps/12', { title: '새 이름' }],
+    ['PUT', '/api/v1/roadmaps/12/representative', undefined],
+    ['DELETE', '/api/v1/roadmaps/12', undefined],
   ]);
 });

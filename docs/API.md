@@ -67,6 +67,9 @@
 | GET | `/api/v1/tracks/{trackId}` | 트랙 한 개 | 필요 |
 | GET | `/api/v1/tracks/{trackId}/courses[?catalogYear=]` | 트랙 분석: 인정 구분별 과목, 내 이수 기록 | 필요 |
 | GET | `/api/v1/courses` | 과목 검색(이름·코드, 트랙·인정 구분, 학점, 학기 개설 여부, 커서 페이지) | 필요 |
+| GET | `/api/v1/extracurricular-programs[?query=&categoryId=]` | 비교과 프로그램 목록 | 필요 |
+| GET | `/api/v1/academic-programs` | 학사제도 목록 | 필요 |
+| GET | `/api/v1/jobs` | 희망 직무 목록 | 필요 |
 | GET | `/api/v1/track-comparisons?firstTrackId=&secondTrackId=` | 1·2트랙 조합 비교 | 필요 |
 | PATCH | `/api/v1/roadmaps/{id}/visibility` | 공개 범위, 이름·이메일 공개 변경 | 필요 |
 | GET | `/api/v1/public/roadmaps` | 공개 로드맵 목록(PUBLIC, ANONYMOUS) | 필요 |
@@ -303,7 +306,15 @@ POST 요청(종류별로 대상 칸 하나만):
 | `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
 
-항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category" }]`, `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+
+### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
+
+로드맵 카드 추가와 직무 선택에 쓰는 목록. 건수가 적어 한 번에 반환한다(`nextCursor` 는 항상 null). 데이터가 없으면 `items` 는 빈 배열.
+
+- 비교과: `{ "id", "name", "categoryId", "categoryName", "points", "offeredTerm", "isSample", "sourceNote" }`. `id` 를 카드 추가의 `programId` 로 보낸다. `query`(이름에 포함, 50자 이하)와 `categoryId` 로 거른다. `points`, `offeredTerm`(`1`, `2`, `SUMMER`, `WINTER`, `SANGSANG`)은 정보가 없으면 null.
+- 학사제도: `{ "id", "name", "programType", "description", "isSample", "sourceNote" }`. `id` 를 카드 추가의 `academicProgramId` 로 보낸다. `description` 은 null 일 수 있다.
+- 직무: `{ "id", "name", "category", "isSample" }`. `id` 를 로드맵 생성·수정과 공개 로드맵 목록의 `jobId` 로 보낸다.
 
 ### GET /api/v1/track-comparisons?firstTrackId=&secondTrackId=
 
@@ -426,7 +437,7 @@ POST 요청(종류별로 대상 칸 하나만):
 - `eligibleActual`, `eligibleWithPlan`: 실제만, 계획 포함 졸업 요건 충족 여부
 - `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId? }` (비교과 `EXTRACURRICULAR_POINTS` 포함)
 - `missingCredits[]`: 계획까지 넣어도 모자란 요건 `{ key, label, shortBy }`
-- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, isIppOnly }`. `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
+- `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, recommendedYear, isIppOnly }`. `recommendedYear` 는 그 트랙 기준 권장 학년(1~4, 없으면 null). `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
 - `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
 - 남의 로드맵은 404.
 
@@ -457,7 +468,7 @@ POST 요청(종류별로 대상 칸 하나만):
   ],
   "eligibleWithPlan": { "before": false, "after": false },
   "missingCredits": [{ "key": "TRACK_TOTAL:3", "label": "빅데이터트랙 합계", "shortBy": 39 }],
-  "missingCourses": [{ "trackId": "3", "trackName": "빅데이터트랙", "courseId": "40", "code": "...", "name": "...", "credits": 3, "isIppOnly": false }],
+  "missingCourses": [{ "trackId": "3", "trackName": "빅데이터트랙", "courseId": "40", "code": "...", "name": "...", "credits": 3, "recommendedYear": 2, "isIppOnly": false }],
   "basis": { "admissionYear": 2024, "curriculumType": "융합전공Ⅰ", "...": "..." },
   "notice": "학교 공식 판정 아님. 실제 트랙과 이수 기록은 바뀌지 않음"
 }

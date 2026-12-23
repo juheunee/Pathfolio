@@ -15,11 +15,12 @@ import TrackExplore from './pages/TrackExplore.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
 import AdminSchedule from './pages/AdminSchedule.jsx';
+import Retake from './pages/Retake.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리',
-  '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교' };
+  '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
@@ -62,7 +63,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           {/* 학과 둘러보기, 트랙 분석, 조합 비교 모두 '트랙 탐색' 메뉴로 표시 */}
           <Link to="/explore/departments" aria-current={/^\/(explore|tracks)(\/|$)/.test(path) ? 'page' : undefined}>
             <span aria-hidden="true">◇</span>트랙 탐색</Link>
-          <NavLink to="/roadmaps" end><span aria-hidden="true">▥</span>내 로드맵</NavLink>
+          {/* 로드맵 목록·편집과 재수강 시뮬레이션(S-27) 모두 '내 로드맵' 메뉴로 표시 */}
+          <Link to="/roadmaps" aria-current={/^\/(roadmaps|retake)(\/|$)/.test(path) ? 'page' : undefined}>
+            <span aria-hidden="true">▥</span>내 로드맵</Link>
           <NavLink to="/public/roadmaps"><span aria-hidden="true">◎</span>공개 로드맵</NavLink>
           <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
           <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
@@ -85,6 +88,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
             : <RoadmapEditor key={path} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/retake" element={admin ? <Navigate to="/admin" replace />
+            : <Retake token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/graduation" element={admin ? <Navigate to="/admin" replace />
             : <Graduation profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
