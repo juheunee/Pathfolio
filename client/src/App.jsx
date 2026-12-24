@@ -15,6 +15,7 @@ import TrackExplore from './pages/TrackExplore.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
 import AdminSchedule from './pages/AdminSchedule.jsx';
+import Community from './pages/Community.jsx';
 import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
@@ -27,6 +28,7 @@ const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과�
   '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : path.startsWith('/admin/roadmaps') ? '추천 로드맵 관리'
+  : path.startsWith('/community') ? '커뮤니티'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
@@ -75,7 +77,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Link to="/roadmaps" aria-current={/^\/(roadmaps|retake)(\/|$)/.test(path) ? 'page' : undefined}>
             <span aria-hidden="true">▥</span>내 로드맵</Link>
           <NavLink to="/public/roadmaps"><span aria-hidden="true">◎</span>공개 로드맵</NavLink>
-          <span className="nav-disabled"><span aria-hidden="true">□</span>커뮤니티 <small>준비 중</small></span>
+          <NavLink to="/community"><span aria-hidden="true">□</span>커뮤니티</NavLink>
           <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
           <NavLink to="/graduation"><span aria-hidden="true">◔</span>졸업 시뮬레이션</NavLink>
           <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
@@ -90,6 +92,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/admin/schedule" element={admin
             ? <AdminSchedule token={token} onUnauthenticated={onUnauthenticated} />
             : <Navigate to="/" replace />} />
+          <Route path="/community/*" element={admin ? <Navigate to="/admin" replace />
+            : <Community profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin/roadmaps/:id?" element={admin
             ? <AdminRoadmaps token={token} onUnauthenticated={onUnauthenticated} />
             : <Navigate to="/" replace />} />
@@ -225,7 +229,7 @@ export default function App() {
   </main>;
 
   if (!auth.profile && location.pathname !== '/login')
-    return <Navigate to="/login" state={auth.preserveTarget ? { from: location.pathname } : null} replace />;
+    return <Navigate to="/login" state={auth.preserveTarget ? { from: location.pathname + (location.pathname.startsWith('/community') ? location.search : '') } : null} replace />;
 
   if (auth.profile && location.pathname === '/login')
     return <Navigate to={auth.redirect ?? (auth.profile.role === 'ADMIN' ? '/admin' : '/')} replace />;

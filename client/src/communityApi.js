@@ -1,0 +1,85 @@
+import { apiRequest, getTracks, isRoadmapId } from './api.js';
+
+export const categories = {
+  ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
+};
+
+export const posts = '/community/posts';
+export const lengthOf = text => Array.from(text.trim()).length;
+export const currentTrack = (profile, params) => params.get('trackId') ?? profile.actualPrimaryTrack?.id ?? 'all';
+export const mayEdit = item => item?.isMine === true && item.canEdit === true;
+export const mayDelete = item => item?.isMine === true && item.canDelete === true;
+
+export function feedParams(params, changes = {}) {
+  const next = new URLSearchParams();
+  const values = { ...Object.fromEntries(params), ...changes };
+  if ('trackId' in changes && values.trackId === values.relatedTrackId) delete values.relatedTrackId;
+  if (Object.keys(changes).some(key => key !== 'cursor')) delete values.cursor;
+  for (const key of ['trackId', 'category', 'relatedTrackId', 'query', 'cursor']) {
+    const value = values[key]?.trim();
+    if (value) next.set(key, value);
+  }
+  return next;
+}
+
+export function feedPath(params) {
+  const query = feedParams(params);
+  if (query.get('trackId') === 'all') query.set('limit', '10');
+  return posts + (query.size ? '?' + query : '');
+}
+
+function required(value, name, max) {
+  if (!value.trim() || lengthOf(value) > max) throw new Error(name + ' 입력 범위는 1~' + max + '자입니다.');
+  return value.trim();
+}
+
+export function postBody({ trackId, relatedTrackId, category, title, content }, editing) {
+  if (!isRoadmapId(trackId)) throw new Error('게시할 트랙을 선택해 주세요.');
+  if (!Object.hasOwn(categories, category)) throw new Error('카테고리를 선택해 주세요.');
+  if (relatedTrackId && (!isRoadmapId(relatedTrackId) || trackId === relatedTrackId))
+    throw new Error('관련 트랙은 게시 대상과 다르게 선택해 주세요.');
+  return { ...(!editing && { trackId }), category, relatedTrackId: relatedTrackId || null,
+    title: required(title, '제목', 100), content: required(content, '본문', 5000) };
+}
+
+export const commentBody = content => ({ content: required(content, '댓글', 1000) });
+
+function activeAuth({ token, onUnauthenticated }, signal) {
+  return { token, onUnauthenticated: () => {
+    if (!signal?.aborted) onUnauthenticated?.();
+  } };
+}
+
+export async function readCommunity(path, credentials, signal) {
+  const auth = activeAuth(credentials, signal);
+  const data = path === '/tracks' ? await getTracks(auth.token, auth.onUnauthenticated, signal)
+    : await apiRequest(path, { ...auth, signal });
+  const id = path.match(/^\/community\/posts\/(\d+)$/)?.[1];
+  const validItem = item => isRoadmapId(item?.id) && typeof item.author?.displayName === 'string'
+    && Number.isFinite(Date.parse(item.createdAt));
+  const validPost = item => validItem(item) && item.track?.name && typeof item.title === 'string'
+    && Number.isInteger(item.commentCount);
+  const validRow = path === '/tracks' ? item => isRoadmapId(item?.id) && typeof item.name === 'string'
+    : path.endsWith('/comments') ? item => validItem(item) && typeof item.content === 'string'
+    : item => validPost(item) && typeof item.preview === 'string';
+  if (id ? !validPost(data) || data.id !== id || typeof data.content !== 'string'
+    : !Array.isArray(data?.items) || !data.items.every(validRow)) {
+    throw new Error('응답 형식을 확인할 수 없습니다.');
+  }
+  return data;
+}
+
+export async function loadLatest(path, auth, signal, publish) {
+  try {
+    const data = await readCommunity(path, auth, signal);
+    if (!signal.aborted) publish({ data });
+  } catch (error) {
+    if (!signal.aborted && error.status !== 401) publish({ error });
+  }
+}
+
+export async function writeCommunity(path, method, body, auth, signal) {
+  const data = await apiRequest(path, { ...activeAuth(auth, signal), method, signal, body: JSON.stringify(body) });
+  if (method !== 'DELETE' && !isRoadmapId(data?.id)) throw new Error('저장 결과를 확인할 수 없습니다.');
+  return data;
+}

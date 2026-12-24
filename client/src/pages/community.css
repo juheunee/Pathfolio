@@ -1,0 +1,131 @@
+.community {
+  min-width: 0;
+  width: min(100%, 1080px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+.community :is(button, a, input, select) { min-height: 42px; }
+.community :is(input, select, textarea) {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  background: white;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .6rem .75rem;
+}
+.community textarea { display: block; line-height: 1.65; resize: vertical; }
+.community select:disabled { background: #edf2f8; opacity: 1; }
+.community .cm-link, .cm-back {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  text-decoration: none;
+  color: var(--blue);
+  border: 0;
+  background: none;
+  padding: 0 .25rem;
+  font-weight: 700;
+  font-size: .92rem;
+}
+.community .cm-link:hover, .cm-back:hover { text-decoration: underline; }
+.community .cm-danger { color: #9b1c1c; }
+.cm-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1rem; }
+.cm-head h1 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.cm-head > p { color: var(--muted); grid-column: 1 / -1; font-size: .94rem; }
+.cm-section { display: flex; gap: .65rem; align-items: center; font-weight: 700; color: var(--blue); font-size: .88rem; margin-bottom: .4rem; }
+.cm-switch, .cm-tabs, .cm-tools, .cm-tools form, .cm-pages, .cm-tags, .cm-byline {
+  display: flex;
+  gap: .55rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cm-switch button, .cm-tabs button {
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 700;
+  padding: .5rem .8rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--muted);
+}
+.cm-switch button:hover, .cm-tabs button:hover, .cm-options button:hover { background: var(--light); }
+.cm-switch button[aria-pressed=true] { color: white; background: var(--blue); border-color: var(--blue); }
+.cm-switch button > span:not([aria-hidden])::after { content: ' · '; }
+.cm-switch button:last-child { margin-left: auto; color: var(--blue); }
+.cm-list { background: white; border: 1px solid var(--border); border-radius: 12px; }
+.cm-tabs { padding: .35rem 1rem 0; gap: .2rem; border-bottom: 1px solid var(--border); }
+.cm-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; padding-block: .8rem; }
+.cm-tabs button[aria-pressed=true] { color: var(--blue); border-color: var(--blue); }
+.cm-tools { padding: .85rem 1.25rem; background: #f7faff; border-bottom: 1px solid var(--border); font-size: .93rem; }
+.cm-tools select { width: min(100%, 15rem); }
+.cm-tools form { flex: 1 1 17rem; min-width: 0; }
+.cm-tools input { flex: 1; width: auto; }
+.cm-tools form .form-error { flex-basis: 100%; }
+.cm-row { display: grid; gap: .35rem; padding: 1rem 1.4rem; text-decoration: none; color: inherit; }
+.cm-row + .cm-row, .cm-thread article + article, .cm-pages { border-top: 1px solid var(--border); }
+.cm-row:hover { background: #f7faff; }
+.cm-row:hover h2 { color: var(--blue); }
+.cm-row h2 { font-size: 1.08rem; line-height: 1.45; }
+.cm-row p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: .94rem;
+}
+.cm-tags, .cm-byline, .cm-count { color: var(--muted); font-size: .84rem; }
+.cm-count { font-weight: 700; color: var(--blue); }
+.cm-byline span:first-child { font-weight: 700; }
+.cm-pages { padding: 1rem; justify-content: center; }
+.cm-message { display: grid; justify-items: center; gap: .8rem; padding: 2.5rem 1rem; text-align: center; font-size: 1rem; }
+.cm-message[role=alert] { color: #9b1c1c; }
+.cm-dialog { max-height: 85dvh; }
+.cm-dialog input { margin: .5rem 0; }
+.cm-options { overflow: auto; max-height: 50dvh; }
+.cm-options button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; border: 0; background: white; padding: .85rem .55rem; color: inherit; }
+.cm-options button[aria-pressed=true] { background: var(--light); color: var(--blue); font-weight: 700; }
+.cm-article h1 { font-size: clamp(1.35rem, 2.5vw, 1.8rem); line-height: 1.45; }
+.cm-body { white-space: pre-wrap; line-height: 1.8; }
+.cm-article .cm-body { border-top: 1px solid var(--border); padding: 1.4rem 0; }
+.cm-thread article { padding-block: .55rem; }
+.cm-thread form { display: grid; gap: .6rem; margin-top: .75rem; }
+.cm-thread small, .cm-editor small { color: var(--muted); font-weight: 400; }
+.cm-editor fieldset { min-width: 0; border: 0; margin: 0; padding: 0; gap: 1.25rem; }
+.cm-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.cm-editor label { display: grid; min-width: 0; gap: .4rem; font-weight: 700; }
+.cm-editor small { text-align: right; }
+@media (max-width: 940px) {
+  .cm-fields { grid-template-columns: 1fr; }
+  .cm-switch button:last-child { margin-left: 0; }
+  .cm-tabs { gap: .15rem; padding-inline: .6rem; }
+  .cm-tabs button { padding: .5rem; }
+}
+@media (max-width: 620px) {
+  .community { gap: .75rem; }
+  .community :is(button, a, input, select) { min-height: 44px; }
+  .cm-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+  .cm-switch button { font-size: .86rem; padding: .45rem; }
+  .cm-switch button > span:not([aria-hidden]) { display: block; margin-bottom: .15rem; font-size: .76rem; font-weight: 400; }
+  .cm-switch button > span:not([aria-hidden])::after { content: ''; }
+  .cm-head p { word-break: keep-all; }
+  .cm-tabs { display: grid; grid-template-columns: 1.4fr 1fr 1fr; padding: .4rem; }
+  .cm-tabs button { padding-inline: 0; font-size: .82rem; }
+  .cm-tabs button[aria-pressed=true] { background: var(--light); border-radius: 6px; }
+  .cm-tools { padding: .7rem; }
+  .cm-tools select { width: 100%; }
+  .cm-tools form { flex-basis: 100%; }
+  .cm-row, .community .panel { padding: .95rem; }
+  .cm-row .split, .cm-byline { gap: .35rem; }
+  .cm-byline, .cm-count { font-size: .79rem; }
+  .cm-head h1 { font-size: 1.29rem; }
+  .community .cm-link { padding-inline: .4rem; }
+  .layout:has(.community) main { min-width: 0; padding: 1rem .75rem; }
+}

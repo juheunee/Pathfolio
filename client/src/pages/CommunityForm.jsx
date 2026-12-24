@@ -1,0 +1,117 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { isRoadmapId } from '../api.js';
+import { categories, currentTrack, lengthOf, mayEdit, postBody, posts } from '../communityApi.js';
+import { Feedback, TrackOptions, useRead, useWrite } from '../components/CommunityShared.jsx';
+import PageTitle from '../components/PageTitle.jsx';
+
+function useDraftWarning(dirty) {
+  useEffect(() => {
+    if (!dirty) return;
+    const discard = () => window.confirm('저장하지 않은 내용을 버리고 이동할까요?');
+    function link(e) {
+      if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (e.target.closest('a[href], .logout') && !discard()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    function unload(e) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+    const index = history.state?.idx;
+    function back(e) {
+      const delta = index - e.state?.idx;
+      if (delta && !discard()) {
+        e.stopImmediatePropagation();
+        history.go(delta);
+      }
+    }
+    document.addEventListener('click', link, true);
+    window.addEventListener('beforeunload', unload);
+    window.addEventListener('popstate', back, true);
+    return () => {
+      document.removeEventListener('click', link, true);
+      window.removeEventListener('beforeunload', unload);
+      window.removeEventListener('popstate', back, true);
+    };
+  }, [dirty]);
+}
+
+export default function CommunityForm({ profile, auth, tracks, back }) {
+  const { postId } = useParams();
+  const [params] = useSearchParams();
+  const result = useRead(isRoadmapId(postId) ? posts + '/' + postId : null, auth);
+  const post = result.data;
+  if (postId && !isRoadmapId(postId)) return <Link to={back}>잘못된 게시글 주소입니다. 목록으로</Link>;
+  return <>
+    <PageTitle title={postId ? '게시글 수정' : '글쓰기'} />
+    <Feedback result={tracks} loading="트랙을 불러오는 중…" />
+    {postId && <Feedback result={result} loading="게시글을 불러오는 중…" />}
+    {post && !mayEdit(post) && <p role="alert">이 게시글을 수정할 권한이 없습니다.</p>}
+    {tracks.data && (!postId || mayEdit(post)) ?
+      <Editor {...{ auth, post, back }} tracks={tracks.data.items} selected={currentTrack(profile, params)} />
+      : <Link to={back}>목록으로</Link>}
+  </>;
+}
+
+function Editor({ auth, post, tracks, selected, back }) {
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const save = useWrite(auth);
+  const initial = {
+    trackId: post?.track.id ?? tracks.find(t => t.id === selected)?.id ?? '',
+    category: post?.category ?? '', relatedTrackId: post?.relatedTrack?.id ?? '',
+    title: post?.title ?? '', content: post?.content ?? '',
+  };
+  const [draft, setDraft] = useState(initial);
+  const editing = !!post;
+  const dirty = Object.keys(initial).some(key => draft[key] !== initial[key]);
+  useDraftWarning(dirty);
+  const detail = posts + '/' + post?.id;
+  function field(name) {
+    return { value: draft[name], onChange: e => {
+      const value = e.target.value;
+      save.clear();
+      setDraft({ ...draft, [name]: value,
+        ...(name === 'trackId' && value === draft.relatedTrackId && { relatedTrackId: '' }) });
+    } };
+  }
+  function submit(e) {
+    e.preventDefault();
+    save.send(editing ? detail : posts, editing ? 'PATCH' : 'POST', () => postBody(draft, editing), data => {
+      const destination = editing ? search : '?trackId=' + draft.trackId;
+      navigate(posts + '/' + data.id + destination, { replace: true, state: editing ? state : null });
+    });
+  }
+  if ([403, 404].includes(save.error?.status)) return <div role="alert">
+    {save.error.status === 404 ? '삭제되었거나 볼 수 없는 게시글입니다.' : '게시글을 저장할 권한이 없습니다.'} <Link to={back}>목록으로</Link>
+  </div>;
+  return <form className="cm-editor panel" onSubmit={submit}>
+    <fieldset disabled={save.busy}>
+      <div className="cm-fields">
+        <label>게시 대상 트랙<select {...field('trackId')} disabled={editing}>
+          <option value="">트랙 선택</option><TrackOptions tracks={tracks} />
+        </select></label>
+        <label>카테고리<select {...field('category')}>
+          <option value="">카테고리 선택</option>
+          {Object.entries(categories).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select></label>
+        <label>관련 트랙 (선택)<select {...field('relatedTrackId')}>
+          <option value="">없음</option><TrackOptions tracks={tracks} exclude={draft.trackId} />
+        </select></label>
+      </div>
+      <label>제목<input {...field('title')} placeholder="질문이나 경험을 한 줄로 정리해 주세요" />
+        <small>{lengthOf(draft.title)} / 100자</small></label>
+      <label>본문<textarea {...field('content')} rows={12} placeholder="나누고 싶은 내용을 작성해 주세요" />
+        <small>{lengthOf(draft.content)} / 5,000자</small></label>
+    </fieldset>
+    {save.error && <p role="alert" className="form-error">{save.error.message}</p>}
+    <div className="actions">
+      {!save.busy && <Link to={editing ? detail + search : back} state={state} className="button secondary">취소</Link>}
+      <button className="button" disabled={save.busy || (editing && !dirty)}>
+        {save.busy ? '저장 중…' : editing ? '수정 저장' : '등록'}</button>
+    </div>
+  </form>;
+}
