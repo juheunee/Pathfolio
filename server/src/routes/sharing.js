@@ -6,6 +6,7 @@ import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { badRequest, conflict, notFound, parseOrThrow, unprocessable } from "../errors.js";
 import { assertTerm, idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
+import { recognizingTracks } from "../graduation-store.js";
 import { RETAKE_GRADES, checkCoursePlacement, latestRecord, throwIfBlocked } from "../plan-check.js";
 import { insertItem } from "./roadmap-items.js";
 
@@ -345,8 +346,8 @@ sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
     );
     // 학년, 학기가 같은 새 학기 칸으로 카드 연결
     await conn.execute(
-      `INSERT INTO roadmap_items (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, sort_order)
-       SELECT :roadmapId, nt.id, i.kind, i.course_id, i.program_id, i.academic_program_id, i.custom_title, i.sort_order
+      `INSERT INTO roadmap_items (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, recognized_track_id, sort_order)
+       SELECT :roadmapId, nt.id, i.kind, i.course_id, i.program_id, i.academic_program_id, i.custom_title, i.recognized_track_id, i.sort_order
          FROM roadmap_items i
          JOIN roadmap_terms ot ON ot.id = i.term_id
          JOIN roadmap_terms nt ON nt.roadmap_id = :roadmapId AND nt.plan_year = ot.plan_year AND nt.term_code = ot.term_code
@@ -398,7 +399,8 @@ sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req,
     const [source] = (
       await conn.execute(
         `SELECT i.roadmap_id AS "sourceRoadmapId", r.owner_id AS "ownerId", i.kind AS "kind", i.course_id AS "courseId",
-                i.program_id AS "programId", i.academic_program_id AS "academicProgramId", i.custom_title AS "customTitle"
+                i.program_id AS "programId", i.academic_program_id AS "academicProgramId", i.custom_title AS "customTitle",
+                i.recognized_track_id AS "recognizedTrackId"
            FROM roadmap_items i JOIN roadmaps r ON r.id = i.roadmap_id JOIN accounts a ON a.id = r.owner_id
           WHERE i.id = :sourceItemId AND ${VISIBLE_TO_VIEWER}`,
         { sourceItemId, viewerId: req.accountId },
@@ -409,6 +411,7 @@ sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req,
       throw badRequest("입력값을 확인해 주세요.", [{ field: "sourceItemId", message: "내 로드맵의 카드는 가져올 수 없습니다." }]);
     }
     let isRetake = false;
+    let recognizedTrackId = null;
     if (source.kind === "COURSE") {
       // 가져오기 요청에는 재수강 표시 칸이 없어 내 마지막 성적이 C+ 이하면 재수강 카드로 저장(수강 중, B0 이상은 배치 검사가 막음)
       const records = (
@@ -422,9 +425,12 @@ sharingRouter.post("/roadmaps/:roadmapId/items/import", requireAuth, async (req,
       throwIfBlocked(
         await checkCoursePlacement(conn, { roadmapId, accountId: req.accountId, termId, courseId: source.courseId, isRetake }),
       );
+      // 원본이 고른 인정 트랙은 내 로드맵 조합에서도 고를 수 있을 때만 복사
+      const tracks = await recognizingTracks(conn, roadmapId, source.courseId);
+      recognizedTrackId = tracks.find((t) => t.id === source.recognizedTrackId)?.id ?? null;
     }
 
-    const itemId = await insertItem(conn, roadmapId, termId, { ...source, isRetake });
+    const itemId = await insertItem(conn, roadmapId, termId, { ...source, isRetake, recognizedTrackId });
     await conn.execute(
       `INSERT INTO roadmap_import_events
          (source_roadmap_id, source_item_id, imported_by_id, target_roadmap_id, target_item_id, import_kind, request_key)

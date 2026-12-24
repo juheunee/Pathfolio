@@ -294,6 +294,26 @@ test("카드 가져오기: 내 학기 칸 맨 뒤에 복사, 완료 표시와 �
   assert.equal(await importCountOf(shared.id), 2);
 });
 
+test("가져온 카드의 인정 트랙: 통째 복사본은 유지, 카드 1장은 내 로드맵 조합에 그 트랙이 있을 때만 복사", async () => {
+  const shared = await createShared("PUBLIC", { showName: true });
+  const added = await api(owner, "POST", `/roadmaps/${shared.id}/items`, {
+    termId: shared.terms[0].id, kind: "COURSE", courseId, recognizedTrackId: tracks[1],
+  });
+  assert.equal(added.status, 201);
+
+  const copy = (await importRoadmap(stranger, shared.id, randomUUID())).body;
+  assert.equal(copy.terms[0].items[0].recognizedTrackId, tracks[1]);
+
+  const importTo = async (secondaryTrackId) => {
+    const target = (await api(stranger, "POST", "/roadmaps", { title: TITLE, primaryTrackId: tracks[0], secondaryTrackId })).body;
+    return importCard(stranger, target.id, { sourceItemId: added.body.id, termId: target.terms[0].id }, randomUUID());
+  };
+  assert.equal((await importTo(tracks[1])).body.recognizedTrackId, tracks[1]);
+  const other = await importTo(tracks[2]);
+  assert.equal(other.status, 201);
+  assert.equal(other.body.recognizedTrackId, null);
+});
+
 test("C+ 이하로 이수한 과목 카드는 재수강 카드로 가져오고, 이수 기록 없는 계정은 일반 카드로 가져옴", async () => {
   // 시드 졸업생 PUBLIC 로드맵의 알고리즘(V020010) 카드, demo-enrolled 는 이 과목을 C+ 로 이수
   const [alumni] = (await api(owner, "GET", "/public/roadmaps?authorType=ALUMNI")).body.items;

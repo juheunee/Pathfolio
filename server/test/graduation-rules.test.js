@@ -132,6 +132,19 @@ test("재수강: 학점은 한 번만, 최근 확정 성적 적용, F 는 0학�
   assert.equal(row(r, "TOTAL_CREDITS").withPlan, 3);
 });
 
+test("인정 트랙을 고른 계획 과목은 그 트랙에만 더하고, 이 조합에 없는 트랙을 골랐으면 자동 배정", () => {
+  const both = [{ trackId: MOBILE, category: "MAJOR_REQUIRED" }, { trackId: WEB, category: "MAJOR_ELECTIVE" }];
+  const card = (recognizedTrackId) => [{ itemId: "1", courseId: 950, code: "C950", name: "과목", credits: 3, recognizedTrackId, rules: both }];
+  const planned = (trackId, tracks) => {
+    const r = run([], tracks, card(trackId));
+    return [row(r, `TRACK_TOTAL:${MOBILE}`).withPlan, row(r, `TRACK_MAJOR_ELECTIVE:${WEB}`).withPlan, row(r, "TOTAL_CREDITS").withPlan, r.plannedAssignments[0].assumed];
+  };
+  assert.deepEqual(planned(MOBILE), [3, 0, 3, false]);
+  assert.deepEqual(planned(WEB), [0, 3, 3, false]);
+  assert.deepEqual(planned(null), [0, 3, 3, true]); // 전선 21 이 전필 15 보다 더 모자람
+  assert.deepEqual(planned(BA), [0, 3, 3, true]);
+});
+
 test("로드맵 계획 과목: 두 트랙 모두 인정이면 더 모자란 트랙에 배정, 어느 트랙에도 없으면 일반선택", () => {
   const records = [rec("MAJOR_REQUIRED", MOBILE, 3), rec("MAJOR_REQUIRED", MOBILE, 3)];
   const both = [{ trackId: MOBILE, category: "MAJOR_REQUIRED" }, { trackId: WEB, category: "MAJOR_REQUIRED" }];

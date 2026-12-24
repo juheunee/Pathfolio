@@ -100,7 +100,7 @@ const sumAll = (b) =>
  * @param input.requirements buildRequirements 결과
  * @param input.tracks [{ id, name }] 로드맵의 1·2트랙(순서대로)
  * @param input.records 본인 교과 이수 원장 [{ courseId, courseCode, courseName, takenYear, termCode, gradeLetter, earnedCredits, recordCategory, recognizedTrackId, liberalArea }]
- * @param input.plannedCourses 로드맵 교과 카드 [{ itemId, courseId, code, name, credits, isRetake, liberalArea, rules: [{ trackId, category }] }] (rules 는 로드맵 두 트랙의 인정 구분만)
+ * @param input.plannedCourses 로드맵 교과 카드 [{ itemId, courseId, code, name, credits, isRetake, liberalArea, recognizedTrackId, rules: [{ trackId, category }] }] (rules 는 로드맵 두 트랙의 인정 구분만)
  * @param input.requiredCourses 트랙별 전공필수 과목 { trackId: [{ courseId, code, name, credits, recommendedYear }] }
  * @param input.points 비교과 인정 결과(computePoints)
  */
@@ -137,11 +137,13 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
       withPlan.GENERAL_ELECTIVE += p.credits;
       target = { bucket: "GENERAL_ELECTIVE" };
     } else {
-      // 두 트랙 모두에 인정되는 과목은 같은 구분에서 더 모자란 트랙에 배정(동률이면 1트랙). 학교 배정 규칙 확인 전 가정
+      // 두 트랙 모두에 인정되는 과목은 학생이 고른 트랙에 배정. 고르지 않았거나 고른 트랙이 이 조합에 없으면
+      // 같은 구분에서 더 모자란 트랙에 배정했다고 가정(동률이면 1트랙)
+      const chosen = rules.find((r) => r.trackId === p.recognizedTrackId);
       const need = (r) => (req.track[r.category] ?? 0) - withPlan.tracks[r.trackId][r.category];
-      const pick = [...rules].sort((a, b) => need(b) - need(a) || trackIds.indexOf(a.trackId) - trackIds.indexOf(b.trackId))[0];
+      const pick = chosen ?? [...rules].sort((a, b) => need(b) - need(a) || trackIds.indexOf(a.trackId) - trackIds.indexOf(b.trackId))[0];
       withPlan.tracks[pick.trackId][pick.category] += p.credits;
-      target = { bucket: pick.category, trackId: pick.trackId, assumed: rules.length > 1 };
+      target = { bucket: pick.category, trackId: pick.trackId, assumed: !chosen && rules.length > 1 };
     }
     assignments.push({ itemId: p.itemId, code: p.code, credits: p.credits, ...target });
   }

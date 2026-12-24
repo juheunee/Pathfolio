@@ -6,6 +6,7 @@ import { requireAuth } from "../auth.js";
 import { badRequest, notFound, parseOrThrow } from "../errors.js";
 import { assertExists, assertOwnRoadmap, atLeastOne, idField, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
 import { checkCoursePlacement } from "../plan-check.js";
+import { selectableTracks } from "../graduation-store.js";
 import { termsRouter } from "./roadmap-terms.js";
 import { itemsRouter } from "./roadmap-items.js";
 import { milestonesRouter } from "./milestones.js";
@@ -94,9 +95,9 @@ roadmapsRouter.patch("/:roadmapId", async (req, res) => {
         { roadmapId },
       )
     ).rows;
-    if ((body.primaryTrackId ?? current.primaryTrackId) === (body.secondaryTrackId ?? current.secondaryTrackId)) {
-      throw sameTracks();
-    }
+    const primaryTrackId = body.primaryTrackId ?? current.primaryTrackId;
+    const secondaryTrackId = body.secondaryTrackId ?? current.secondaryTrackId;
+    if (primaryTrackId === secondaryTrackId) throw sameTracks();
     if (body.primaryTrackId) await assertExists(conn, "tracks", body.primaryTrackId, "primaryTrackId");
     if (body.secondaryTrackId) await assertExists(conn, "tracks", body.secondaryTrackId, "secondaryTrackId");
     if (body.jobId) await assertExists(conn, "jobs", body.jobId, "jobId");
@@ -105,6 +106,12 @@ roadmapsRouter.patch("/:roadmapId", async (req, res) => {
     await conn.execute(
       `UPDATE roadmaps SET ${keys.map((k) => `${COLUMNS[k]} = :${k}`).join(", ")} WHERE id = :roadmapId`,
       { ...body, roadmapId },
+    );
+    // 바꾼 조합에 없는 트랙을 인정 트랙으로 고른 카드는 선택 해제
+    await conn.execute(
+      `UPDATE roadmap_items SET recognized_track_id = NULL
+        WHERE roadmap_id = :roadmapId AND recognized_track_id NOT IN (:primaryTrackId, :secondaryTrackId)`,
+      { roadmapId, primaryTrackId, secondaryTrackId },
     );
     return loadRoadmap(conn, roadmapId, req.accountId);
   });
@@ -142,6 +149,7 @@ roadmapsRouter.put("/:roadmapId/representative", async (req, res) => {
 
 // POST /api/v1/roadmaps/:roadmapId/plan-check: 교과 카드를 학기 칸에 놓기 전 확인(저장하지 않음, ROAD-02)
 // 새 카드는 courseId(+isRetake), 이미 있는 카드를 옮길 때는 itemId 를 보낸다. 카드 저장 API 도 같은 규칙으로 다시 검사
+// 응답의 selectableTracks 는 학생이 인정 트랙을 고를 수 있는 과목일 때만 채움
 const planCheckSchema = z
   .object({
     termId: idField,
@@ -173,7 +181,7 @@ roadmapsRouter.post("/:roadmapId/plan-check", async (req, res) => {
       if (!item) throw notFound("교과 카드를 찾을 수 없습니다.");
       ({ courseId, isRetake } = item);
     }
-    return checkCoursePlacement(conn, {
+    const check = await checkCoursePlacement(conn, {
       roadmapId,
       accountId: req.accountId,
       termId: body.termId,
@@ -181,6 +189,7 @@ roadmapsRouter.post("/:roadmapId/plan-check", async (req, res) => {
       isRetake,
       excludeItemId: body.itemId,
     });
+    return { ...check, selectableTracks: await selectableTracks(conn, { roadmapId, accountId: req.accountId, courseId }) };
   });
   res.json(result);
 });

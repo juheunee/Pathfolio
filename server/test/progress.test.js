@@ -123,6 +123,67 @@ test("졸업 시뮬레이션: 교양 카드는 과목의 교양 구분대로 계
   }
 });
 
+test("인정 트랙 선택: 고른 트랙에만 계획 학점을 더하고, 고르지 않으면 자동 배정(가정)", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  const termId = roadmap.terms.find((t) => t.planYear === 4 && t.termCode === "2").id;
+  const items = `/roadmaps/${roadmap.id}/items`;
+  const add = (code, extra) => api(enrolled, "POST", items, { termId, kind: "COURSE", courseId: course[code], ...extra });
+  const planned = async () => {
+    const { body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`);
+    const [a] = body.plannedAssignments;
+    return [
+      req(body, `TRACK_MAJOR_ELECTIVE:${track.MOBILE}`).withPlan, req(body, `TRACK_MAJOR_ELECTIVE:${track.WEB}`).withPlan,
+      req(body, "TOTAL_CREDITS").withPlan, a.assumed,
+    ];
+  };
+
+  // 시스템프로그래밍(V020016)은 두 트랙 모두 전공선택. 전선은 모바일 18, 웹공학 15 취득
+  const added = await add("V020016", { recognizedTrackId: track.MOBILE });
+  assert.equal(added.status, 201);
+  assert.equal(added.body.recognizedTrackId, track.MOBILE);
+  assert.deepEqual(await planned(), [21, 15, 88, false]);
+
+  const patch = (recognizedTrackId) => api(enrolled, "PATCH", `${items}/${added.body.id}`, { recognizedTrackId });
+  assert.equal((await patch(track.WEB)).body.recognizedTrackId, track.WEB);
+  assert.deepEqual(await planned(), [18, 18, 88, false]);
+  assert.equal((await patch(null)).body.recognizedTrackId, null);
+  assert.deepEqual(await planned(), [18, 18, 88, true]);
+
+  // 로드맵 조합에 없는 트랙, 그 과목을 인정하지 않는 트랙, 교과가 아닌 카드는 400
+  for (const r of [await patch(track.BIGDATA), await add("V021006", { recognizedTrackId: track.WEB })]) {
+    assert.equal(r.status, 400);
+    assert.equal(r.body.error.details[0].field, "recognizedTrackId");
+  }
+  const activity = await api(enrolled, "POST", items, { termId, kind: "EXTERNAL", customTitle: "동아리" });
+  assert.equal((await api(enrolled, "PATCH", `${items}/${activity.body.id}`, { recognizedTrackId: track.WEB })).status, 400);
+});
+
+test("배치 검사의 인정 트랙 후보: 두 트랙이 인정하는 과목만, 이미 이수한 과목은 성적표 기준이라 빈 목록", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  const termId = roadmap.terms.find((t) => t.planYear === 4 && t.termCode === "2").id;
+  const candidates = async (code, isRetake = false) => {
+    const { status, body } = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/plan-check`, { termId, courseId: course[code], isRetake });
+    assert.equal(status, 200, code);
+    return body.selectableTracks.map((t) => [t.id, t.category]);
+  };
+  assert.deepEqual(await candidates("V020016"), [[track.MOBILE, "MAJOR_ELECTIVE"], [track.WEB, "MAJOR_ELECTIVE"]]);
+  assert.deepEqual(await candidates("V021006"), []);
+  assert.deepEqual(await candidates("V020010", true), []);
+});
+
+test("로드맵의 트랙을 바꾸면 새 조합에 없는 인정 트랙만 선택 해제", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  const termId = roadmap.terms.find((t) => t.planYear === 4 && t.termCode === "2").id;
+  for (const [code, chosen] of [["V020016", "MOBILE"], ["V020018", "WEB"]]) {
+    const r = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId, kind: "COURSE", courseId: course[code], recognizedTrackId: track[chosen] });
+    assert.equal(r.status, 201, code);
+  }
+  const { status, body } = await api(enrolled, "PATCH", `/roadmaps/${roadmap.id}`, { secondaryTrackId: track.BIGDATA });
+  assert.equal(status, 200);
+  const chosen = body.terms.flatMap((t) => t.items).map((i) => [i.courseCode, i.recognizedTrackId]);
+  assert.deepEqual(chosen, [["V020016", track.MOBILE], ["V020018", null]]);
+});
+
 test("시연 로드맵 판정: 졸업생은 실제 충족, 재학생 대표는 계획대로면 충족, 비교용은 부족", async () => {
   const verdict = async (token, title) => {
     const { body: mine } = await api(token, "GET", "/me/roadmaps");

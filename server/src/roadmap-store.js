@@ -123,7 +123,7 @@ export async function loadItems(conn, roadmapId, itemId) {
             i.custom_title AS "customTitle", COALESCE(c.name, ep.name, ap.name, i.custom_title) AS "title",
             c.code AS "courseCode", c.credits AS "credits", i.sort_order AS "sortOrder",
             i.is_completed AS "isCompleted", i.result_note AS "resultNote", i.completed_at AS "completedAt",
-            i.is_retake AS "isRetake"
+            i.is_retake AS "isRetake", i.recognized_track_id AS "recognizedTrackId"
        FROM roadmap_items i
        LEFT JOIN courses c ON c.id = i.course_id
        LEFT JOIN extracurricular_programs ep ON ep.id = i.program_id
@@ -139,6 +139,7 @@ export async function loadItems(conn, roadmapId, itemId) {
     courseId: str(i.courseId),
     programId: str(i.programId),
     academicProgramId: str(i.academicProgramId),
+    recognizedTrackId: str(i.recognizedTrackId),
   }));
 }
 
