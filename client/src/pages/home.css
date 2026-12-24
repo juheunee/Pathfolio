@@ -1,0 +1,8 @@
+.home-cards { margin-top: 1rem; }
+.home-cards > .panel { display: grid; gap: .5rem; align-content: start; }
+.home-cards .actions { justify-content: flex-start; }
+.home-cards b { color: var(--blue); }
+.home-cards small { color: var(--muted); font-size: .82rem; }
+.home-cards .badge[data-verdict="졸업 가능"] { background: #e3f5ec; color: #146643; }
+.home-cards .badge[data-verdict="졸업 불가"] { background: #fde7e4; color: #a12a1b; }
+.home-cards .badge[data-verdict="판단 보류"] { background: #eef0f3; color: #4a5361; }
