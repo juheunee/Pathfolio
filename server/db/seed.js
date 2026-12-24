@@ -217,7 +217,7 @@ try {
   const accounts = [
     { login_id: "demo-freshman", role: "STUDENT", display_name: "가상 신입생", admission_year: 2026, grade_level: 1, current_term_code: "2", department_id: cse },
     { login_id: "demo-enrolled", role: "STUDENT", display_name: "가상 재학생", admission_year: 2024, grade_level: 3, current_term_code: "2", department_id: cse, actual_primary_track_id: track.MOBILE, actual_secondary_track_id: track.WEB },
-    { login_id: "demo-alumni", role: "ALUMNI", display_name: "가상 졸업생", admission_year: 2020, department_id: cse, actual_primary_track_id: track.MOBILE, actual_secondary_track_id: track.WEB },
+    { login_id: "demo-alumni", role: "ALUMNI", display_name: "가상 졸업생", admission_year: 2022, department_id: cse, actual_primary_track_id: track.MOBILE, actual_secondary_track_id: track.WEB },
     { login_id: "demo-admin", role: "ADMIN", display_name: "관리자" },
   ];
   const account = {};
@@ -249,24 +249,45 @@ try {
     });
   }
 
-  // 9) 이수 내역(가상, 과목은 academic-data.json 의 과목)
-  //    [계정, 과목, 연도, 학기, 성적, 성적표 이수구분, 인정 트랙(전공만)]
+  // 9) 이수 내역(가상). 시연 계정은 { 계정: { "연도-학기": [과목, 성적, 인정 트랙(전공만)] } }
+  //    2024-1 부터는 수강신청 책자에 그 학기 개설이 확인된 과목만, 그 전 학기는 책자가 없어 예시로 배치. 학기당 18학점 이하
   //    한 과목은 두 트랙 중 한 곳에만 인정. V020004 는 두 트랙 모두 전공선택이지만 웹공학으로 인정받은 예
-  const studentRecords = (loginId, startYear) => [
-    [loginId, "CTE0001", startYear, "1", "A0", "MAJOR_BASIC", "MOBILE"],
-    [loginId, "CTE0002", startYear, "2", "B+", "MAJOR_BASIC", "WEB"],
-    [loginId, "V020004", startYear + 1, "1", "A+", "MAJOR_ELECTIVE", "WEB"],
-    [loginId, "V020010", startYear + 1, "2", "C+", "MAJOR_ELECTIVE", "MOBILE"],
-    [loginId, "V024003", startYear + 1, "2", "B0", "MAJOR_REQUIRED", "WEB"],
-    [loginId, "V021006", startYear + 2, "1", "A0", "MAJOR_REQUIRED", "MOBILE"],
-    [loginId, "REQ0311", startYear, "1", "A0", "LIBERAL_REQUIRED", null],
-    [loginId, "GEN0740", startYear, "2", "B+", "LIBERAL_DISTRIBUTION", null],
-  ];
+  const transcripts = {
+    "demo-freshman": {
+      "2026-1": [["REQ0311", "A0"]],
+    },
+    // 3학년 1학기까지 85학점(모바일 27, 웹공학 24, 교양 31, 일반선택 3). V020010 은 재수강 시연용 C+
+    "demo-enrolled": {
+      "2024-1": [["CTE0001", "A0", "MOBILE"], ["GEN0926", "A0"], ["REQ0311", "A0"], ["GEN0940", "B0"], ["GEN0695", "B+"], ["GEN0649", "A+"]],
+      "2024-2": [["CTE0002", "B+", "WEB"], ["GEN0925", "B+"], ["REQ0421", "B0"], ["GEN0924", "A0"], ["GEN0740", "B+"], ["GEN0727", "A0"]],
+      "2025-1": [["V020004", "A+", "WEB"], ["V020001", "B+", "MOBILE"], ["V020002", "B0", "MOBILE"], ["V020003", "B+", "WEB"], ["V020006", "B0", "WEB"], ["GEN0627", "A0"]],
+      "2025-2": [["V020010", "C+", "MOBILE"], ["V024003", "B0", "WEB"], ["V021003", "A0", "MOBILE"], ["V020007", "B+", "MOBILE"], ["V020011", "A0", "WEB"], ["R010063", "B+"]],
+      "2026-1": [["V021004", "A0", "MOBILE"], ["V024004", "B+", "WEB"], ["V020012", "A0", "WEB"], ["V020014", "B0", "MOBILE"], ["V020013", "B+", "MOBILE"]],
+    },
+    // 졸업 요건을 모두 채운 133학점(모바일 45, 웹공학 39, 교양 37, 일반선택 12). 사고와 표현, AI와 SW 기초는 2024학년도 신규 과목(가이드 17쪽)
+    "demo-alumni": {
+      "2022-1": [["CTE0001", "A0", "MOBILE"], ["REQ0311", "A0"], ["GEN0940", "B+"], ["GEN0651", "A0"], ["GEN0830", "B+"], ["CTA0014", "B0"]],
+      "2022-2": [["CTE0002", "B+", "WEB"], ["REQ0421", "B+"], ["GEN0740", "B+"], ["GEN0726", "A0"], ["GEN0817", "A0"], ["GEN0908", "B0"]],
+      "2023-1": [["V020004", "A+", "WEB"], ["V020001", "A0", "MOBILE"], ["V020002", "B+", "MOBILE"], ["V020003", "B0", "WEB"], ["V020006", "C0", "WEB"], ["R010061", "B+"]],
+      "2023-2": [["V020010", "C+", "MOBILE"], ["V024003", "B0", "WEB"], ["V021003", "A0", "MOBILE"], ["V020007", "A0", "MOBILE"], ["V020008", "B+", "WEB"], ["V020011", "A+", "WEB"]],
+      "2024-1": [["V021004", "A+", "MOBILE"], ["V024004", "B+", "WEB"], ["V020012", "A0", "WEB"], ["V020013", "B+", "MOBILE"], ["V020014", "B0", "MOBILE"], ["GEN0925", "B+"]],
+      "2024-2": [["V021006", "A0", "MOBILE"], ["V024005", "B+", "WEB"], ["V020017", "B0", "WEB"], ["V020018", "A0", "MOBILE"], ["GEN0926", "A+"]],
+      "2025-1": [["V021005", "A0", "MOBILE"], ["V021008", "A+", "MOBILE"], ["V024006", "B+", "WEB"], ["V020020", "B0", "MOBILE"], ["R010056", "A0"]],
+      "2025-2": [["V021009", "A+", "MOBILE"], ["V024009", "A0", "WEB"], ["GEN0756", "A0"], ["GEN0668", "A+"], ["R010059", "B+"]],
+    },
+  };
+  // 성적표 이수구분: 전공은 인정 트랙의 규칙, 교양은 과목의 교양 구분, 둘 다 아니면 일반선택
+  const recordCategory = (code, trackCode) => {
+    if (!trackCode) return data.courses.find((c) => c.code === code).liberalCategory ?? "GENERAL_ELECTIVE";
+    return data.rules.find((r) => r.track === trackCode && r.course === code).category;
+  };
   const records = [
     ["demo-freshman", "CTE0001", 2026, "1", "B+", "MAJOR_BASIC", null], // 트랙 선택 전 이수 [확인 필요]
-    ["demo-freshman", "REQ0311", 2026, "1", "A0", "LIBERAL_REQUIRED", null],
-    ...studentRecords("demo-enrolled", 2024),
-    ...studentRecords("demo-alumni", 2020),
+    ...Object.entries(transcripts).flatMap(([loginId, terms]) =>
+      Object.entries(terms).flatMap(([term, courses]) => {
+        const [year, termCode] = term.split("-");
+        return courses.map(([code, grade, trackCode]) => [loginId, code, Number(year), termCode, grade, recordCategory(code, trackCode), trackCode]);
+      })),
     ...dummy.records,
   ];
   for (const [loginId, code, takenYear, termCode, grade, category, trackCode] of records) {
@@ -291,18 +312,23 @@ try {
 
   // 11) 공개, 가져오기 시연용 로드맵(가상): 졸업생 PUBLIC(이름 공개), 재학생 ANONYMOUS, 재학생 FRIENDS
   //     카드는 [학년, 학기, 과목 코드] 또는 [학년, 학기, null, 교외활동 제목], 마일스톤은 [졸업 후 연차, 종류, 제목]
+  //     재학생은 대표 로드맵이 졸업 요건을 모두 채우는 계획, 비교용 로드맵은 아직 부족한 계획
+  const takenItems = (loginId, admissionYear) =>
+    records.filter((r) => r[0] === loginId).map(([, code, year, termCode]) => [year - admissionYear + 1, termCode, code]);
   const demoRoadmaps = [
     {
       owner: "demo-alumni", title: "모바일 앱 개발자 취업 로드맵", tracks: ["MOBILE", "WEB"], job: "모바일 앱 개발자",
       visibility: "PUBLIC", showName: true, isRepresentative: true,
-      items: [[1, "1", "CTE0001"], [1, "2", "CTE0002"], [2, "1", "V020004"], [2, "2", "V020010"], [2, "2", "V024003"],
-        [3, "1", null, "앱 개발 동아리 활동"], [3, "2", "V021006"], [4, "2", null, "모바일 앱 공모전 출품"]],
+      items: [...takenItems("demo-alumni", 2022), [3, "1", null, "앱 개발 동아리 활동"], [4, "2", null, "모바일 앱 공모전 출품"]],
       milestones: [[1, "EMPLOYMENT", "모바일 앱 개발자 취업"], [2, "CERTIFICATE", "정보처리기사 취득"]],
     },
     {
       owner: "demo-enrolled", title: "웹 백엔드 준비 계획", tracks: ["WEB", "MOBILE"], job: "웹 백엔드 개발자",
       visibility: "ANONYMOUS", showName: false, isRepresentative: true,
-      items: [[1, "1", "CTE0001"], [1, "2", "CTE0002"], [2, "2", "V024003"], [3, "2", "V024005"], [4, "2", "V024009"],
+      items: [...takenItems("demo-enrolled", 2024),
+        ...["V024005", "V021006", "V020017", "V020019", "V022004"].map((code) => [3, "2", code]),
+        ...["V024006", "V024008", "V021005", "V020020", "V022005"].map((code) => [4, "1", code]),
+        ...["V024009", "V021009", "V022009", "GEN0762", "GEN0908"].map((code) => [4, "2", code]),
         [4, "1", null, "백엔드 인턴십 지원"]],
       milestones: [[1, "EMPLOYMENT", "웹 백엔드 개발자 취업"]],
     },
@@ -350,12 +376,14 @@ try {
   // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
   await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });
 
-  // 13) 비교과 포인트(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 250pt)을, 졸업생은 800pt 달성을 보여 줌
+  // 13) 비교과 포인트(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 250pt), 두 계정 모두 800pt 달성
   //     [계정, 카테고리 순번(academic-data.json 의 extracurricular 순서), 연도, 학기, 포인트]
   const pointRecords = [
-    ["demo-enrolled", 0, 2024, "1", 120], ["demo-enrolled", 1, 2024, "2", 250], ["demo-enrolled", 2, 2025, "1", 90],
-    ["demo-enrolled", 0, 2025, "2", 140], ["demo-enrolled", 1, 2026, "1", 100],
-    ...[2020, 2021, 2022, 2023].flatMap((y) => [["demo-alumni", 0, y, "1", 100], ["demo-alumni", 1, y, "2", 110]]),
+    ["demo-enrolled", 0, 2024, "1", 150], ["demo-enrolled", 1, 2024, "2", 250], ["demo-enrolled", 2, 2025, "1", 120],
+    ["demo-enrolled", 0, 2025, "2", 160], ["demo-enrolled", 1, 2026, "1", 130],
+    ["demo-alumni", 0, 2022, "1", 90], ["demo-alumni", 1, 2022, "2", 140], ["demo-alumni", 0, 2023, "1", 60],
+    ["demo-alumni", 2, 2023, "2", 180], ["demo-alumni", 1, 2024, "1", 110], ["demo-alumni", 1, 2024, "2", 40],
+    ["demo-alumni", 2, 2025, "1", 150], ["demo-alumni", 0, 2025, "2", 120],
     ...dummy.points,
   ];
   for (const [loginId, categoryIndex, earnedYear, termCode, earnedPoints] of pointRecords) {

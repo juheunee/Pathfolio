@@ -230,7 +230,7 @@ test("1·2트랙 조합 비교", async () => {
   assert.equal(same.status, 400);
 });
 
-test("조합 비교: 2020학번 졸업생도 17학번 이후 트랙 졸업 요건(트랙당 39학점)을 받음", async () => {
+test("조합 비교: 2022학번 졸업생도 17학번 이후 트랙 졸업 요건(트랙당 39학점)을 받음", async () => {
   const alumni = await login("demo-alumni");
   const { status, body } = await api(
     alumni,
