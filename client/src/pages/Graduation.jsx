@@ -4,6 +4,7 @@ import PageTitle from '../components/PageTitle.jsx';
 import { yearText } from '../trackInfo.js';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
 import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge } from '../graduation.js';
+import { unchosenTrackItems } from '../remainingRequirements.js';
 import './graduation.css';
 
 function useReport(path, { token, onUnauthenticated }) {
@@ -80,6 +81,7 @@ function Report({ id, trackCodes, ...props }) {
   const summary = creditSummary(p, s);
   const courses = '/courses?roadmapId=' + id;
   const badge = verdictBadge(s, basis);
+  const unchosen = unchosenTrackItems(s).length;
   const extras = extraRequirements(trackCodes, basis?.admissionYear);
 
   return <>
@@ -101,6 +103,7 @@ function Report({ id, trackCodes, ...props }) {
           : s.eligibleWithPlan === false ? '계획을 반영해도 부족한 요건이 있어요' : '판단에 필요한 정보가 부족해요'}</h2>
         {basis && s && <p>현재 {verdict(s.eligibleActual)}　→　계획 반영 후 {verdict(s.eligibleWithPlan)}
           {s.missingCredits.length > 0 && <> · <a href="#shortfalls">부족 요건 {s.missingCredits.length}개 보기</a></>}</p>}
+        {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. <Link to={root + '/edit'}>로드맵에서 고르기</Link></p>}
         {basis && summary && <Credits summary={summary} progress={p} />}
       </section>
       {basis && rows?.length > 0 && <Requirements rows={rows} simulation={s} />}
@@ -115,7 +118,6 @@ function Report({ id, trackCodes, ...props }) {
         {basis && p?.generalElective && <p>일반선택 {p.generalElective.actual} → {p.generalElective.withPlan}학점 · 별도 필수 요건으로 판정하지 않습니다.</p>}
         {s?.convertedToGeneralElective.map(c => <p key={c.code}>{c.name} ({c.code}) · 일반선택 전환 {c.credits}학점</p>)}
         {s?.plannedAssignments.filter(c => c.assumed).map(c => <p key={c.itemId}>{c.code} · {c.credits}학점을 {s.tracks.find(t => t.id === c.trackId)?.name}에 배정한 것으로 가정했습니다.</p>)}
-        {s?.plannedAssignments.some(c => c.assumed) && <p>로드맵 편집 화면의 카드 상세에서 인정 트랙을 직접 고를 수 있습니다.</p>}
       </details>
     </>}
   </>;

@@ -1,6 +1,6 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSimulation, shortfalls } from '../src/remainingRequirements.js';
+import { loadSimulation, shortfalls, unchosenTrackItems } from '../src/remainingRequirements.js';
 import { itemActions } from '../src/roadmapItems.js';
 
 test('총 부족 학점과 하위 요건을 합산하지 않고 영역과 포인트를 구분한다', () => {
@@ -14,6 +14,13 @@ test('총 부족 학점과 하위 요건을 합산하지 않고 영역과 포인
     main: ['총계 3학점 부족', '트랙 6학점 부족', '비교과 50포인트 부족'], details: ['교양 2영역 부족'],
   });
   assert.deepEqual(shortfalls({}), { main: [], details: [] });
+});
+
+test('인정 트랙을 고르지 않아 자동 배정한 카드만 미선택으로 센다', () => {
+  assert.deepEqual(unchosenTrackItems({ plannedAssignments: [
+    { itemId: '1', trackId: '2', assumed: true }, { itemId: '2', trackId: '1', assumed: false }, { itemId: '3', bucket: 'GENERAL_ELECTIVE' },
+  ] }), ['1']);
+  assert.deepEqual(unchosenTrackItems(undefined), []);
 });
 
 test('이동·삭제 성공만 갱신하며 검사·메모·정렬·실패는 제외한다', async t => {

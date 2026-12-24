@@ -1,18 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { courseLabel } from '../graduation.js';
-import { loadSimulation, shortfalls } from '../remainingRequirements.js';
+import { loadSimulation, shortfalls, unchosenTrackItems } from '../remainingRequirements.js';
 
-export default function RemainingRequirements({ isSample, id, revision, token, onUnauthenticated }) {
+export default function RemainingRequirements({ isSample, id, revision, token, onUnauthenticated, onUnchosen }) {
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState({});
   useEffect(() => {
     const controller = new AbortController();
     loadSimulation(id, { token, onUnauthenticated }, controller.signal,
-      value => setResult({ id, revision, retry, ...value }));
+      value => {
+        setResult({ id, revision, retry, ...value });
+        onUnchosen(unchosenTrackItems(value.data));
+      });
     return () => controller.abort();
-  }, [id, revision, retry, token, onUnauthenticated]);
+  }, [id, revision, retry, token, onUnauthenticated, onUnchosen]);
 
   const { data, error } = result.id === id && result.revision === revision && result.retry === retry ? result : {};
+  const unchosen = unchosenTrackItems(data).length;
   return <section className="panel remaining" aria-label="남은 졸업요건">
     <div className="split">
       <div className="actions" role="status">
@@ -27,6 +31,7 @@ export default function RemainingRequirements({ isSample, id, revision, token, o
       <small>{(isSample || data?.basis?.isSample) && '시연 데이터 · '}학교 공식 판정 아님</small>
     </div>
     {data?.basis && !data.eligibleWithPlan && <Shortfalls data={data} />}
+    {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. 카드를 열어 직접 고를 수 있습니다.</p>}
   </section>;
 }
 

@@ -12,6 +12,10 @@ export function shortfalls(data) {
   return { main, details };
 }
 
+// 인정 트랙을 고르지 않아 졸업 계산이 자동 배정한 카드 번호
+export const unchosenTrackItems = data =>
+  (data?.plannedAssignments ?? []).filter(plan => plan.assumed).map(plan => plan.itemId);
+
 export async function loadSimulation(id, auth, signal, publish) {
   try {
     const data = await apiRequest('/roadmaps/' + id + '/graduation-simulation', { ...auth, signal });
