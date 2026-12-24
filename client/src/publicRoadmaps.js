@@ -49,6 +49,20 @@ export function mergePublic(previous, items) {
   return [...unique.values()];
 }
 
+// 공개 로드맵 목록 한 쪽 조회. 1·2트랙 조합의 결과가 없으면 2트랙 조건만 빼고 1트랙이 같은 사례를 조회
+export async function publicPage(filters, { cursor, sameFirstTrack = false }, auth) {
+  const target = publicFilters(filters);
+  const hasPair = target.has('primaryTrackId') && target.has('secondaryTrackId');
+  if (sameFirstTrack) target.delete('secondaryTrackId');
+  const data = await apiRequest('/public/roadmaps?' + listQuery(target, cursor), auth);
+  if (!Array.isArray(data?.items)) throw new Error('공개 목록 응답을 확인해 주세요.');
+  if (!data.items.length && !cursor && hasPair && !sameFirstTrack) {
+    return publicPage(filters, { sameFirstTrack: true }, auth);
+  }
+  const next = data.nextCursor && data.nextCursor !== cursor ? { cursor: data.nextCursor, sameFirstTrack } : null;
+  return { items: mergePublic([], data.items), next, sameFirstTrack };
+}
+
 // 편집용 보드에 개인 기록이 전달되지 않도록 공유 카드의 표시 필드만 선택한다.
 export function sharedCard({ id, termId, kind, courseId, title, customTitle, credits, courseCode, sortOrder }) {
   return { id, termId, kind, courseId, title, customTitle, credits, courseCode, sortOrder };

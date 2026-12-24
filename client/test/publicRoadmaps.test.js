@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, mergePublic, publicError, publicFilters, sharedCard, sharedRoadmap, unavailable, visibleAuthor } from '../src/publicRoadmaps.js';
+import { listQuery, mergePublic, publicError, publicFilters, publicPage, sharedCard, sharedRoadmap, unavailable, visibleAuthor } from '../src/publicRoadmaps.js';
 
 const filters = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS&cursor=bad&query=x');
 
@@ -32,6 +32,48 @@ test('중복 ID를 합치고 비공개와 친구 공개는 목록에서 제외�
   const result = mergePublic([item], [item, { id: '2', visibility: 'FRIENDS' }, { id: '3', visibility: 'PRIVATE' },
     { id: '4', visibility: 'ANONYMOUS' }]);
   assert.deepEqual(result.map(x => x.id), ['1', '4']);
+});
+
+// 요청한 조건을 기록하고 미리 정한 목록을 차례로 돌려주는 fetch
+function mockPages(t, ...pages) {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    calls.push(Object.fromEntries(new URL(url, 'http://localhost').searchParams));
+    return Response.json(pages[calls.length - 1]);
+  });
+  return calls;
+}
+const found = { id: '7', visibility: 'PUBLIC' };
+const pair = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS');
+
+test('같은 조합이 없으면 다른 조건은 유지하고 1트랙이 같은 로드맵을 조회한다', async t => {
+  const calls = mockPages(t, { items: [], nextCursor: null }, { items: [found], nextCursor: '4_7' });
+  const page = await publicPage(pair, { cursor: null }, {});
+  const { secondaryTrackId, ...rest } = calls[0];
+  assert.equal(secondaryTrackId, '2');
+  assert.deepEqual(calls[1], rest);
+  assert.deepEqual([page.items.length, page.next, page.sameFirstTrack], [1, { cursor: '4_7', sameFirstTrack: true }, true]);
+});
+
+test('대체 목록의 다음 쪽도 1트랙이 같은 조건으로 이어서 조회한다', async t => {
+  const calls = mockPages(t, { items: [], nextCursor: null });
+  const page = await publicPage(pair, { cursor: '4_7', sameFirstTrack: true }, {});
+  assert.equal(calls.length, 1);
+  assert.deepEqual([calls[0].secondaryTrackId, calls[0].cursor], [undefined, '4_7']);
+  assert.equal(page.sameFirstTrack, true);
+});
+
+test('같은 조합이 있거나 트랙을 하나만 골랐으면 다시 조회하지 않는다', async t => {
+  const calls = mockPages(t, { items: [found], nextCursor: null }, { items: [], nextCursor: null });
+  assert.equal((await publicPage(pair, { cursor: null }, {})).sameFirstTrack, false);
+  assert.equal((await publicPage(new URLSearchParams('primaryTrackId=1'), { cursor: null }, {})).items.length, 0);
+  assert.equal(calls.length, 2);
+});
+
+test('1트랙이 같은 로드맵도 없으면 빈 목록을 돌려준다', async t => {
+  const calls = mockPages(t, { items: [], nextCursor: null }, { items: [], nextCursor: null });
+  assert.deepEqual((await publicPage(pair, { cursor: null }, {})).items, []);
+  assert.equal(calls.length, 2);
 });
 
 test('공유 카드는 원본 ID와 과목 정보를 보존하고 개인 결과와 완료 표시는 제거한다', () => {
