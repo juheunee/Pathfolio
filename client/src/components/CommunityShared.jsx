@@ -5,7 +5,10 @@ export function useRead(path, { token, onUnauthenticated }) {
   const [result, setResult] = useState({});
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!path) return;
+    if (!path) {
+      setResult({});
+      return;
+    }
     const controller = new AbortController();
     loadLatest(path, { token, onUnauthenticated }, controller.signal,
       value => setResult({ ...value, path, attempt }));

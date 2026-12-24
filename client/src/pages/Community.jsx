@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router';
-import { categories, currentTrack, feedParams, feedPath, lengthOf, posts } from '../communityApi.js';
+import { categories, currentTrack, emptyFeed, feedParams, feedPath, lengthOf, posts, roadmapPath } from '../communityApi.js';
+import CommunityRoadmaps from '../components/CommunityRoadmaps.jsx';
 import { Byline, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
@@ -81,7 +82,7 @@ function Search({ initial, change }) {
 
 function Feed({ auth, profile, tracks, position }) {
   const [params, setParams] = useSearchParams();
-  const { search, state } = useLocation();
+  const { search, state, key } = useLocation();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState('게시글을 불러오는 중…');
   const feed = useRead(feedPath(params), auth);
@@ -96,17 +97,24 @@ function Feed({ auth, profile, tracks, position }) {
   const cursor = params.get('cursor');
   const filtered = !!(query || related || category);
   const page = feed.data;
+  const featured = useRead(roadmapPath(selected, related, 'recommended'), auth);
+  const candidate = emptyFeed(page, params);
+  // 관련 트랙만 적용한 결과가 비어도 게시판 자체가 비어 있는지 별도로 확인한다.
+  const board = useRead(candidate && related ? posts + '?trackId=' + selected + '&limit=1' : null, auth);
+  const empty = candidate && (!related || board.data?.items.length === 0);
+  const alumni = useRead(empty ? roadmapPath(selected, related, 'alumni') : null, auth);
+  const links = { selected, related, locationKey: key, feedReady: Boolean(page || feed.error) };
   const trail = state?.trail ?? [];
 
   useEffect(() => {
-    if (!page) return;
+    if (!page || (!featured.data && !featured.error)) return;
     const saved = position.current;
     if (saved?.search === search) {
       document.getElementById('post-' + saved.id)?.focus({ preventScroll: true });
       window.scrollTo(0, saved.y);
       position.current = null;
     }
-  }, [page, position, search]);
+  }, [page, position, search, featured.data, featured.error]);
 
   function change(fields, message = '검색 중…', previous = []) {
     position.current = null;
@@ -132,6 +140,7 @@ function Feed({ auth, profile, tracks, position }) {
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>트랙 둘러보기 <span aria-hidden="true">⌄</span></button>
     </div>
     {open && <TrackDialog {...{ tracks, profile, selected, select }} close={() => setOpen(false)} />}
+    <CommunityRoadmaps {...links} result={featured} />
     <section className="cm-list" aria-label="게시글 목록">
       <div className="cm-tabs" role="group" aria-label="카테고리">
         {Object.entries({ '': '전체', ...categories }).map(([id, label]) =>
@@ -157,10 +166,12 @@ function Feed({ auth, profile, tracks, position }) {
         <div className="split"><Byline item={post} /><span className="cm-count">댓글 {post.commentCount}</span></div>
       </Link>)}
       {page?.items.length === 0 && <div className="cm-message">
-        {filtered || cursor ? <><h2>조건에 맞는 게시글이 없어요.</h2>
+        {!empty ? <><h2>조건에 맞는 게시글이 없어요.</h2>
           <button className="cm-link" onClick={reset}>검색 조건 초기화</button></> :
           <><h2>아직 작성된 게시글이 없어요.</h2><Link to={write}>이 트랙의 첫 번째 이야기를 남겨보세요.</Link></>}
       </div>}
+      {candidate && related && board.error && <Feedback result={board} />}
+      {empty && <CommunityRoadmaps {...links} result={alumni} alumni featured={featured.data} />}
       {(cursor || page?.nextCursor) && <div className="cm-pages">
         {cursor && <button className="button secondary" onClick={() => change({ cursor: trail.at(-1) },
           '이전 게시글을 불러오는 중…', trail.slice(0, -1))}>이전 페이지</button>}

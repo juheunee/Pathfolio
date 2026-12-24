@@ -1,4 +1,25 @@
 import { apiRequest, getTracks, isRoadmapId } from './api.js';
+import { publicFilters, publicPage } from './publicRoadmaps.js';
+
+export function roadmapPath(selected, related, kind) {
+  const filters = new URLSearchParams();
+  if (selected !== 'all') filters.set('primaryTrackId', selected);
+  if (related) filters.set('secondaryTrackId', related);
+  if (kind === 'recommended') filters.set('recommended', 'true');
+  if (kind === 'alumni') filters.set('authorType', 'ALUMNI');
+  const query = publicFilters(filters).toString();
+  return '/public/roadmaps' + (query ? '?' + query : '');
+}
+
+export function emptyFeed(page, params) {
+  return page?.items.length === 0 && !['query', 'category', 'cursor'].some(key => params.get(key));
+}
+
+export function caseItems(items = [], excluded) {
+  return items.filter(item => excluded
+    ? !excluded.some(other => other.id === item.id)
+    : item.isRecommended === true).slice(0, 3);
+}
 
 export const categories = {
   ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
@@ -52,6 +73,9 @@ function activeAuth({ token, onUnauthenticated }, signal) {
 
 export async function readCommunity(path, credentials, signal) {
   const auth = activeAuth(credentials, signal);
+  if (path.startsWith('/public/roadmaps?')) {
+    return publicPage(new URLSearchParams(path.split('?')[1]), { limit: 3 }, { ...auth, signal });
+  }
   const data = path === '/tracks' ? await getTracks(auth.token, auth.onUnauthenticated, signal)
     : await apiRequest(path, { ...auth, signal });
   const id = path.match(/^\/community\/posts\/(\d+)$/)?.[1];
