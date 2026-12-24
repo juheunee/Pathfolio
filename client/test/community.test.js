@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  commentBody, currentTrack, feedParams, feedPath, lengthOf, loadLatest,
+  mayDelete, mayEdit, postBody, posts, readCommunity, writeCommunity,
+} from '../src/communityApi.js';
+
+const params = query => new URLSearchParams(query);
+const draft = { trackId: '1', category: 'ACADEMIC', title: ' 질문 ', content: ' 내용 ', relatedTrackId: '2' };
+
+test('기본 피드는 실제 1트랙, 미배정은 전체, URL 선택 우선', () => {
+  const profile = { actualPrimaryTrack: { id: '1' }, actualSecondaryTrack: { id: '2' } };
+  assert.equal(currentTrack(profile, params()), '1');
+  assert.equal(currentTrack({}, params()), 'all');
+  assert.equal(currentTrack(profile, params('trackId=all')), 'all');
+  assert.equal(currentTrack(profile, params('trackId=4')), '4');
+  assert.equal(feedPath(params()), posts);
+});
+
+test('복합 검색은 예약 문자를 인코딩하고 조건 전환 시 커서와 중복 관련 트랙을 제거한다', () => {
+  const initial = params('trackId=1&category=PROJECT&relatedTrackId=2&cursor=5&ownerId=7');
+  const filtered = feedParams(initial, { query: ' A&B ' });
+  assert.equal(feedPath(filtered), posts + '?trackId=1&category=PROJECT&relatedTrackId=2&query=A%26B');
+  assert.equal(feedParams(filtered, { trackId: '2' }).has('relatedTrackId'), false);
+  assert.equal(feedParams(filtered, { cursor: '3' }).get('query'), 'A&B');
+  assert.equal(feedParams(filtered, { query: '' }).has('query'), false);
+});
+
+test('새 글은 대상 트랙을 포함하고 수정은 대상과 작성자를 제외하며 관련 트랙 해제를 지원한다', () => {
+  assert.deepEqual(postBody({ ...draft, authorId: '42' }, false), { ...draft, title: '질문', content: '내용' });
+  assert.deepEqual(postBody({ ...draft, relatedTrackId: '' }, true),
+    { category: 'ACADEMIC', title: '질문', content: '내용', relatedTrackId: null });
+  for (const bad of [{ trackId: '' }, { category: 'bad' }, { relatedTrackId: '1' }, { title: '  ' },
+    { content: ' ' }, { title: '가'.repeat(101) }, { content: '가'.repeat(5001) }]) {
+    assert.throws(() => postBody({ ...draft, ...bad }, false));
+  }
+  const accepted = postBody({ ...draft, title: '가'.repeat(100), content: '𠮷'.repeat(5000) }, true);
+  assert.equal(lengthOf(accepted.content), 5000);
+});
+
+test('댓글 본문과 서버의 본인 권한을 검증한다', () => {
+  assert.deepEqual(commentBody('  댓글\n내용  '), { content: '댓글\n내용' });
+  assert.throws(() => commentBody('  '));
+  assert.throws(() => commentBody('가'.repeat(1001)));
+  assert.equal(commentBody('가'.repeat(1000)).content.length, 1000);
+  assert.equal(mayEdit({ isMine: false, canEdit: true }), false);
+  assert.equal(mayDelete({ isMine: true }), false);
+  assert.equal(mayEdit({ isMine: true, canEdit: true }), true);
+  assert.equal(mayDelete({ isMine: true, canDelete: true }), true);
+});
+
+test('빈 목록과 잘못된 응답, 네트워크 오류, 권한 오류를 구분한다', async t => {
+  const empty = { items: [], nextCursor: null, trackId: null };
+  let response = Response.json(empty);
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (!response) throw new Error();
+    return response;
+  });
+  assert.deepEqual(await readCommunity(posts, {}), empty);
+  response = Response.json({ items: [{}] });
+  await assert.rejects(readCommunity(posts, {}), /응답 형식/);
+  response = null;
+  await assert.rejects(readCommunity(posts, {}), { code: 'NETWORK_ERROR' });
+  response = Response.json({ error: { message: '거부', code: 'FORBIDDEN' } }, { status: 403 });
+  await assert.rejects(writeCommunity(posts + '/1', 'DELETE', undefined, {}), { status: 403 });
+});
+
+test('늦은 응답과 이전 세션의 만료 응답은 새 피드에 영향을 주지 않는다', async t => {
+  const slow = Promise.withResolvers();
+  const controller = new AbortController();
+  const seen = [];
+  const next = { items: [], trackId: '2', nextCursor: null };
+  let expired = 0;
+  const auth = { token: 'test', onUnauthenticated: () => expired++ };
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('=1')) return slow.promise;
+    if (url.endsWith('=3')) return Response.json({}, { status: 401 });
+    return Response.json(next);
+  });
+  const old = loadLatest(posts + '?trackId=1', auth, controller.signal, r => seen.push(r));
+  controller.abort();
+  await loadLatest(posts + '?trackId=2', auth, new AbortController().signal, r => seen.push(r));
+  slow.resolve(Response.json({ ...next, trackId: '1' }));
+  await old;
+  await loadLatest(posts + '?trackId=3', auth, controller.signal, r => seen.push(r));
+  assert.equal(expired, 0);
+  await loadLatest(posts + '?trackId=3', auth, new AbortController().signal, r => seen.push(r));
+  assert.equal(expired, 1);
+  assert.deepEqual(seen, [{ data: next }]);
+});

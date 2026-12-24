@@ -69,8 +69,8 @@ export async function getRoadmap(token, id, onUnauthenticated) {
 export const getDepartments = (token, onUnauthenticated) =>
   apiRequest('/departments', { token, onUnauthenticated });
 
-export const getTracks = (token, onUnauthenticated) =>
-  apiRequest('/tracks', { token, onUnauthenticated });
+export const getTracks = (token, onUnauthenticated, signal) =>
+  apiRequest('/tracks', { token, onUnauthenticated, signal });
 
 export const getTrackCourses = (token, trackId, onUnauthenticated) =>
   apiRequest(`/tracks/${encodeURIComponent(trackId)}/courses`, { token, onUnauthenticated });
