@@ -36,10 +36,32 @@ test("2학기에만 열리는 과목을 1학기에 넣으면 막음(OT 예시)",
   assert.equal(r.blockingIssues[0].details.isSample, true);
 });
 
-test("특정 연도 개설 기록만 있으면 막지 않고 확인 필요 경고", () => {
-  const r = place({ termCode: "1", offeredTerms: [{ termCode: "2", academicYear: 2026, isSample: false }] });
+test("연도별 개설 기록에 그 학기가 있으면 경고 없음", () => {
+  const r = place({ offeredTerms: [{ termCode: "2", academicYear: 2026, isSample: false }] });
+  assert.equal(r.allowed, true);
+  assert.deepEqual(r.warnings, []);
+});
+
+test("다른 학기의 개설 기록만 있으면 막지 않고 기록이 있는 학기를 경고로 안내", () => {
+  const r = place({
+    termCode: "1",
+    offeredTerms: [
+      { termCode: "2", academicYear: 2025, isSample: false },
+      { termCode: "2", academicYear: 2026, isSample: false },
+      { termCode: "SUMMER", academicYear: 2026, isSample: false },
+    ],
+  });
   assert.equal(r.allowed, true);
   assert.deepEqual(codes(r.warnings), ["OFFERING_UNVERIFIED"]);
+  assert.equal(r.warnings[0].message, "이 과목은 여름학기, 2학기 개설 기록만 있습니다. 1학기에 열리는지 확인이 필요합니다.");
+  assert.deepEqual(r.warnings[0].details.recordedTermCodes, ["SUMMER", "2"]);
+});
+
+test("개설 자료가 전혀 없으면 막지 않고 확인 필요 경고", () => {
+  const r = place({ offeredTerms: [] });
+  assert.equal(r.allowed, true);
+  assert.deepEqual(codes(r.warnings), ["OFFERING_UNVERIFIED"]);
+  assert.match(r.warnings[0].message, /자료가 없어/);
 });
 
 test("정규학기 18학점 초과는 경고만(이월 포함 21학점 안내)", () => {
