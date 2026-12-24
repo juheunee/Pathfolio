@@ -2,6 +2,8 @@ import { apiRequest, isRoadmapId } from './api.js';
 
 export const authorTypes = { STUDENT: '재학생', ALUMNI: '졸업생', ADMIN: '관리자' };
 export const visibilityLabels = { PUBLIC: '전체 공개', ANONYMOUS: '익명 공개', FRIENDS: '친구 공개', PRIVATE: '비공개' };
+// 추천 표시는 작성자 역할로 구분: 관리자가 직접 작성한 예시와 학생, 졸업생의 사례
+export const recommendLabel = ({ author }) => '추천 · ' + (author.type === 'ADMIN' ? '관리자 작성' : '우수 사례');
 export const unavailable = '해당 로드맵을 찾을 수 없거나 조회할 수 없습니다.';
 
 export function publicFilters(params) {
@@ -11,13 +13,15 @@ export function publicFilters(params) {
   }
   const type = params.get('authorType');
   if (Object.hasOwn(authorTypes, type)) filters.set('authorType', type);
-  if (params.get('sort') === 'IMPORTS') filters.set('sort', 'IMPORTS');
+  if (params.get('recommended') === 'true') filters.set('recommended', 'true');
+  if (['RECENT', 'IMPORTS'].includes(params.get('sort'))) filters.set('sort', params.get('sort'));
   return filters;
 }
 
-export function listQuery(filters, cursor) {
+// 정렬을 고르지 않으면 추천 로드맵이 먼저 나오는 추천순
+export function listQuery(filters, cursor, defaultSort = 'RECOMMENDED') {
   const query = publicFilters(filters);
-  if (!query.has('sort')) query.set('sort', 'RECENT');
+  if (!query.has('sort')) query.set('sort', defaultSort);
   query.set('limit', '20');
   if (cursor) query.set('cursor', cursor);
   return query.toString();

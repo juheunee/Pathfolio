@@ -8,7 +8,8 @@ import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 import VisibilitySettings from '../components/VisibilitySettings.jsx';
 
-export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
+// 관리자는 학적이 없어 졸업요건 영역을 빼고 추천 로드맵 관리 화면으로 돌아감
+export default function RoadmapEditor({ admin, isSample, token, onUnauthenticated }) {
   const { id } = useParams();
   const [revision, refreshGraduationSimulation] = React.useReducer(n => n + 1, 0);
   const { courseSaved: saved, focusTerm } = useLocation().state ?? {};
@@ -66,8 +67,8 @@ export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
   }
   return <div className="roadmap-detail">
     <PageTitle title={roadmap?.title ?? '로드맵 상세'}>
-      {roadmap && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업요건 자세히 보기</Link>}
-      <Link to="/roadmaps" className="button secondary">내 로드맵 목록</Link>
+      {roadmap && !admin && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업요건 자세히 보기</Link>}
+      <Link to={admin ? '/admin/roadmaps' : '/roadmaps'} className="button secondary">{admin ? '추천 로드맵 관리' : '내 로드맵 목록'}</Link>
     </PageTitle>
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
@@ -85,11 +86,11 @@ export default function RoadmapEditor({ isSample, token, onUnauthenticated }) {
           <strong>2트랙 · {roadmap.secondaryTrack.name}</strong>
         </div>
         <div className="actions">
-          {roadmap.isRepresentative && <span className="badge">대표 로드맵</span>}
+          {roadmap.isRepresentative && !admin && <span className="badge">대표 로드맵</span>}
           <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />
         </div>
       </section>
-      <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} />
+      {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} />}
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
         refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}

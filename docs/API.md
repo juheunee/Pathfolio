@@ -82,6 +82,8 @@
 | POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
 | PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
 | DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
+| GET | `/api/v1/admin/roadmaps` | 관리자 작성 로드맵과 공개 로드맵 목록 | 관리자 |
+| PATCH | `/api/v1/admin/roadmaps/{id}` | 추천 지정, 해제, 추천 이유 저장 | 관리자 |
 | GET | `/api/v1/community/posts` | 트랙별 목록과 다음 커서 | 학생·졸업생 |
 | GET | `/api/v1/community/posts/{postId}` | 본문 전체와 공개 댓글 수 | 학생·졸업생 |
 | POST | `/api/v1/community/posts` | 게시글 작성 | 학생·졸업생 |
@@ -353,7 +355,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 ### GET /api/v1/public/roadmaps
 
-- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `sort`(`RECENT` 공개 로드맵 생성 역순 기본, `IMPORTS` 가져오기 수 역순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
+- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `recommended`(`true` 추천만, `false` 추천 제외), `sort`(`RECENT` 공개 로드맵 생성 역순 기본, `RECOMMENDED` 추천 먼저, 각각 생성 역순, `IMPORTS` 가져오기 수 역순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
 - `nextCursor` 는 앞 쪽 마지막 행 기준 값이라 다음 쪽 요청에 그대로 보낸다. 쪽을 넘기는 사이 공개 로드맵이 추가, 삭제돼도 겹치거나 빠지지 않는다. 정렬마다 형식이 달라 다른 정렬의 커서를 보내면 400.
 
 ```json
@@ -373,6 +375,7 @@ POST 요청(종류별로 대상 칸 하나만):
 }
 ```
 
+- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
 ### GET /api/v1/shared/roadmaps/{id}
@@ -650,6 +653,24 @@ POST 요청(종류별로 대상 칸 하나만):
 - 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
 - API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
 - API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.
+
+### GET /api/v1/admin/roadmaps
+
+- 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 `PUBLIC`, `ANONYMOUS` 로드맵. 다른 사람의 `FRIENDS`, `PRIVATE` 는 나오지 않는다.
+- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. 익명 로드맵의 작성자는 관리자에게도 null.
+- 공개 로드맵의 내용은 `GET /shared/roadmaps/{id}` 로 확인한다. 관리자도 남의 로드맵 내용은 고칠 수 없다.
+
+### PATCH /api/v1/admin/roadmaps/{id}
+
+```json
+{ "isRecommended": true, "recommendationNote": "학기별 과목과 활동을 고르게 배치한 사례" }
+```
+
+- `isRecommended` 필수. `recommendationNote` 는 1000자까지, 생략하면 null. 해제(`false`)하면 추천 이유도 비운다.
+- 200: `GET /admin/roadmaps` 의 한 줄. 로드맵 내용이 바뀐 것이 아니라 `updatedAt` 은 그대로다.
+- 422 `ROADMAP_NOT_PUBLIC`: `PUBLIC`, `ANONYMOUS` 가 아닌 로드맵의 추천 지정(해제는 가능). 404: 없는 로드맵.
+- 작성자가 공개 범위를 좁히면 추천 표시는 남아 있어도 공개 목록에서 빠지고, 다시 공개하면 추천 목록에 돌아온다.
+- API 계약의 `POST /admin/roadmaps` 는 만들지 않았다. 관리자도 `POST /roadmaps` 와 기존 편집 API 로 작성한 뒤 공개하고 추천으로 지정한다.
 
 
 ## 학기 회고 · PROG-04

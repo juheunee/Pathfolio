@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, mergePublic, publicError, publicFilters, publicPage, sharedCard, sharedRoadmap, unavailable, visibleAuthor } from '../src/publicRoadmaps.js';
+import { listQuery, mergePublic, publicError, publicFilters, publicPage, recommendLabel, sharedCard, sharedRoadmap, unavailable, visibleAuthor } from '../src/publicRoadmaps.js';
 
 const filters = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS&cursor=bad&query=x');
 
@@ -15,7 +15,7 @@ test('정렬 변경과 조건 초기화 시 이전 커서를 재사용하지 않
   const next = publicFilters(filters);
   next.set('sort', 'RECENT');
   assert.equal(new URLSearchParams(listQuery(next)).has('cursor'), false);
-  assert.equal(listQuery(new URLSearchParams('sort=invalid&authorType=OTHER&jobId=-1')), 'sort=RECENT&limit=20');
+  assert.equal(listQuery(new URLSearchParams('sort=invalid&authorType=OTHER&jobId=-1')), 'sort=RECOMMENDED&limit=20');
 });
 
 test('익명과 친구 공개 응답에 신원 정보가 섞여도 작성자 유형만 남긴다', () => {
@@ -74,6 +74,17 @@ test('1트랙이 같은 로드맵도 없으면 빈 목록을 돌려준다', asyn
   const calls = mockPages(t, { items: [], nextCursor: null }, { items: [], nextCursor: null });
   assert.deepEqual((await publicPage(pair, { cursor: null }, {})).items, []);
   assert.equal(calls.length, 2);
+});
+
+test('정렬을 고르지 않으면 추천순으로 조회하고 추천만 보기는 고른 정렬과 함께 쓴다', () => {
+  assert.equal(listQuery(new URLSearchParams()), 'sort=RECOMMENDED&limit=20');
+  assert.equal(listQuery(new URLSearchParams(), null, 'RECENT'), 'sort=RECENT&limit=20');
+  assert.equal(listQuery(new URLSearchParams('recommended=true&sort=IMPORTS')), 'recommended=true&sort=IMPORTS&limit=20');
+});
+
+test('추천 표시는 관리자가 작성한 로드맵과 학생, 졸업생 사례를 구분한다', () => {
+  assert.equal(recommendLabel({ author: { type: 'ADMIN' } }), '추천 · 관리자 작성');
+  for (const type of ['STUDENT', 'ALUMNI']) assert.equal(recommendLabel({ author: { type } }), '추천 · 우수 사례');
 });
 
 test('공유 카드는 원본 ID와 과목 정보를 보존하고 개인 결과와 완료 표시는 제거한다', () => {
