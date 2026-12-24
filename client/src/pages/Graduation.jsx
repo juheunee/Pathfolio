@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
-import { courseLabel, creditSummary, pointAdvice, selectedRoadmap, status, unit, validReport } from '../graduation.js';
+import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge } from '../graduation.js';
 import './graduation.css';
 
 function useReport(path, { token, onUnauthenticated }) {
@@ -63,12 +63,12 @@ export default function Graduation(props) {
         <span>1트랙 <b>{map.primaryTrack.name}</b></span><span>2트랙 <b>{map.secondaryTrack.name}</b></span>
         <Link to={'/roadmaps/' + map.id + '/edit'}>로드맵 수정하기 →</Link>
       </div>
-      <Report key={map.id} id={map.id} {...props} />
+      <Report key={map.id} id={map.id} trackCodes={[map.primaryTrack.code, map.secondaryTrack.code]} {...props} />
     </>)}
   </div>;
 }
 
-function Report({ id, ...props }) {
+function Report({ id, trackCodes, ...props }) {
   const root = '/roadmaps/' + id;
   const progress = useReport(root + '/progress', props);
   const simulation = useReport(root + '/graduation-simulation', props);
@@ -78,6 +78,8 @@ function Report({ id, ...props }) {
   const rows = s?.requirements ?? p?.creditsByCategory;
   const summary = creditSummary(p, s);
   const courses = '/courses?roadmapId=' + id;
+  const badge = verdictBadge(s, basis);
+  const extras = extraRequirements(trackCodes, basis?.admissionYear);
 
   return <>
     <Feedback result={progress} name="학업 진행률" />
@@ -89,6 +91,8 @@ function Report({ id, ...props }) {
             {(props.profile.isSample || basis?.isSample) && ' · 시연 데이터'}</span>
           <small>{(s || p).notice || '학교 공식 판정 아님'}</small>
         </div>
+        {s && <p className="grad-verdict"><span className="grad-badge" data-tone={badge.tone}>{badge.label}</span>
+          <small>학점·교양·비교과 계산 기준{extras.length > 0 && ' · 캡스톤디자인·산학협력은 아래에서 따로 확인'}</small></p>}
         <h2>{!basis ? '입학년도에 맞는 기준이 없어 판단을 보류합니다'
           : !s ? '학점 진행 현황'
           : s.eligibleActual ? '현재 계산 대상 요건을 충족했어요'
@@ -99,6 +103,7 @@ function Report({ id, ...props }) {
         {basis && summary && <Credits summary={summary} progress={p} />}
       </section>
       {basis && rows?.length > 0 && <Requirements rows={rows} simulation={s} />}
+      {extras.length > 0 && <ExtraRequirements items={extras} />}
       {basis && s && <NextSteps simulation={s} courses={courses} root={root} />}
       {p && <Activities progress={p} />}
       <details className="panel grad-source">
@@ -189,6 +194,17 @@ function NextSteps({ simulation, courses, root }) {
       })}</div>
     </section>}
   </>;
+}
+
+// 학점 외 졸업 요건: 자동 판정 없이 적용 대상과 확인 필요만 안내(이슈 #71 ④)
+function ExtraRequirements({ items }) {
+  return <section className="panel grad-extra">
+    <h2>학점 외 졸업 요건 <small className="grad-tag" data-state="확인 필요">확인 필요</small></h2>
+    <p>아래 요건은 졸업 판정 계산에 포함하지 않았어요. 충족 여부는 학과 공지와 학교에서 확인해 주세요.</p>
+    <ul>{items.map(item => <li key={item.key}>
+      <b>{item.title}</b><span>{item.target}</span><small>{item.applies}</small>
+    </li>)}</ul>
+  </section>;
 }
 
 function Activities({ progress }) {
