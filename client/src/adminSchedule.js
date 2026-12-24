@@ -1,7 +1,7 @@
 import { apiRequest } from './api.js';
 
 export const eventCategories = {
-  REGISTRATION: '수강신청', TRACK_SELECTION: '트랙 선택', EXTRACURRICULAR: '비교과 신청', OTHER: '기타 학사',
+  REGISTRATION: '수강신청', TRACK_SELECTION: '트랙 선택', EXTRACURRICULAR: '비교과', OTHER: '기타 학사',
 };
 export const eventTerms = { 1: '1학기', 2: '2학기', SUMMER: '여름 계절학기', WINTER: '겨울 계절학기', SANGSANG: '상상더학기' };
 

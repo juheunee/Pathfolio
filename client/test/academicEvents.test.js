@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { foldTermEvents, periodText, termEvents, todayText, upcomingEvents } from '../src/academicEvents.js';
+
+const event = (title, startDate, endDate, targetGrade = null, targetYear = null, targetTermCode = null) =>
+  ({ title, startDate, endDate, targetGrade, targetYear, targetTermCode });
+const items = [
+  event('트랙선택', '2026-11-02', '2026-11-20', 1, 2026, '2'),
+  event('계절학기', '2026-12-21', '2027-01-12', null, 2026, 'WINTER'),
+  event('이수구분 변경', '2027-01-11', '2027-01-13', 4, 2026, '2'),
+  event('트랙변경', '2027-01-18', '2027-01-22', null, 2027, '1'),
+  event('수강신청', '2027-02-16', '2027-02-18', null, 2027, '1'),
+  event('등록', '2027-02-19', '2027-02-25', null, 2027, '1'),
+];
+const titles = list => list.map(e => e.title);
+
+test('다가오는 일정: 끝난 일정과 다른 학년 일정을 빼고 진행 중인 일정부터 3개', () => {
+  assert.deepEqual(titles(upcomingEvents(items, '2026-12-24', 3)), ['계절학기', '트랙변경', '수강신청']);
+  assert.deepEqual(titles(upcomingEvents(items, '2026-12-24', 4)), ['계절학기', '이수구분 변경', '트랙변경']);
+  // 종료일 당일까지 표시, 학년이 없는 계정은 전 학년 일정만
+  assert.deepEqual(titles(upcomingEvents(items, '2027-01-12', null)), ['계절학기', '트랙변경', '수강신청']);
+  assert.deepEqual(upcomingEvents(items, '2027-03-01', 3), []);
+});
+
+test('학기 칸 일정: 입학년도로 학년도를 구해 2월 수강신청도 1학기 칸에 표시', () => {
+  const schedule = { items, admissionYear: 2024 };
+  assert.deepEqual(titles(termEvents(schedule, 4, '1')), ['트랙변경', '수강신청', '등록']);
+  assert.deepEqual(titles(termEvents(schedule, 3, 'WINTER')), ['계절학기']);
+  // 1학년 대상 트랙선택은 2026학번의 1학년 2학기에만 표시
+  assert.deepEqual(termEvents(schedule, 3, '2'), []);
+  assert.deepEqual(titles(termEvents({ items, admissionYear: 2026 }, 1, '2')), ['트랙선택']);
+  // 조회 전이거나 입학년도가 없는 계정은 빈 목록
+  assert.deepEqual(termEvents({}, 1, '1'), []);
+  assert.deepEqual(termEvents({ items, admissionYear: null }, 1, '1'), []);
+});
+
+test('학기 칸 접기: 5개부터 끝나지 않은 일정 3개만 먼저 표시하고 나머지는 빠짐없이 접음', () => {
+  const many = Array.from({ length: 10 }, (_, i) => event('일정' + (i + 1), `2027-03-${10 + i}`, `2027-03-${10 + i}`));
+  const { shown, rest } = foldTermEvents(many, '2027-03-13');
+  assert.deepEqual(titles(shown), ['일정4', '일정5', '일정6']);
+  assert.deepEqual(titles(rest), ['일정1', '일정2', '일정3', '일정7', '일정8', '일정9', '일정10']);
+  // 모두 끝난 학기는 전부 접고, 4개 이하는 끝난 일정도 모두 표시
+  assert.equal(foldTermEvents(many, '2027-06-01').shown.length, 0);
+  assert.equal(foldTermEvents(many, '2027-06-01').rest.length, 10);
+  assert.deepEqual(foldTermEvents(many.slice(0, 4), '2027-06-01'), { shown: many.slice(0, 4), rest: [] });
+});
+
+test('기간 표시: 하루 일정, 같은 해, 해를 넘기는 일정', () => {
+  assert.equal(periodText({ startDate: '2027-02-19', endDate: '2027-02-19' }), '2027.2.19');
+  assert.equal(periodText({ startDate: '2027-02-16', endDate: '2027-02-18' }), '2027.2.16 ~ 2.18');
+  assert.equal(periodText({ startDate: '2026-12-21', endDate: '2027-01-12' }), '2026.12.21 ~ 2027.1.12');
+  assert.equal(todayText(new Date(2027, 0, 5)), '2027-01-05');
+});
