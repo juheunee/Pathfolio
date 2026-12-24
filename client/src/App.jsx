@@ -14,6 +14,7 @@ import NotFound from './pages/NotFound.jsx';
 import TrackExplore from './pages/TrackExplore.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
+import AdminHome from './pages/AdminHome.jsx';
 import AdminSchedule from './pages/AdminSchedule.jsx';
 import Community from './pages/Community.jsx';
 import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
@@ -87,7 +88,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
         <Routes>
           <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin" element={admin
-            ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
+            ? <AdminHome token={token} onUnauthenticated={onUnauthenticated} />
             : <Navigate to="/" replace />} />
           <Route path="/admin/schedule" element={admin
             ? <AdminSchedule token={token} onUnauthenticated={onUnauthenticated} />
