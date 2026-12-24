@@ -48,3 +48,34 @@ export function validReport(path, data) {
   return ['requirements', 'missingCredits', 'missingCourses', 'tracks', 'plannedAssignments', 'convertedToGeneralElective']
     .every(key => Array.isArray(data[key]));
 }
+
+// 졸업 판정 배지(TODO-02). 서버의 eligibleActual·eligibleWithPlan 값만 옮기고 화면에서 다시 계산하지 않는다.
+// 학점·교양·비교과 계산 요건 기준이라 캡스톤디자인·산학협력·트랙 졸업심사는 들어 있지 않다.
+export function verdictBadge(simulation, basis) {
+  if (!basis || !simulation) return { label: '판단 보류', tone: 'hold' };
+  if (simulation.eligibleActual === true) return { label: '졸업 가능', tone: 'pass' };
+  if (simulation.eligibleWithPlan === true) return { label: '계획대로면 졸업 가능', tone: 'plan' };
+  if (simulation.eligibleWithPlan === false) return { label: '졸업 불가', tone: 'fail' };
+  return { label: '판단 보류', tone: 'hold' };
+}
+
+// 컴퓨터공학부 트랙 코드(시드 tracks 의 department 가 '컴퓨터공학부'인 트랙)
+const CSE_TRACK_CODES = new Set(['MOBILE', 'WEB', 'BIGDATA', 'DCVR']);
+
+// 학점 외 졸업 요건 안내(이슈 #71 ④). 자동 판정은 하지 않고 적용 대상만 알린다.
+// 캡스톤디자인은 입학 학번 기준이라 학번을 알면 대상 여부를 표시하고,
+// 산학협력은 졸업 시점 기준이라 학번만으로 정하지 않고 확인 필요로 둔다.
+export function extraRequirements(trackCodes, admissionYear) {
+  if (!trackCodes.some(code => CSE_TRACK_CODES.has(code))) return [];
+  const known = Number.isInteger(admissionYear);
+  return [
+    {
+      key: 'CAPSTONE', title: '캡스톤디자인 수강', target: '컴퓨터공학부 17학번 이후',
+      applies: !known ? '학번 정보 없음 · 확인 필요' : admissionYear >= 2017 ? `${admissionYear}학번 · 적용 대상` : `${admissionYear}학번 · 적용 대상 아님`,
+    },
+    {
+      key: 'INDUSTRY_PROJECT', title: '산학협력 프로젝트', target: '컴퓨터공학부 2028년 2월 졸업예정자부터',
+      applies: '졸업 시점 기준 · 확인 필요',
+    },
+  ];
+}

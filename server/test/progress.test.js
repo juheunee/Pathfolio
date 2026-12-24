@@ -1,5 +1,5 @@
 // 진행률, 졸업 시뮬레이션, 본인 이수 원장 조회 통합 테스트(db:migrate, db:seed 적용 후 실행)
-// demo-enrolled 시드 기록: 모바일 9학점(전기 3·전필 3·전선 3), 웹공학 9학점(같음), 교양필수 2, 선택필수교양 3 = 23학점
+// demo-enrolled 시드 기록: 모바일 27학점(전기 3·전필 6·전선 18), 웹공학 24학점(전기 3·전필 6·전선 15), 교양 31, 일반선택 3 = 85학점
 // 다른 테스트와 동시에 돌므로 이 파일이 만든 로드맵만 지움(demo-enrolled 의 시드 공개 로드맵은 그대로 둠)
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -61,7 +61,7 @@ after(async () => {
 test("본인 교과 이수 원장: 기록 그대로와 과목별 상태", async () => {
   const { status, body } = await api(enrolled, "GET", "/me/academic-records");
   assert.equal(status, 200);
-  assert.equal(body.items.length, 8);
+  assert.equal(body.items.length, 29);
   const alg = body.items.find((i) => i.course.code === "V020010");
   assert.equal(alg.gradeLetter, "C+");
   assert.equal(alg.recognizedTrack.name, "모바일소프트웨어트랙");
@@ -72,34 +72,83 @@ test("본인 교과 이수 원장: 기록 그대로와 과목별 상태", async 
 test("본인 비교과 원장: 학기당 200pt 상한과 이월을 적용한 인정 포인트", async () => {
   const { body } = await api(enrolled, "GET", "/me/extracurricular-records");
   assert.equal(body.items.length, 5);
-  // 120 + 200(250, 50 이월) + 140(90+50) + 140 + 100
-  assert.equal(body.recognized.raw, 700);
-  assert.equal(body.recognized.recognized, 700);
+  // 150 + 200(250, 50 이월) + 170(120+50) + 160 + 130
+  assert.equal(body.recognized.raw, 810);
+  assert.equal(body.recognized.recognized, 810);
+  assert.equal(body.recognized.terms[1].recognized, 200);
   // 3학년 2학기(6학기차): 6·7학기 200 + 8학기 400
-  assert.deepEqual(body.recognized.guide, { remainingPoints: 100, remainingTerms: 3, maxAchievable: 800, achievable: true });
+  assert.deepEqual(body.recognized.guide, { remainingPoints: 0, remainingTerms: 3, maxAchievable: 800, achievable: true });
 });
 
 test("진행률: 실제 취득과 계획을 나누고, 두 트랙 모두 인정되는 계획 과목은 더 모자란 트랙(동률이면 1트랙)에 배정", async () => {
   const roadmap = await newRoadmap("MOBILE", "WEB");
   const term = roadmap.terms.find((t) => t.planYear === 3 && t.termCode === "1").id;
-  const add = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId: term, kind: "COURSE", courseId: course.V020016 });
-  assert.equal(add.status, 201);
+  // 전선 부족은 모바일 3, 웹공학 6: 첫 과목은 웹공학, 그 뒤 3으로 같아져 다음 과목은 1트랙 모바일
+  for (const code of ["V020016", "V020018"]) {
+    const add = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId: term, kind: "COURSE", courseId: course[code] });
+    assert.equal(add.status, 201);
+  }
   await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId: term, kind: "EXTERNAL", customTitle: "정보처리기사" });
 
   const { status, body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/progress`);
   assert.equal(status, 200);
-  assert.equal(body.earnedCredits, 23);
+  assert.equal(body.earnedCredits, 85);
   assert.equal(body.inProgressCredits, 0);
-  assert.equal(body.plannedCredits, 3);
+  assert.equal(body.plannedCredits, 6);
   assert.equal(body.requiredCredits, 130);
-  const mobileElective = body.creditsByCategory.find((c) => c.key === `TRACK_MAJOR_ELECTIVE:${track.MOBILE}`);
-  assert.deepEqual([mobileElective.actual, mobileElective.withPlan, mobileElective.trackId], [3, 6, track.MOBILE]);
-  assert.equal(body.creditsByCategory.find((c) => c.key === `TRACK_TOTAL:${track.WEB}`).actual, 9);
-  assert.equal(body.extracurricular.recognized, 700);
+  for (const [code, actual, withPlan] of [["MOBILE", 18, 21], ["WEB", 15, 18]]) {
+    const elective = body.creditsByCategory.find((c) => c.key === `TRACK_MAJOR_ELECTIVE:${track[code]}`);
+    assert.deepEqual([elective.actual, elective.withPlan, elective.trackId], [actual, withPlan, track[code]], code);
+  }
+  assert.equal(body.creditsByCategory.find((c) => c.key === `TRACK_TOTAL:${track.WEB}`).actual, 24);
+  assert.equal(body.extracurricular.recognized, 810);
   assert.equal(body.pointGuide.achievable, true);
-  assert.deepEqual(body.roadmapCompletion, { totalItems: 2, completedItems: 0, rate: 0 });
+  assert.deepEqual(body.roadmapCompletion, { totalItems: 3, completedItems: 0, rate: 0 });
   assert.equal(body.basis.admissionYear, 2024);
   assert.equal(body.notice, "학교 공식 판정 아님");
+});
+
+test("졸업 시뮬레이션: 교양 카드는 과목의 교양 구분대로 계획 학점에 더함", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  const termId = roadmap.terms.find((t) => t.planYear === 4 && t.termCode === "2").id;
+  for (const code of ["GEN0762", "GEN0908"]) { // 선택필수교양 3, 일반교양 3
+    assert.equal((await api(enrolled, "POST", `/roadmaps/${roadmap.id}/items`, { termId, kind: "COURSE", courseId: course[code] })).status, 201, code);
+  }
+  const { body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`);
+  for (const [key, actual, withPlan] of [
+    ["LIBERAL_CREDITS", 31, 37], ["LIBERAL_REQUIRED", 13, 13], ["LIBERAL_DISTRIBUTION", 15, 18], ["LIBERAL_AREAS", 5, 5],
+  ]) {
+    const r = req(body, key);
+    assert.deepEqual([r.actual, r.withPlan, r.metWithPlan], [actual, withPlan, true], key);
+  }
+});
+
+test("시연 로드맵 판정: 졸업생은 실제 충족, 재학생 대표는 계획대로면 충족, 비교용은 부족", async () => {
+  const verdict = async (token, title) => {
+    const { body: mine } = await api(token, "GET", "/me/roadmaps");
+    const { body } = await api(token, "GET", `/roadmaps/${mine.items.find((r) => r.title === title).id}/graduation-simulation`);
+    return [body.eligibleActual, body.eligibleWithPlan];
+  };
+  assert.deepEqual(await verdict(await login("demo-alumni"), "모바일 앱 개발자 취업 로드맵"), [true, true]);
+  assert.deepEqual(await verdict(enrolled, "웹 백엔드 준비 계획"), [false, true]);
+  assert.deepEqual(await verdict(enrolled, "모바일, 웹 기본 계획"), [false, false]);
+});
+
+test("시연 계정 이수 기록: 2024-1 부터는 그 학기 개설 기록이 있는 과목만, 학기당 18학점 이하", async () => {
+  const notOffered = await query(
+    `SELECT a.login_id AS "loginId", c.code AS "code", r.taken_year AS "year", r.term_code AS "term"
+       FROM academic_records r JOIN accounts a ON a.id = r.account_id JOIN courses c ON c.id = r.course_id
+      WHERE a.login_id LIKE 'demo-%' AND r.taken_year >= 2024
+        AND NOT EXISTS (SELECT 1 FROM course_offered_terms o
+                         WHERE o.course_id = r.course_id AND o.academic_year = r.taken_year AND o.term_code = r.term_code)`,
+  );
+  assert.deepEqual(notOffered, []);
+  const overloaded = await query(
+    `SELECT a.login_id AS "loginId", r.taken_year AS "year", r.term_code AS "term", SUM(r.earned_credits) AS "credits"
+       FROM academic_records r JOIN accounts a ON a.id = r.account_id
+      WHERE a.login_id LIKE 'demo-%' GROUP BY a.login_id, r.taken_year, r.term_code HAVING SUM(r.earned_credits) > 18`,
+  );
+  assert.deepEqual(overloaded, []);
 });
 
 test("졸업 시뮬레이션: 부족한 요건과 아직 넣지 않은 전필 과목, 학교 공식 판정 아님", async () => {
@@ -108,21 +157,21 @@ test("졸업 시뮬레이션: 부족한 요건과 아직 넣지 않은 전필 �
   assert.equal(status, 200);
   assert.equal(body.eligibleActual, false);
   assert.equal(body.eligibleWithPlan, false);
-  assert.equal(body.actual.totalCredits, 23);
-  assert.equal(body.missingCredits.find((m) => m.key === "TOTAL_CREDITS").shortBy, 107);
+  assert.equal(body.actual.totalCredits, 85);
+  assert.equal(body.missingCredits.find((m) => m.key === "TOTAL_CREDITS").shortBy, 45);
   const webMissing = body.missingCourses.filter((c) => c.trackId === track.WEB).map((c) => c.code).sort();
-  assert.deepEqual(webMissing, ["V020026", "V024004", "V024005", "V024006", "V024008", "V024009"]); // V024003 은 이미 이수
-  assert.equal(req(body, `TRACK_MAJOR_REQUIRED:${track.MOBILE}`).actual, 3);
+  assert.deepEqual(webMissing, ["V020026", "V024005", "V024006", "V024008", "V024009"]); // V024003, V024004 는 이미 이수
+  assert.equal(req(body, `TRACK_MAJOR_REQUIRED:${track.MOBILE}`).actual, 6);
   assert.equal(body.notice, "학교 공식 판정 아님");
 });
 
 test("트랙 조합이 다른 로드맵: 조합에 없는 웹공학 학점은 일반선택으로 바뀌고 BA 는 0학점", async () => {
   const roadmap = await newRoadmap("MOBILE", "BA");
   const { body } = await api(enrolled, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`);
-  assert.equal(body.actual.totalCredits, 23);
+  assert.equal(body.actual.totalCredits, 85);
   assert.equal(req(body, `TRACK_TOTAL:${track.BA}`).actual, 0);
-  assert.equal(req(body, `TRACK_TOTAL:${track.MOBILE}`).actual, 9);
-  assert.equal(body.convertedToGeneralElective.reduce((s, c) => s + c.credits, 0), 9);
+  assert.equal(req(body, `TRACK_TOTAL:${track.MOBILE}`).actual, 27);
+  assert.equal(body.convertedToGeneralElective.reduce((s, c) => s + c.credits, 0), 24);
   assert.ok(body.convertedToGeneralElective.every((c) => c.fromTrackId === track.WEB));
 });
 
@@ -132,7 +181,7 @@ test("남의 로드맵 진행률, 졸업 시뮬레이션은 404", async () => {
   assert.equal((await api(freshman, "GET", `/roadmaps/${roadmap.id}/graduation-simulation`)).status, 404);
 });
 
-test("입학년도 졸업 요건이 있는 20학번 졸업생은 19~23학번 기준으로 계산", async () => {
+test("입학년도 졸업 요건이 있는 22학번 졸업생은 19~23학번 기준으로 계산", async () => {
   const alumni = await login("demo-alumni");
   const { status, body } = await api(alumni, "GET", "/me/extracurricular-records");
   assert.equal(status, 200);

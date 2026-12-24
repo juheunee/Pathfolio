@@ -7,6 +7,7 @@
 .share-option:has(:checked) { background: var(--light); color: var(--blue); }
 .share-option small { display: block; margin-top: .3rem; line-height: 1.5; }
 .sharing-dialog input { accent-color: var(--blue); }
+.sharing-dialog input[type="text"] { font: inherit; font-weight: 400; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; }
 .sharing-dialog select { width: 100%; min-width: 0; }
 .sharing-dialog [role="alert"] { color: #9c390f; }
 .sharing-dialog > .actions:last-child { justify-content: flex-end; }

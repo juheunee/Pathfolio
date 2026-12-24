@@ -16,14 +16,16 @@ import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
 import AdminSchedule from './pages/AdminSchedule.jsx';
 import Community from './pages/Community.jsx';
+import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션' };
-const titleOf = path => titles[path] ?? (path.startsWith('/community') ? '커뮤니티'
-  : path.startsWith('/public/roadmaps') ? '공개 로드맵'
+const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
+  : path.startsWith('/admin/roadmaps') ? '추천 로드맵 관리'
+  : path.startsWith('/community') ? '커뮤니티'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
@@ -59,6 +61,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       <nav aria-label="주 메뉴">
         {admin ? <>
           <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink>
+          {/* 로드맵 편집과 과목 추가 화면도 '추천 로드맵 관리' 메뉴로 표시 */}
+          <Link to="/admin/roadmaps" aria-current={/^\/(admin\/roadmaps|roadmaps|courses)(\/|$)/.test(path) ? 'page' : undefined}>
+            <span aria-hidden="true">▥</span>추천 로드맵 관리</Link>
           <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
         </> : <>
           <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
@@ -77,7 +82,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       </nav>
       <main ref={main}>
         <Routes>
-          <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} />} />
+          <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin" element={admin
             ? <section className="panel"><h1 tabIndex={-1}>관리자 홈</h1><p>관리자 기능은 후속 작업에서 연결합니다.</p></section>
             : <Navigate to="/" replace />} />
@@ -86,12 +91,15 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Navigate to="/" replace />} />
           <Route path="/community/*" element={admin ? <Navigate to="/admin" replace />
             : <Community profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/admin/roadmaps/:id?" element={admin
+            ? <AdminRoadmaps token={token} onUnauthenticated={onUnauthenticated} />
+            : <Navigate to="/" replace />} />
           <Route path="/public/roadmaps/:id?" element={admin ? <Navigate to="/admin" replace />
             : <PublicRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
-          <Route path="/roadmaps" element={admin ? <Navigate to="/admin" replace />
+          <Route path="/roadmaps" element={admin ? <Navigate to="/admin/roadmaps" replace />
             : <MyRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
-          <Route path="/roadmaps/:id/edit" element={admin ? <Navigate to="/admin" replace />
-            : <RoadmapEditor key={path} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/roadmaps/:id/edit" element={
+            <RoadmapEditor key={path} admin={admin} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/retake" element={admin ? <Navigate to="/admin" replace />
             : <Retake token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmap" element={<Navigate to="/roadmaps" replace />} />
@@ -99,8 +107,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Graduation profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/academic" element={admin ? <Navigate to="/admin" replace />
             : <Academic profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
-          <Route path="/courses" element={admin ? <Navigate to="/admin" replace />
-            : <Courses token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/courses" element={<Courses token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/sample/roadmap" element={<Navigate to="/roadmaps" replace />} />
           <Route path="/explore/departments" element={admin ? <Navigate to="/admin" replace />
             : <TrackExplore token={token} onUnauthenticated={onUnauthenticated} />} />
@@ -175,7 +182,8 @@ export default function App() {
     clearImports();
     sessionStorage.setItem(TOKEN_KEY, result.accessToken);
     const adminPath = /^\/admin(\/|$)/.test(requested ?? '');
-    const allowed = requested && (profile.role === 'ADMIN' ? adminPath : !adminPath);
+    // 관리자도 추천 로드맵을 작성할 때 편집, 교과목 화면을 사용
+    const allowed = requested && (profile.role === 'ADMIN' ? adminPath || /^\/(roadmaps|courses)(\/|$)/.test(requested) : !adminPath);
     const redirect = allowed ? requested : profile.role === 'ADMIN' ? '/admin' : '/';
     setAuth({ status: 'ready', profile, token: result.accessToken, notice: '', redirect });
     return profile;

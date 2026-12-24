@@ -1,15 +1,16 @@
-// 로드맵 공개 범위 설정, 공개 목록, 공유 상세, 통째, 카드 가져오기
+// 로드맵 공개 범위 설정, 공개 목록, 공유 상세, 통째, 카드 가져오기, 관리자 추천 지정
 // 열람 가능 여부는 모든 조회, 가져오기에서 서버가 같은 조건(VISIBLE_TO_VIEWER)으로 판정
 import { Router } from "express";
 import { z } from "zod";
 import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
-import { badRequest, conflict, notFound, parseOrThrow } from "../errors.js";
+import { badRequest, conflict, notFound, parseOrThrow, unprocessable } from "../errors.js";
 import { assertTerm, idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
 import { RETAKE_GRADES, checkCoursePlacement, latestRecord, throwIfBlocked } from "../plan-check.js";
 import { insertItem } from "./roadmap-items.js";
 
 export const sharingRouter = Router();
+export const adminRoadmapsRouter = Router();
 
 // 작성자 본인, PUBLIC, ANONYMOUS, 수락된 친구의 FRIENDS 로드맵만 열람 가능. 비활성 계정의 로드맵은 제외
 // 쓰는 쪽에서 roadmaps 별칭 r, accounts 별칭 a, 열람자 바인드 :viewerId 필요
@@ -26,7 +27,7 @@ const VISIBLE_TO_VIEWER = `
 
 // 공유 목록, 상세의 요약 칸. 가져오기 수는 성공한 통째, 카드 가져오기 기록 건수
 const SHARED_SELECT = `
-  SELECT r.id AS "id", r.title AS "title", r.visibility AS "visibility", r.show_name AS "showName",
+  SELECT r.id AS "id", r.owner_id AS "ownerId", r.title AS "title", r.visibility AS "visibility", r.show_name AS "showName",
          r.show_email AS "showEmail", r.is_recommended AS "isRecommended",
          r.recommendation_note AS "recommendationNote", r.updated_at AS "updatedAt",
          a.role AS "authorRole", a.display_name AS "authorName", a.email AS "authorEmail",
@@ -98,7 +99,8 @@ const listSchema = z
     primaryTrackId: idField.optional(),
     secondaryTrackId: idField.optional(),
     authorType: z.enum(["STUDENT", "ALUMNI", "ADMIN"]).optional(),
-    sort: z.enum(["RECENT", "IMPORTS"]).default("RECENT"),
+    recommended: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
+    sort: z.enum(["RECENT", "RECOMMENDED", "IMPORTS"]).default("RECENT"),
     limit: z.coerce.number().int().min(1).max(50).default(20),
     cursor: z.string().max(30).optional(),
   })
@@ -110,10 +112,12 @@ const LIST_FILTERS = {
   primaryTrackId: "r.primary_track_id",
   secondaryTrackId: "r.secondary_track_id",
   authorType: "a.role",
+  recommended: "r.is_recommended",
 };
 
 // 정렬별 순서와 커서. 커서는 앞 쪽 마지막 행의 정렬값이라 넘기는 사이 행이 추가, 삭제돼도 겹치거나 빠지지 않음
-// RECENT: 생성 역순(id), 커서 "id". IMPORTS: 가져오기 수 역순, 같으면 id 역순, 커서 "가져오기수_id"
+// RECENT: 생성 역순(id), 커서 "id". RECOMMENDED: 추천 먼저, 같으면 id 역순, 커서 "추천이면 1, 아니면 0_id"
+// IMPORTS: 가져오기 수 역순, 같으면 id 역순, 커서 "가져오기수_id"
 const SORTS = {
   RECENT: {
     orderBy: `t."id" DESC`,
@@ -121,6 +125,13 @@ const SORTS = {
     after: `t."id" < :afterId`,
     toBinds: ([, id]) => ({ afterId: Number(id) }),
     toCursor: (row) => String(row.id),
+  },
+  RECOMMENDED: {
+    orderBy: `t."isRecommended" DESC, t."id" DESC`,
+    pattern: /^([01])_(\d{1,10})$/,
+    after: `(t."isRecommended" < :afterRecommended OR (t."isRecommended" = :afterRecommended AND t."id" < :afterId))`,
+    toBinds: ([, recommended, id]) => ({ afterRecommended: recommended === "1", afterId: Number(id) }),
+    toCursor: (row) => `${Number(row.isRecommended)}_${row.id}`,
   },
   IMPORTS: {
     orderBy: `t."importCount" DESC, t."id" DESC`,
@@ -131,11 +142,12 @@ const SORTS = {
   },
 };
 
-// GET /api/v1/public/roadmaps: 공개 목록. PUBLIC, ANONYMOUS만 노출(FRIENDS, PRIVATE 제외)
-sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
-  const q = parseOrThrow(listSchema, req.query);
-  const where = ["r.visibility IN ('PUBLIC', 'ANONYMOUS')", "a.status = 'ACTIVE'"];
-  const binds = {};
+const IS_PUBLIC = "r.visibility IN ('PUBLIC', 'ANONYMOUS')";
+
+// 공개 목록과 관리자 목록 공용 조회. scope 는 목록별 노출 범위 SQL, toItem 은 행을 응답 모양으로 바꾸는 함수
+async function listShared(requestQuery, scope, binds = {}, toItem = toShared) {
+  const q = parseOrThrow(listSchema, requestQuery);
+  const where = [scope, "a.status = 'ACTIVE'"];
   for (const [key, column] of Object.entries(LIST_FILTERS)) {
     if (q[key] === undefined) continue;
     where.push(`${column} = :${key}`);
@@ -161,10 +173,56 @@ sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
     return r.rows;
   });
   const items = rows.slice(0, q.limit);
-  res.json({
-    items: items.map(toShared),
+  return {
+    items: items.map(toItem),
     nextCursor: rows.length > q.limit ? sort.toCursor(items.at(-1)) : null,
+  };
+}
+
+// GET /api/v1/public/roadmaps: 공개 목록. PUBLIC, ANONYMOUS만 노출(FRIENDS, PRIVATE 제외)
+sharingRouter.get("/public/roadmaps", requireAuth, async (req, res) => {
+  res.json(await listShared(req.query, IS_PUBLIC));
+});
+
+// 관리자 목록의 한 줄. 본인이 작성한 로드맵만 편집할 수 있어 isMine 으로 구분
+const toAdminItem = (accountId) => (r) => ({ ...toShared(r), isMine: r.ownerId === accountId });
+
+// GET /api/v1/admin/roadmaps: 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 공개된 로드맵. 조건과 페이지는 공개 목록과 같음
+adminRoadmapsRouter.get("/", async (req, res) => {
+  const scope = `(r.owner_id = :viewerId OR ${IS_PUBLIC})`;
+  res.json(await listShared(req.query, scope, { viewerId: req.accountId }, toAdminItem(req.accountId)));
+});
+
+const recommendSchema = z
+  .object({ isRecommended: z.boolean(), recommendationNote: z.string().trim().max(1000).nullable().default(null) })
+  .strict();
+
+// PATCH /api/v1/admin/roadmaps/:roadmapId: 추천 지정, 해제와 추천 이유 저장. 해제하면 이유도 비움
+// 로드맵 내용이 바뀐 것이 아니므로 수정 시각은 그대로 둠
+adminRoadmapsRouter.patch("/:roadmapId", async (req, res) => {
+  const roadmapId = toId(req.params.roadmapId);
+  const { isRecommended, recommendationNote } = parseOrThrow(recommendSchema, req.body ?? {});
+
+  const row = await inTransaction(async (conn) => {
+    // 확인과 저장 사이에 작성자가 공개 범위를 좁히지 못하게 잠금
+    const [current] = (
+      await conn.execute(
+        `SELECT visibility AS "visibility" FROM roadmaps
+          WHERE id = :roadmapId AND owner_id IN (SELECT id FROM accounts WHERE status = 'ACTIVE') FOR UPDATE`,
+        { roadmapId },
+      )
+    ).rows;
+    if (!current) throw notFound("로드맵을 찾을 수 없습니다.");
+    if (isRecommended && !["PUBLIC", "ANONYMOUS"].includes(current.visibility)) {
+      throw unprocessable("ROADMAP_NOT_PUBLIC", "전체 공개 또는 익명 공개인 로드맵만 추천할 수 있습니다.");
+    }
+    await conn.execute(
+      `UPDATE roadmaps SET is_recommended = :isRecommended, recommendation_note = :note WHERE id = :roadmapId`,
+      { isRecommended, note: isRecommended ? recommendationNote : null, roadmapId },
+    );
+    return (await conn.execute(`${SHARED_SELECT} WHERE r.id = :roadmapId`, { roadmapId })).rows[0];
   });
+  res.json(toAdminItem(req.accountId)(row));
 });
 
 // GET /api/v1/shared/roadmaps/:roadmapId: 공유 상세(읽기 전용). 볼 수 없는 로드맵은 존재를 숨기고 404

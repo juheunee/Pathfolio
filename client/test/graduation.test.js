@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { courseLabel, creditSummary, pointAdvice, selectedRoadmap, status, unit, validReport } from '../src/graduation.js';
+import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge } from '../src/graduation.js';
 
 const total = { key: 'TOTAL_CREDITS', actual: 91, required: 130, withPlan: 106 };
 const progress = { creditsByCategory: [total], inProgressCredits: 15, plannedCredits: 0 };
@@ -52,4 +52,25 @@ test('전환 전 로드맵 응답과 빈 성공 응답은 표시하지 않는다
   assert.ok(validReport('/roadmaps/1/progress', data));
   assert.equal(validReport('/roadmaps/2/progress', data), false);
   assert.equal(validReport('/roadmaps/1/graduation-simulation', {}), false);
+});
+
+test('졸업 판정 배지는 서버 판정값만 옮긴다', () => {
+  const basis = { admissionYear: 2024 };
+  assert.deepEqual(verdictBadge({ eligibleActual: true, eligibleWithPlan: true }, basis), { label: '졸업 가능', tone: 'pass' });
+  assert.equal(verdictBadge({ eligibleActual: false, eligibleWithPlan: true }, basis).label, '계획대로면 졸업 가능');
+  assert.equal(verdictBadge({ eligibleActual: false, eligibleWithPlan: false }, basis).label, '졸업 불가');
+  // 기준이 없거나 판정값이 비면 보류(빈 요건으로 가능 표시 금지)
+  assert.equal(verdictBadge({ eligibleActual: null, eligibleWithPlan: null }, basis).label, '판단 보류');
+  assert.equal(verdictBadge({ eligibleActual: true, eligibleWithPlan: true }, null).label, '판단 보류');
+});
+
+test('캡스톤·산학협력 안내는 컴퓨터공학부 트랙이 있는 로드맵에만 표시한다', () => {
+  assert.deepEqual(extraRequirements(['UXUI', 'VISUAL'], 2024), []);
+  const mixed = extraRequirements(['BA', 'WEB'], 2024);
+  assert.deepEqual(mixed.map(x => x.key), ['CAPSTONE', 'INDUSTRY_PROJECT']);
+  assert.equal(mixed[0].applies, '2024학번 · 적용 대상');
+  assert.equal(extraRequirements(['MOBILE', 'WEB'], 2016)[0].applies, '2016학번 · 적용 대상 아님');
+  assert.equal(extraRequirements(['MOBILE', 'WEB'], undefined)[0].applies, '학번 정보 없음 · 확인 필요');
+  // 산학협력은 졸업 시점 기준이라 학번으로 정하지 않음
+  assert.equal(mixed[1].applies, '졸업 시점 기준 · 확인 필요');
 });

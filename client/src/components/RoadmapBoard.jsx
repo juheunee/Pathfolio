@@ -7,6 +7,8 @@ import React, { useRef, useState } from 'react';
 import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import { buildBoard, courseCredits, itemLabel } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
+import { TermEvents, useAcademicEvents } from './AcademicEvents.jsx';
+import { termEvents } from '../academicEvents.js';
 
 const BoardData = React.createContext(null);
 const programFor = (programs, item) => programs[item.kind]?.get(item.programId ?? item.academicProgramId);
@@ -42,6 +44,7 @@ function RoadmapItem({ item, open, action }) {
 
 function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
   const { code, regular, term } = slot;
+  const { schedule } = React.useContext(BoardData);
   const credits = term && !term.incomplete ? courseCredits(term.items) : null;
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
   return <section id={roadmapId && term ? 'term-' + term.id : undefined} tabIndex={roadmapId ? -1 : undefined}
@@ -52,6 +55,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
         {credits === null ? '확인 필요' : `${credits}학점`}
       </strong></span>}
     </div>
+    <TermEvents items={termEvents(schedule, year, code)} />
     {term?.items.length ? <ul className="plan-items">
       {term.items.map(item => <RoadmapItem key={item.id} item={item} action={roadmapId ? '관리' : '상세'} open={!term.incomplete && open} />)}
     </ul> : <p className="empty">{!term ? '학기 정보가 없습니다.' :
@@ -67,6 +71,10 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
 export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation, openPlan, onInspect, notice: planNotice }) {
   const { history, notice: historyNotice } = useCourseHistory(onInspect ? null : token, onUnauthenticated);
   const { years, issues } = buildBoard(terms);
+  const schedule = useAcademicEvents(onInspect ? null : token, onUnauthenticated, true);
+  // 학적이 없는 계정은 학기 칸의 학년도를 알 수 없어 일정과 안내 모두 생략
+  const noEvents = schedule.admissionYear != null && !years.some(({ year, columns }) =>
+    columns.flat().some(slot => termEvents(schedule, year, slot.code).length));
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState('');
   const board = useRef(null);
@@ -118,12 +126,15 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
       <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
     </div>
     {historyNotice}
+    {schedule.error && <p role="alert">학사일정 조회 실패 · {schedule.error.message}{' '}
+      <button type="button" className="button secondary" onClick={schedule.reload}>다시 조회</button></p>}
+    {noEvents && <p className="muted">이 로드맵의 학기에 등록된 학사일정이 없습니다.</p>}
     {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
     {Object.entries(catalogs).map(([type, catalog]) => catalog.error && needed(type) && !adding &&
       <p key={type} role="alert">{itemLabel(type)} 부가 정보 조회 실패 · {catalog.error.message}
         <button type="button" className="button secondary" onClick={catalog.reload}>다시 조회</button>
       </p>)}
-    <BoardData.Provider value={{ programs, records: history?.records }}>
+    <BoardData.Provider value={{ programs, records: history?.records, schedule }}>
     {years.map(({ year, columns }) => {
       const options = termOptions(terms, year);
       return <section key={year} className="plan-year">

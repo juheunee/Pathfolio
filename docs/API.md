@@ -82,6 +82,8 @@
 | POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
 | PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
 | DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
+| GET | `/api/v1/admin/roadmaps` | 관리자 작성 로드맵과 공개 로드맵 목록 | 관리자 |
+| PATCH | `/api/v1/admin/roadmaps/{id}` | 추천 지정, 해제, 추천 이유 저장 | 관리자 |
 | GET | `/api/v1/community/posts` | 트랙별 목록과 다음 커서 | 학생·졸업생 |
 | GET | `/api/v1/community/posts/{postId}` | 본문 전체와 공개 댓글 수 | 학생·졸업생 |
 | POST | `/api/v1/community/posts` | 게시글 작성 | 학생·졸업생 |
@@ -310,7 +312,7 @@ POST 요청(종류별로 대상 칸 하나만):
 | 쿼리 | 설명 |
 | --- | --- |
 | `query` | 이름 또는 과목 코드에 포함(대소문자 무시, 50자 이하) |
-| `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목 |
+| `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목. `category` 에 교양 구분(`LIBERAL_REQUIRED`, `LIBERAL_DISTRIBUTION`, `LIBERAL_GENERAL`)을 주면 그 교양 과목이며, `trackId` 와 함께 주면 빈 목록. 항목의 `liberalCategory`(교양 구분)와 `liberalArea`(선택필수교양 배분이수 영역)로 확인하며 해당 없으면 null |
 | `credits` | 학점 |
 | `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
@@ -353,7 +355,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 ### GET /api/v1/public/roadmaps
 
-- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `sort`(`RECENT` 공개 로드맵 생성 역순 기본, `IMPORTS` 가져오기 수 역순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
+- 조건(모두 생략 가능): `jobId`, `primaryTrackId`, `secondaryTrackId`, `authorType`(`STUDENT`, `ALUMNI`, `ADMIN`), `recommended`(`true` 추천만, `false` 추천 제외), `sort`(`RECENT` 공개 로드맵 생성 역순 기본, `RECOMMENDED` 추천 먼저, 각각 생성 역순, `IMPORTS` 가져오기 수 역순), `limit`(1~50, 기본 20), `cursor`. 모르는 조건은 400.
 - `nextCursor` 는 앞 쪽 마지막 행 기준 값이라 다음 쪽 요청에 그대로 보낸다. 쪽을 넘기는 사이 공개 로드맵이 추가, 삭제돼도 겹치거나 빠지지 않는다. 정렬마다 형식이 달라 다른 정렬의 커서를 보내면 400.
 
 ```json
@@ -373,6 +375,7 @@ POST 요청(종류별로 대상 칸 하나만):
 }
 ```
 
+- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
 ### GET /api/v1/shared/roadmaps/{id}
@@ -411,6 +414,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 계산 규칙:
 - 같은 과목 기록이 여러 줄(재수강)이면 학점은 한 번, 성적은 가장 최근 확정 성적, 이수구분·인정 트랙은 처음 기록을 따른다. F 는 0학점. 성적이 없는 기록은 수강 중으로 보고 계획에만 넣는다.
+- 로드맵에 넣은 교양 과목은 과목의 교양 구분(`liberalCategory`)대로 교양필수, 선택필수교양(영역 수 포함), 일반교양 계획에 더한다.
 - 공식 기록의 인정 트랙이 로드맵 조합에 없으면 그 전공 학점은 일반선택으로 바뀐다(`convertedToGeneralElective`).
 - 로드맵 교과 카드는 아직 취득·수강하지 않은 과목만 계획 학점에 더한다. 두 트랙 모두 인정되는 과목은 같은 구분에서 더 모자란 트랙(동률이면 1트랙)에 배정한다(`plannedAssignments[].assumed: true`, 학교 배정 규칙 확인 전 가정). 두 트랙 모두에 없는 과목은 일반선택.
 - 세부 부족(트랙 전필 등)을 더해 총 부족 학점을 만들지 않는다. 자유선택 21, 교양 자율선택 3 은 130·31 을 채우고 남는 몫이라 별도 요건으로 판정하지 않는다.
@@ -616,16 +620,18 @@ POST 요청(종류별로 대상 칸 하나만):
 ```json
 {
   "id": "2", "title": "2027-1학기 수강신청", "category": "REGISTRATION",
-  "startDate": "2027-02-09", "endDate": "2027-02-12",
+  "startDate": "2027-02-16", "endDate": "2027-02-18",
   "targetGrade": null, "targetYear": 2027, "targetTermCode": "1",
-  "description": null, "sourceNote": "시연용 예시 일정(실제 학사일정 아님)", "isSample": true
+  "description": "4학년, 3학년, 2학년 순서. 학년별 날짜는 학사공지 확인",
+  "sourceNote": "2026학년도 2학기 학업이수가이드 1~2쪽. 학교 사정에 따라 변동 가능", "isSample": false
 }
 ```
 
-- `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과 신청), `OTHER`(기타 학사).
+- `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과), `OTHER`(기타 학사).
 - 날짜는 `YYYY-MM-DD`. `targetGrade` 가 null 이면 전 학년 대상.
 - `targetYear`, `targetTermCode`: 일정이 속한 학기(학년도와 학기 구분). 로드맵 학기 칸에 놓을 때 쓴다(1학기 수강신청은 2월이라 날짜만으로는 칸을 정할 수 없음). 둘 다 있거나 둘 다 null.
-- 시드의 일정 5개는 책자, 가이드에 날짜가 없어 지은 시연용 값(`isSample: true`).
+- 시드의 일정 9개는 2026-2 학업이수가이드 1~2쪽 달력과 졸업사정 학사공지(2026-12-11)의 공식 날짜(`isSample: false`). 학교 사정에 따라 바뀔 수 있어 `sourceNote` 에 출처를 둔다.
+- 화면: 홈은 오늘 이후 끝나는 일정 중 전 학년과 본인 학년 대상 3개를 보여 준다. 로드맵 학기 칸은 `입학년도 + 학년 - 1` 을 학년도로 보고 `targetYear`, `targetTermCode` 가 같은 일정을 보여 준다(휴학 기간은 반영하지 않음).
 
 ### GET /api/v1/academic-events
 
@@ -649,6 +655,24 @@ POST 요청(종류별로 대상 칸 하나만):
 - 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
 - API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
 - API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.
+
+### GET /api/v1/admin/roadmaps
+
+- 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 `PUBLIC`, `ANONYMOUS` 로드맵. 다른 사람의 `FRIENDS`, `PRIVATE` 는 나오지 않는다.
+- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. 익명 로드맵의 작성자는 관리자에게도 null.
+- 공개 로드맵의 내용은 `GET /shared/roadmaps/{id}` 로 확인한다. 관리자도 남의 로드맵 내용은 고칠 수 없다.
+
+### PATCH /api/v1/admin/roadmaps/{id}
+
+```json
+{ "isRecommended": true, "recommendationNote": "학기별 과목과 활동을 고르게 배치한 사례" }
+```
+
+- `isRecommended` 필수. `recommendationNote` 는 1000자까지, 생략하면 null. 해제(`false`)하면 추천 이유도 비운다.
+- 200: `GET /admin/roadmaps` 의 한 줄. 로드맵 내용이 바뀐 것이 아니라 `updatedAt` 은 그대로다.
+- 422 `ROADMAP_NOT_PUBLIC`: `PUBLIC`, `ANONYMOUS` 가 아닌 로드맵의 추천 지정(해제는 가능). 404: 없는 로드맵.
+- 작성자가 공개 범위를 좁히면 추천 표시는 남아 있어도 공개 목록에서 빠지고, 다시 공개하면 추천 목록에 돌아온다.
+- API 계약의 `POST /admin/roadmaps` 는 만들지 않았다. 관리자도 `POST /roadmaps` 와 기존 편집 API 로 작성한 뒤 공개하고 추천으로 지정한다.
 
 
 ## 학기 회고 · PROG-04

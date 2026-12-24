@@ -1,4 +1,4 @@
-// 공개 범위, 공개 목록, 공유 상세, 통째, 카드 가져오기 API 통합 테스트(db:migrate, db:seed 적용 후 실행)
+// 공개 범위, 공개 목록, 공유 상세, 통째, 카드 가져오기, 관리자 추천 지정 API 통합 테스트(db:migrate, db:seed 적용 후 실행)
 // 다른 테스트 파일과 동시에 돌므로 로드맵을 만드는 계정은 demo-enrolled(작성자), demo-admin(가져오는 사람)만 사용
 // demo-freshman 은 시드에서 demo-enrolled 와 수락된 친구라 열람만 확인
 import { test, before, after } from "node:test";
@@ -337,4 +337,87 @@ test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는
   assert.equal(blocked.status, 422);
   assert.equal(blocked.body.error.code, "COURSE_NOT_OFFERED");
   assert.equal((await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body.importCount, before);
+});
+
+const recommend = (token, id, body) => api(token, "PATCH", `/admin/roadmaps/${id}`, body);
+
+test("관리자 로드맵 API: 토큰 없음 401, 학생 403, 형식 오류 400, 없는 로드맵 404", async () => {
+  assert.equal((await api(null, "GET", "/admin/roadmaps")).status, 401);
+  assert.equal((await api(friend, "GET", "/admin/roadmaps")).status, 403);
+  const roadmap = await createShared("PUBLIC", { showName: true });
+  assert.equal((await recommend(owner, roadmap.id, { isRecommended: true })).status, 403);
+  assert.equal((await recommend(stranger, roadmap.id, { recommendationNote: "이유만" })).status, 400);
+  assert.equal((await recommend(stranger, roadmap.id, { isRecommended: true, recommendationNote: "가".repeat(1001) })).status, 400);
+  assert.equal((await recommend(stranger, 999999999, { isRecommended: true })).status, 404);
+  assert.equal((await api(stranger, "GET", "/admin/roadmaps?recommended=yes")).status, 400);
+});
+
+test("관리자 목록: 본인이 작성한 로드맵은 비공개도 보이고, 다른 사람 것은 공개된 로드맵만 작성자 신원 규칙대로 보임", async () => {
+  const mine = await createTarget();
+  await api(stranger, "PATCH", `/roadmaps/${mine.id}/visibility`, { visibility: "PRIVATE" });
+  const anonymous = await createShared("ANONYMOUS");
+  const hidden = [await createShared("FRIENDS"), await createShared("PRIVATE")];
+
+  const { items } = (await api(stranger, "GET", `/admin/roadmaps?limit=50&primaryTrackId=${tracks[0]}`)).body;
+  const find = (id) => items.find((r) => r.id === id);
+  assert.deepEqual([find(mine.id).isMine, find(mine.id).author.type, find(mine.id).visibility], [true, "ADMIN", "PRIVATE"]);
+  assert.equal(find(anonymous.id).isMine, false);
+  assert.deepEqual(find(anonymous.id).author, { type: "STUDENT", displayName: null, email: null });
+  assert.equal("ownerId" in find(anonymous.id), false);
+  for (const r of hidden) assert.equal(find(r.id), undefined);
+});
+
+test("추천 지정: 공개 로드맵만 가능, 학생 추천 목록에 이유와 함께 표시, 수정 시각 유지, 해제하면 이유도 삭제", async () => {
+  for (const visibility of ["FRIENDS", "PRIVATE"]) {
+    const r = await recommend(stranger, (await createShared(visibility)).id, { isRecommended: true });
+    assert.deepEqual([r.status, r.body.error.code], [422, "ROADMAP_NOT_PUBLIC"], visibility);
+  }
+
+  const roadmap = await createShared("PUBLIC", { showName: true });
+  const before = (await api(owner, "GET", `/roadmaps/${roadmap.id}`)).body.updatedAt;
+  const saved = await recommend(stranger, roadmap.id, { isRecommended: true, recommendationNote: "  학기 배치가 고름 " });
+  assert.equal(saved.status, 200);
+  assert.deepEqual([saved.body.isRecommended, saved.body.recommendationNote, saved.body.updatedAt], [true, "학기 배치가 고름", before]);
+
+  const recommended = async (value = "true") =>
+    (await api(friend, "GET", `/public/roadmaps?limit=50&recommended=${value}`)).body.items;
+  const listed = (await recommended()).find((r) => r.id === roadmap.id);
+  assert.deepEqual([listed.recommendationNote, listed.author.type], ["학기 배치가 고름", "STUDENT"]);
+  assert.ok((await recommended()).every((r) => r.isRecommended));
+  assert.equal((await recommended("false")).some((r) => r.id === roadmap.id), false);
+
+  // 추천순: 추천이 먼저, 각각 최신순. 추천과 일반의 경계를 넘겨도 쪽이 이어짐
+  const newer = await createShared("ANONYMOUS");
+  const all = (await api(friend, "GET", "/public/roadmaps?limit=50")).body.items;
+  const expected = [...all.filter((r) => r.isRecommended), ...all.filter((r) => !r.isRecommended)].map((r) => r.id);
+  assert.ok(expected.indexOf(roadmap.id) < expected.indexOf(newer.id));
+  const pages = [];
+  let cursor = "";
+  do {
+    const page = (await api(friend, "GET", `/public/roadmaps?sort=RECOMMENDED&limit=1${cursor && `&cursor=${cursor}`}`)).body;
+    pages.push(...page.items.map((r) => r.id));
+    cursor = page.nextCursor;
+  } while (cursor && pages.length < expected.length);
+  assert.deepEqual(pages, expected);
+  assert.equal((await api(friend, "GET", "/public/roadmaps?sort=RECOMMENDED&cursor=12")).status, 400);
+
+  // 작성자가 공개 범위를 좁히면 추천 목록에서 빠지고, 관리자는 해제만 가능
+  await api(owner, "PATCH", `/roadmaps/${roadmap.id}/visibility`, { visibility: "PRIVATE" });
+  assert.equal((await recommended()).some((r) => r.id === roadmap.id), false);
+  const cleared = await recommend(stranger, roadmap.id, { isRecommended: false, recommendationNote: "남지 않는 이유" });
+  assert.deepEqual([cleared.status, cleared.body.isRecommended, cleared.body.recommendationNote], [200, false, null]);
+});
+
+test("관리자가 작성한 로드맵: 과목 카드 추가, 공개, 추천까지 이어지고 학생이 가져오면 추천 표시는 복사되지 않음", async () => {
+  const roadmap = await createTarget();
+  const card = await api(stranger, "POST", `/roadmaps/${roadmap.id}/items`, { termId: roadmap.terms[0].id, kind: "COURSE", courseId });
+  assert.equal(card.status, 201);
+  await api(stranger, "PATCH", `/roadmaps/${roadmap.id}/visibility`, { visibility: "PUBLIC", showName: true });
+  assert.equal((await recommend(stranger, roadmap.id, { isRecommended: true })).status, 200);
+
+  const listed = (await api(owner, "GET", "/public/roadmaps?recommended=true&authorType=ADMIN&limit=50")).body.items;
+  assert.ok(listed.some((r) => r.id === roadmap.id));
+  const copy = await importRoadmap(owner, roadmap.id, randomUUID());
+  assert.equal(copy.status, 201);
+  assert.equal((await api(owner, "GET", `/shared/roadmaps/${copy.body.id}`)).body.isRecommended, false);
 });
