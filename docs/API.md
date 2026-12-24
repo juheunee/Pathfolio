@@ -84,6 +84,7 @@
 | DELETE | `/api/v1/admin/academic-events/{id}` | 학사일정 삭제 | 관리자 |
 | GET | `/api/v1/admin/roadmaps` | 관리자 작성 로드맵과 공개 로드맵 목록 | 관리자 |
 | PATCH | `/api/v1/admin/roadmaps/{id}` | 추천 지정, 해제, 추천 이유 저장 | 관리자 |
+| GET | `/api/v1/admin/analytics` | 로드맵 집계(트랙, 조합, 공개 범위별 수) | 관리자 |
 | GET | `/api/v1/community/posts` | 트랙별 목록과 다음 커서 | 학생·졸업생 |
 | GET | `/api/v1/community/posts/{postId}` | 본문 전체와 공개 댓글 수 | 학생·졸업생 |
 | POST | `/api/v1/community/posts` | 게시글 작성 | 학생·졸업생 |
@@ -673,6 +674,29 @@ POST 요청(종류별로 대상 칸 하나만):
 - 422 `ROADMAP_NOT_PUBLIC`: `PUBLIC`, `ANONYMOUS` 가 아닌 로드맵의 추천 지정(해제는 가능). 404: 없는 로드맵.
 - 작성자가 공개 범위를 좁히면 추천 표시는 남아 있어도 공개 목록에서 빠지고, 다시 공개하면 추천 목록에 돌아온다.
 - API 계약의 `POST /admin/roadmaps` 는 만들지 않았다. 관리자도 `POST /roadmaps` 와 기존 편집 API 로 작성한 뒤 공개하고 추천으로 지정한다.
+
+### GET /api/v1/admin/analytics?departmentId=&gradeLevel=
+
+- 학생과 졸업생이 만든 로드맵의 집계. 관리자가 작성한 로드맵은 세지 않는다.
+- `departmentId`: 작성자의 소속 학부. `gradeLevel`: `1`~`4`, 졸업생은 `ALUMNI`. 생략하면 전체.
+- 200:
+
+```json
+{
+  "isHidden": false,
+  "accountCount": 53, "ownerCount": 52, "roadmapCount": 59, "representativeCount": 52,
+  "tracks": [{ "id": "4", "name": "디지털콘텐츠·가상현실트랙", "departmentName": "컴퓨터공학부", "primaryCount": 9, "secondaryCount": 7 }],
+  "combinations": { "sameDepartment": 28, "differentDepartment": 31 },
+  "visibility": { "PUBLIC": 12, "ANONYMOUS": 13, "FRIENDS": 18, "PRIVATE": 16 },
+  "isSample": true
+}
+```
+
+- `accountCount` 는 조건에 맞는 계정, `ownerCount` 는 그중 로드맵이 있는 계정. 트랙별 수와 조합, 공개 범위는 대표가 아닌 로드맵까지 센다.
+- `tracks` 는 전체 트랙을 1트랙과 2트랙 합계가 많은 순으로 보낸다(0개 포함).
+- 조건에 맞는 계정이 5명 미만이면 누구의 로드맵인지 드러날 수 있어 `{ "isHidden": true, "minAccounts": 5 }` 만 보낸다.
+- 이름, 로그인 ID, 이메일, 성적은 응답에 없다. `isSample` 은 시연용 계정이 집계에 포함됐는지 나타낸다.
+- 400: 학부 ID 형식 오류, 없는 학년 값. CSV, Excel 추출은 아직 없다.
 
 
 ## 학기 회고 · PROG-04
