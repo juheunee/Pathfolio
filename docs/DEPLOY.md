@@ -20,7 +20,7 @@
 | CLIENT_ORIGIN | Vercel 운영 주소와 로컬 화면 주소를 쉼표로(예: `https://pathfolio.vercel.app,http://localhost:5173`, 끝에 `/` 없음) |
 | ORACLE_USER | ADB 앱 계정 이름(`pathfolio`) |
 | ORACLE_PASSWORD | ADB 앱 계정 비밀번호 |
-| ORACLE_CONNECT_STRING | ADB의 TLS 접속 문자열 전체(`"(description= ... )"`, 파일에서는 큰따옴표로 감쌈) |
+| ORACLE_CONNECT_STRING | ADB의 TLS 접속 문자열 전체(`(description= ... )`, 따옴표 없이) |
 | REFLECTION_RELEASED_TERMS | `2024/1,2024/2,2025/1,2025/2`(시연 예시, [SETUP.md](SETUP.md)) |
 
 `PORT`는 Render가 정하므로 넣지 않는다. ADB의 ADMIN 비밀번호와 `ORACLE_ADMIN_PASSWORD`는 서버가 쓰지 않으므로 Render에 넣지 않는다.
