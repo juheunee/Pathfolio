@@ -16,10 +16,13 @@ export const searchCourses = (auth, filters, cursor, signal) =>
 export const canAdd = result => result?.allowed === true &&
   Array.isArray(result.blockingIssues) && !result.blockingIssues.length && Array.isArray(result.warnings);
 
-export function coursePlacement(auth, roadmapId, { courseId, termId, isRetake }, save = false) {
+export function coursePlacement(auth, roadmapId, { courseId, termId, isRetake, recognizedTrackId }, save = false) {
   if (![roadmapId, courseId, termId].every(isRoadmapId)) throw new Error('과목과 대상 학기를 확인해 주세요.');
   const body = { termId, courseId, isRetake };
-  if (save) body.kind = 'COURSE';
+  if (save) {
+    body.kind = 'COURSE';
+    if (recognizedTrackId) body.recognizedTrackId = recognizedTrackId;
+  }
   return apiRequest('/roadmaps/' + roadmapId + (save ? '/items' : '/plan-check'), {
     ...auth, method: 'POST', body: JSON.stringify(body),
   });

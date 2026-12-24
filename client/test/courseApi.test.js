@@ -21,9 +21,13 @@ test('임시 학기 차단 및 검증과 저장 요청 구분', async t => {
   assert.throws(() => coursePlacement({}, '1', { ...input, termId: 'temp' }));
   await coursePlacement({}, '1', input);
   await coursePlacement({}, '1', input, true);
+  await coursePlacement({}, '1', { ...input, recognizedTrackId: '' }, true);
+  await coursePlacement({}, '1', { ...input, recognizedTrackId: '5' }, true);
   const calls = req.mock.calls.map(c => c.arguments);
   assert.deepEqual(calls.map(([url, opts]) => [url, JSON.parse(opts.body)]), [
     ['/api/v1/roadmaps/1/plan-check', input],
     ['/api/v1/roadmaps/1/items', { ...input, kind: 'COURSE' }],
+    ['/api/v1/roadmaps/1/items', { ...input, kind: 'COURSE' }],
+    ['/api/v1/roadmaps/1/items', { ...input, kind: 'COURSE', recognizedTrackId: '5' }],
   ]);
 });

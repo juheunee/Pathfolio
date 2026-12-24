@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ProgramInfo } from './ActivityDialog.jsx';
+import RecognizedTrackSelect from './RecognizedTrackSelect.jsx';
 import { Link } from 'react-router';
 import { getRoadmap } from '../api.js';
 import { canAdd } from '../courseApi.js';
@@ -18,6 +19,8 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
   const [position, setPosition] = useState(original);
   const [completed, setCompleted] = useState(item.isCompleted === true);
   const [note, setNote] = useState(item.resultNote ?? '');
+  const [recognizedTrackId, setTrack] = useState(item.recognizedTrackId ?? '');
+  const [tracks, setTracks] = useState([]);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [written, setWritten] = useState(false);
@@ -27,8 +30,9 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
   const actions = useMemo(() => itemActions({ token, onUnauthenticated }, roadmapId, item.id, refreshGraduationSimulation),
     [token, onUnauthenticated, roadmapId, item.id, refreshGraduationSimulation]);
   const moving = termId !== source.id;
-  const needsCheck = moving && item.kind === 'COURSE';
-  const changes = itemChanges(item, { termId, position, completed, note }, original);
+  const isCourse = item.kind === 'COURSE';
+  const needsCheck = moving && isCourse;
+  const changes = itemChanges(item, { termId, position, completed, note, recognizedTrackId }, original);
   const enabled = Object.keys(changes).length > 0 && (!needsCheck || canAdd(check));
 
   useEffect(() => {
@@ -38,13 +42,16 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
   }, []);
 
   useEffect(() => {
-    if (!needsCheck) return;
+    if (!isCourse) return;
     let active = true;
+    // 옮기지 않아도 인정 트랙 후보를 알기 위해 지금 학기로 조회
     actions.check(termId).then(data => {
-      if (active) setCheck(data);
+      if (!active) return;
+      setCheck(data);
+      setTracks(data.selectableTracks ?? []);
     }).catch(e => { if (active) setCheck({ error: e.message }); });
     return () => { active = false; };
-  }, [actions, needsCheck, termId, retry]);
+  }, [actions, isCourse, termId, retry]);
 
   function cancel() {
     if (lock.current || written) return;
@@ -102,13 +109,14 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
               <button type="button" className="button secondary" disabled={busy || position === source.items.length - 1}
                 onClick={() => setPosition(position + 1)}>↓ 아래로</button>
             </div>}
-            {needsCheck && (!check ? <p role="status">배치 확인 중…</p> : check.error ?
-              <p role="alert">{check.error} <button type="button" className="button secondary"
-                onClick={() => { setCheck(null); setRetry(n => n + 1); }}>다시 검증</button></p> : <>
+            {check?.error && <p role="alert">{check.error} <button type="button" className="button secondary"
+              onClick={() => { setCheck(null); setRetry(n => n + 1); }}>다시 {needsCheck ? '검증' : '조회'}</button></p>}
+            {needsCheck && !check?.error && (!check ? <p role="status">배치 확인 중…</p> : <>
                 {check.blockingIssues.map(i => <p className="form-error" role="alert" key={i.code}>{i.message}</p>)}
                 {check.warnings.map((i, n) => <p className="callout" key={n}>{i.message}</p>)}
                 {canAdd(check) && <p role="status">이동 가능 · 이동 후 계획 {check.plannedCredits}학점</p>}
               </>)}
+            <RecognizedTrackSelect tracks={tracks} value={recognizedTrackId} disabled={busy} onChange={setTrack} />
             <label><input type="checkbox" checked={completed} disabled={busy}
               onChange={e => setCompleted(e.target.checked)} /> 계획 완료</label>
             {completed && item.completedAt && <time dateTime={item.completedAt}>완료 일시 · {new Date(item.completedAt).toLocaleString('ko-KR')}</time>}
@@ -130,7 +138,7 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
         {!written && <button type="button" className="button secondary" disabled={busy} onClick={cancel}>취소</button>}
         <button type="submit" className={'button' + (deleting && !written ? ' danger' : '')}
           disabled={busy || (!written && !deleting && !enabled)}>
-          {busy ? '처리 중…' : written ? '다시 조회' : deleting ? '삭제 확정' : check?.warnings?.length ? '주의 확인 후 저장' : '저장'}
+          {busy ? '처리 중…' : written ? '다시 조회' : deleting ? '삭제 확정' : needsCheck && check?.warnings?.length ? '주의 확인 후 저장' : '저장'}
         </button>
       </div>
     </form>
