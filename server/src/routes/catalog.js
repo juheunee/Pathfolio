@@ -303,7 +303,7 @@ catalogRouter.get("/jobs", requireAuth, async (req, res) => {
 });
 
 // GET /api/v1/track-comparisons?firstTrackId=&secondTrackId=: 1·2트랙 조합 비교(S-08, EXPL-03)
-// 연계/융합 용어는 팀 확정 전이라 sameDepartment, sameCollege 사실값만 돌려주고 화면이 표시
+// sameDepartment, sameCollege 값을 돌려주고 같은/다른 학부 조합 문구는 화면이 표시
 catalogRouter.get("/track-comparisons", requireAuth, async (req, res) => {
   const { firstTrackId, secondTrackId } = parseOrThrow(
     z.object({ firstTrackId: idField, secondTrackId: idField }),
