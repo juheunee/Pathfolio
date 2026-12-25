@@ -1,6 +1,6 @@
 // 졸업 계산 입력을 DB 에서 읽음(진행률, 졸업 시뮬레이션, 이수 원장 조회 공용). 계산 자체는 graduation.js
 import { notFound, unprocessable } from "./errors.js";
-import { TRACK_CHANGE_TERMS, buildRequirements, compareTrackChange, computeGraduation, computePoints } from "./graduation.js";
+import { TRACK_CHANGE_TERMS, buildRequirements, compareTrackChange, computeGraduation, computePoints, summarizeRecords } from "./graduation.js";
 
 function inList(prefix, ids) {
   return {
@@ -109,12 +109,40 @@ async function loadTrackRules(conn, trackIds, courseIds) {
   ).rows;
 }
 
+// 로드맵의 1·2트랙 중 이 과목을 인정하는 트랙(1트랙 먼저)
+export async function recognizingTracks(conn, roadmapId, courseId) {
+  const tracks = (
+    await conn.execute(
+      `SELECT t.id AS "id", t.name AS "name"
+         FROM roadmaps r JOIN tracks t ON t.id IN (r.primary_track_id, r.secondary_track_id)
+        WHERE r.id = :roadmapId
+        ORDER BY CASE t.id WHEN r.primary_track_id THEN 1 ELSE 2 END`,
+      { roadmapId },
+    )
+  ).rows;
+  const rules = await loadTrackRules(conn, tracks.map((t) => t.id), [courseId]);
+  return tracks.flatMap((t) => {
+    const rule = rules.find((r) => r.trackId === t.id);
+    return rule ? [{ ...t, category: rule.category }] : [];
+  });
+}
+
+// 학생이 인정 트랙을 고를 수 있는 과목이면 그 트랙 목록, 아니면 빈 목록
+// 이미 취득했거나 수강 중인 과목은 성적표의 인정 트랙을 그대로 쓰므로 고를 수 없음
+export async function selectableTracks(conn, { roadmapId, accountId, courseId }) {
+  const tracks = await recognizingTracks(conn, roadmapId, courseId);
+  if (tracks.length < 2) return [];
+  const [taken] = summarizeRecords((await loadRecords(conn, accountId)).filter((r) => r.courseId === courseId));
+  if (taken && taken.status !== "FAILED") return [];
+  return tracks.map((t) => ({ ...t, id: String(t.id) }));
+}
+
 // 로드맵 카드 전체(학기 순서대로)
 async function loadRoadmapItems(conn, roadmapId) {
   return (
     await conn.execute(
       `SELECT i.id AS "itemId", i.kind AS "kind", i.course_id AS "courseId", i.is_retake AS "isRetake",
-              i.is_completed AS "isCompleted", c.code AS "code", c.name AS "name", c.credits AS "credits",
+              i.is_completed AS "isCompleted", i.recognized_track_id AS "recognizedTrackId", c.code AS "code", c.name AS "name", c.credits AS "credits",
               c.liberal_category AS "liberalCategory", c.liberal_area AS "liberalArea"
          FROM roadmap_items i
          JOIN roadmap_terms t ON t.id = i.term_id

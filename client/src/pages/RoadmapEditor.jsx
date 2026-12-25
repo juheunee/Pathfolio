@@ -18,6 +18,7 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
 
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [unchosen, setUnchosen] = useState([]);
   const trigger = React.useRef(null);
 
   useEffect(() => {
@@ -90,9 +91,9 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
           <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />
         </div>
       </section>
-      {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} />}
+      {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} onUnchosen={setUnchosen} />}
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
-        refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} />
+        refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} unchosen={unchosen} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
       <CareerTimeline goals={roadmap.milestones} open={openPlan} />
       {selection && <RoadmapPlanDialog selection={selection} roadmapId={id} token={token}

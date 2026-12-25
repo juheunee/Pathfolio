@@ -42,6 +42,7 @@ erDiagram
     roadmaps ||--o{ roadmap_terms : "학기 칸"
     roadmap_terms ||--o{ roadmap_items : "카드"
     roadmap_items }o--o| courses : "교과"
+    roadmap_items }o--o| tracks : "인정 트랙 선택"
     roadmap_items }o--o| extracurricular_programs : "비교과"
     roadmap_items }o--o| academic_programs : "학사제도"
     roadmaps ||--o{ milestones : "졸업 후 5년"
@@ -54,7 +55,7 @@ erDiagram
 
 | 구분 | 테이블 | 쓰임 |
 | --- | --- | --- |
-| 학사 기준 | `departments` | 단과대학, 학부. 1트랙 후보 범위, 연계/융합 판정 |
+| 학사 기준 | `departments` | 단과대학, 학부. 1트랙 후보 범위, 같은/다른 학부 조합 판정 |
 | | `tracks` | 트랙. `code` 는 내부 식별자(학교 공식 코드 아님), `former_name` 은 이전 명칭 |
 | | `courses` | 교과목. `liberal_category`(교양필수, 선택필수교양, 일반교양. 전공은 NULL), `liberal_area`(선택필수교양 영역), `is_industry_project`(산학협력 과목 여부) |
 | | `course_offered_terms` | 개설 학기. `academic_year` 가 NULL 이면 해마다 같은 패턴 |
@@ -68,7 +69,7 @@ erDiagram
 | | `extracurricular_records` | 비교과 포인트 |
 | 로드맵 | `roadmaps` | 트랙 조합별 계획. 공개 범위(기본 FRIENDS), 대표 여부, 복사 원본 |
 | | `roadmap_terms` | 학년·학기 칸(1~4학년, 계절학기·상상더학기 칸 포함) |
-| | `roadmap_items` | 칸 안의 카드(교과, 비교과, 학사제도, 교외활동). 완료 체크는 공식 이수와 별개 |
+| | `roadmap_items` | 칸 안의 카드(교과, 비교과, 학사제도, 교외활동). 완료 체크는 공식 이수와 별개. `recognized_track_id` 는 두 트랙 모두에 인정되는 교과에서 학생이 고른 인정 트랙(NULL 이면 선택 안 함) |
 | | `milestones` | 졸업 후 1~5년 카드 |
 | | `roadmap_import_events` | 통째, 카드 가져오기 성공 1건씩. 원본의 가져오기 수 = 건수. `target_item_id` 는 카드 가져오기로 만든 카드 |
 | 친구 | `friendships` | 친구 요청, 수락 상태. 수락(ACCEPTED)된 관계만 FRIENDS 로드맵 열람 |
@@ -84,6 +85,7 @@ erDiagram
 | 이름·이메일 공개는 PUBLIC 에서만, PUBLIC 은 둘 중 하나 이상 공개 | `ck_roadmaps_public_fields` |
 | 카드는 종류에 맞는 대상 하나만 | `ck_items_target` |
 | 재수강 표시는 교과 카드에만 | `ck_items_retake_course` |
+| 인정 트랙 선택은 교과 카드에만(로드맵의 트랙인지, 과목을 인정하는지는 API 가 확인) | `ck_items_recognized_course` |
 | 카드는 같은 로드맵의 학기 칸에만 | `fk_items_term` (복합 FK) |
 | 같은 계정이 같은 요청 키로 가져오기를 다시 보내면 거절 | `uq_imports_account_request_key` |
 | 복사본을 지워도 원본의 가져오기 수 유지 | `fk_imports_target` (ON DELETE SET NULL) |

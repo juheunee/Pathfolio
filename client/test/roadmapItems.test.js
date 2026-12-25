@@ -21,6 +21,20 @@ test('완료 일시는 서버에 맡기고 빈 메모는 null로 삭제한다', 
   assert.deepEqual(itemChanges({ ...item, isCompleted: false }, draft, 1), { isCompleted: true });
 });
 
+test('인정 트랙은 바꿨을 때만 전송하고 선택 해제는 null, 저장 후 남은 졸업요건을 갱신한다', async t => {
+  assert.deepEqual(changes({ recognizedTrackId: '' }), {});
+  assert.deepEqual(changes({ recognizedTrackId: '5' }), { recognizedTrackId: '5' });
+  assert.deepEqual(itemChanges({ ...item, recognizedTrackId: '5' }, { ...draft, recognizedTrackId: '' }, 1), { recognizedTrackId: null });
+
+  t.mock.method(globalThis, 'fetch', async () => Response.json({}));
+  const refresh = t.mock.fn();
+  const api = itemActions({}, '1', '7', refresh);
+  await api.update({ resultNote: '메모' });
+  assert.equal(refresh.mock.callCount(), 0);
+  await api.update({ recognizedTrackId: null });
+  assert.equal(refresh.mock.callCount(), 1);
+});
+
 test('이동 검사는 기존 카드 ID를 사용하고 DELETE 204는 빈 응답을 허용한다', async t => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {

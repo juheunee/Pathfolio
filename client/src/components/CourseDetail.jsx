@@ -1,4 +1,5 @@
 import CourseStatus from './CourseStatus.jsx';
+import RecognizedTrackSelect from './RecognizedTrackSelect.jsx';
 import { allowsRetake } from '../courseStatus.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -20,6 +21,7 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [trackId, setTrackId] = useState('');
   const lock = useRef(false);
   const navigate = useNavigate();
   useEffect(() => {
@@ -41,7 +43,7 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
     lock.current = true;
     setBusy(true);
     try {
-      await coursePlacement(auth, roadmapId, placement, true);
+      await coursePlacement(auth, roadmapId, { ...placement, recognizedTrackId: trackId }, true);
       navigate('/roadmaps/' + roadmapId + '/edit', { replace: true, state: { courseSaved: true } });
     } catch (e) {
       lock.current = false;
@@ -59,6 +61,7 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
     }}>다시 검증</button></p> : !result ? <p role="status">배치 확인 중…</p> : <>
       {result.blockingIssues.map(i => <p role="alert" className="form-error" key={i.code}>{i.message}</p>)}
       {result.warnings.map((i, index) => <p className="callout" key={i.code + index}>주의 · {i.message}</p>)}
+      {canAdd(result) && <RecognizedTrackSelect tracks={result.selectableTracks} value={trackId} disabled={busy} onChange={setTrackId} />}
       {canAdd(result) && <p role="status">배치 가능 · 추가 후 계획 {result.plannedCredits}학점</p>}
     </>}
     <button className="button" disabled={busy || !canAdd(result)} onClick={save}>

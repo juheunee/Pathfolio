@@ -1,9 +1,10 @@
-// 로드맵 카드: 교과, 비교과, 학사제도, 교외활동 카드 추가, 학기 이동, 순서, 완료, 결과 메모 수정, 삭제
+// 로드맵 카드: 교과, 비교과, 학사제도, 교외활동 카드 추가, 학기 이동, 순서, 완료, 결과 메모, 인정 트랙 수정, 삭제
 // 교과 카드는 넣을 때와 다른 학기로 옮길 때 plan-check 와 같은 규칙으로 검사(ROAD-02)
 import { Router } from "express";
 import { z } from "zod";
 import { inTransaction } from "../db.js";
-import { notFound, parseOrThrow } from "../errors.js";
+import { badRequest, notFound, parseOrThrow } from "../errors.js";
+import { recognizingTracks } from "../graduation-store.js";
 import { assertExists, assertTerm, atLeastOne, idField, loadItems, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
 import { checkCoursePlacement, throwIfBlocked } from "../plan-check.js";
 
@@ -11,7 +12,15 @@ export const itemsRouter = Router({ mergeParams: true });
 
 // 종류별로 대상 칸 하나만 허용(다른 종류의 칸이 섞이면 400)
 const createSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("COURSE"), termId: idField, courseId: idField, isRetake: z.boolean().default(false) }).strict(),
+  z
+    .object({
+      kind: z.literal("COURSE"),
+      termId: idField,
+      courseId: idField,
+      isRetake: z.boolean().default(false),
+      recognizedTrackId: idField.nullable().default(null),
+    })
+    .strict(),
   z.object({ kind: z.literal("EXTRACURRICULAR"), termId: idField, programId: idField }).strict(),
   z.object({ kind: z.literal("ACADEMIC_PROGRAM"), termId: idField, academicProgramId: idField }).strict(),
   z.object({ kind: z.literal("EXTERNAL"), termId: idField, customTitle: z.string().trim().min(1).max(200) }).strict(),
@@ -30,6 +39,7 @@ const patchSchema = z
     sortOrder: z.number().int().min(0),
     isCompleted: z.boolean(),
     resultNote: z.string().max(500).nullable(),
+    recognizedTrackId: idField.nullable(),
     completedAt: z.iso.datetime({ offset: true }),
   })
   .partial()
@@ -39,6 +49,16 @@ const patchSchema = z
     message: "완료 시각은 isCompleted 가 true 일 때만 보낼 수 있습니다.",
     path: ["completedAt"],
   });
+
+// 인정 트랙은 이 로드맵의 1·2트랙이면서 그 과목을 인정하는 트랙만 허용
+async function assertRecognizedTrack(conn, roadmapId, courseId, trackId) {
+  const tracks = await recognizingTracks(conn, roadmapId, courseId);
+  if (!tracks.some((t) => t.id === trackId)) {
+    throw badRequest("입력값을 확인해 주세요.", [
+      { field: "recognizedTrackId", message: "이 로드맵의 트랙 중 이 과목을 인정하는 트랙만 고를 수 있습니다." },
+    ]);
+  }
+}
 
 // 칸 안 카드 순서를 0부터 다시 매김. placeId 를 주면 그 카드를 position 자리에 넣음(없으면 맨 뒤)
 async function reorderTerm(conn, termId, placeId, position) {
@@ -59,8 +79,8 @@ async function reorderTerm(conn, termId, placeId, position) {
 export async function insertItem(conn, roadmapId, termId, card) {
   const r = await conn.execute(
     `INSERT INTO roadmap_items
-       (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, is_retake, sort_order)
-     VALUES (:roadmapId, :termId, :kind, :courseId, :programId, :academicProgramId, :customTitle, :isRetake,
+       (roadmap_id, term_id, kind, course_id, program_id, academic_program_id, custom_title, is_retake, recognized_track_id, sort_order)
+     VALUES (:roadmapId, :termId, :kind, :courseId, :programId, :academicProgramId, :customTitle, :isRetake, :recognizedTrackId,
              (SELECT COUNT(*) FROM roadmap_items WHERE term_id = :termId))
      RETURNING id INTO :newId`,
     {
@@ -72,6 +92,7 @@ export async function insertItem(conn, roadmapId, termId, card) {
       academicProgramId: card.academicProgramId ?? null,
       customTitle: card.customTitle ?? null,
       isRetake: card.isRetake ?? false,
+      recognizedTrackId: card.recognizedTrackId ?? null,
       newId: newIdBind(),
     },
   );
@@ -111,6 +132,7 @@ itemsRouter.post("/", async (req, res) => {
           isRetake: body.isRetake,
         }),
       );
+      if (body.recognizedTrackId != null) await assertRecognizedTrack(conn, roadmapId, body.courseId, body.recognizedTrackId);
     }
 
     const itemId = await insertItem(conn, roadmapId, body.termId, body);
@@ -119,7 +141,7 @@ itemsRouter.post("/", async (req, res) => {
   res.status(201).json(item);
 });
 
-// PATCH /api/v1/roadmaps/:roadmapId/items/:itemId: 학기 이동, 순서(sortOrder 는 대상 칸 안 0부터 위치), 완료, 결과 메모
+// PATCH /api/v1/roadmaps/:roadmapId/items/:itemId: 학기 이동, 순서(sortOrder 는 대상 칸 안 0부터 위치), 완료, 결과 메모, 인정 트랙(null 이면 선택 해제)
 itemsRouter.patch("/:itemId", async (req, res) => {
   const roadmapId = toId(req.params.roadmapId);
   const itemId = toId(req.params.itemId);
@@ -137,6 +159,13 @@ itemsRouter.patch("/:itemId", async (req, res) => {
       Object.assign(set, { is_completed: true, completed_at: completedAt });
     }
     if (body.resultNote !== undefined) set.result_note = body.resultNote;
+    if (body.recognizedTrackId !== undefined) {
+      if (current.kind !== "COURSE") {
+        throw badRequest("입력값을 확인해 주세요.", [{ field: "recognizedTrackId", message: "교과 카드에만 정할 수 있습니다." }]);
+      }
+      if (body.recognizedTrackId != null) await assertRecognizedTrack(conn, roadmapId, current.courseId, body.recognizedTrackId);
+      set.recognized_track_id = body.recognizedTrackId;
+    }
     const columns = Object.keys(set);
     if (columns.length > 0) {
       await conn.execute(

@@ -18,7 +18,7 @@ export const RENAMED_2027 = {
   디자인대학: 'AI디자인대학(2027학년도)',
 };
 
-// 같은 학부 / 다른 학부 조합. 연계·융합 용어는 팀 확정 전이라 사실만 표시
+// 같은/다른 학부 조합 이름. 융합전공Ⅰ, 연계전공은 학교 제도 이름이라 조합 표시에 쓰지 않음
 export function combinationLabel(sameDepartment, sameCollege) {
   if (sameDepartment) return '같은 학부 조합';
   return sameCollege ? '다른 학부 조합(같은 단과대학)' : '다른 학부 조합(다른 단과대학)';

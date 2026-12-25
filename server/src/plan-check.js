@@ -1,6 +1,6 @@
 // 로드맵 교과 카드 배치 검사(ROAD-02). 배치 전 확인(plan-check)과 카드 저장이 같은 규칙을 쓴다
 // - 막음: 그 학기에 열리지 않는 과목, 같은 로드맵 안 중복, 이미 이수했거나 수강 중인 과목(C+ 이하는 재수강 표시 시 허용)
-// - 경고: 학기 학점 상한 초과, 개설 학기 자료 없음
+// - 경고: 학기 학점 상한 초과, 그 학기의 개설 기록 없음
 // 학점 상한 초과를 막을지는 학교 확인 전이라 경고만 한다(AGENTS.md: 모호한 상한 규칙은 차단 정책을 새로 만들지 않음)
 import { badRequest, conflict, unprocessable } from "./errors.js";
 
@@ -19,6 +19,10 @@ export const RETAKE_GRADES = new Set(["C+", "C0", "D+", "D0", "F"]);
 
 // 한 해 안의 학기 순서(가장 최근 이수 기록을 고를 때 사용)
 const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
+
+// 안내 문구의 학기 이름(한 해 안의 순서대로)
+const TERM_NAMES = [["1", "1학기"], ["SUMMER", "여름학기"], ["SANGSANG", "상상더학기"], ["2", "2학기"], ["WINTER", "겨울학기"]];
+const termNames = (codes) => TERM_NAMES.filter(([code]) => codes.includes(code)).map(([, name]) => name).join(", ");
 
 // 학점 상한을 함께 계산하는 짝 학기(같은 학년)
 export const LINKED_TERM = { 2: "SANGSANG", SANGSANG: "2" };
@@ -64,12 +68,21 @@ export function evaluatePlacement({
   const blockingIssues = [];
   const warnings = [];
 
-  // 1) 개설 학기: 해마다 같은 개설 패턴이 있을 때만 막고, 자료가 없으면 확인 필요 경고
+  // 1) 개설 학기: 해마다 같은 개설 패턴이 있을 때만 막음. 연도별 기록은 공식 패턴이 아니라서 그 학기 기록이 없으면 경고만
   const pattern = offeredTerms.filter((o) => o.academicYear == null);
   if (pattern.length === 0) {
-    warnings.push(
-      issue("OFFERING_UNVERIFIED", "이 과목의 개설 학기 자료가 없어 확인이 필요합니다.", { courseId: String(course.id) }),
-    );
+    const recordedTermCodes = TERM_NAMES.map(([code]) => code).filter((code) => offeredTerms.some((o) => o.termCode === code));
+    if (!recordedTermCodes.includes(termCode)) {
+      warnings.push(
+        issue(
+          "OFFERING_UNVERIFIED",
+          recordedTermCodes.length === 0
+            ? "이 과목의 개설 학기 자료가 없어 확인이 필요합니다."
+            : `이 과목은 ${termNames(recordedTermCodes)} 개설 기록만 있습니다. ${termNames([termCode])}에 열리는지 확인이 필요합니다.`,
+          { courseId: String(course.id), recordedTermCodes },
+        ),
+      );
+    }
   } else if (!pattern.some((o) => o.termCode === termCode)) {
     blockingIssues.push(
       issue("COURSE_NOT_OFFERED", "선택한 학기에 개설되지 않는 과목입니다.", {

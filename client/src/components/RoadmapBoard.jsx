@@ -14,7 +14,7 @@ const BoardData = React.createContext(null);
 const programFor = (programs, item) => programs[item.kind]?.get(item.programId ?? item.academicProgramId);
 
 function RoadmapItem({ item, open, action }) {
-  const { programs, records } = React.useContext(BoardData);
+  const { programs, records, unchosen } = React.useContext(BoardData);
   const program = programFor(programs, item);
   const course = item.kind === 'COURSE';
   const official = records?.get(item.courseId);
@@ -32,6 +32,7 @@ function RoadmapItem({ item, open, action }) {
         {typeof item.courseCode === 'string' && <span>{item.courseCode}</span>}
         {Number.isFinite(item.credits) && item.credits >= 0 && <span>{item.credits}학점</span>}
         {item.isRetake === true && <span>재수강 계획</span>}
+        {!item.recognizedTrackId && unchosen?.includes(item.id) && <span className="course-status planned">인정 트랙 미선택</span>}
         {official && <CourseStatus status={{
           label: '공식 ' + statusLabels[official.status], locked: official.status !== 'FAILED' && !item.isRetake,
         }} />}
@@ -68,7 +69,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
   </section>;
 }
 
-export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation, openPlan, onInspect, notice: planNotice }) {
+export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation, openPlan, onInspect, notice: planNotice, unchosen }) {
   const { history, notice: historyNotice } = useCourseHistory(onInspect ? null : token, onUnauthenticated);
   const { years, issues } = buildBoard(terms);
   const schedule = useAcademicEvents(onInspect ? null : token, onUnauthenticated, true);
@@ -134,7 +135,7 @@ export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticate
       <p key={type} role="alert">{itemLabel(type)} 부가 정보 조회 실패 · {catalog.error.message}
         <button type="button" className="button secondary" onClick={catalog.reload}>다시 조회</button>
       </p>)}
-    <BoardData.Provider value={{ programs, records: history?.records, schedule }}>
+    <BoardData.Provider value={{ programs, records: history?.records, schedule, unchosen }}>
     {years.map(({ year, columns }) => {
       const options = termOptions(terms, year);
       return <section key={year} className="plan-year">

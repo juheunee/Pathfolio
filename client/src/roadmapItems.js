@@ -1,11 +1,12 @@
 import { apiRequest, isRoadmapId } from './api.js';
 
-export function itemChanges(item, { termId, position, completed, note }, originalPosition) {
+export function itemChanges(item, { termId, position, completed, note, recognizedTrackId = item.recognizedTrackId ?? '' }, originalPosition) {
   const changes = {};
   if (termId !== item.termId) changes.termId = termId;
   else if (position !== originalPosition) changes.sortOrder = position;
   if (completed !== (item.isCompleted === true)) changes.isCompleted = completed;
   if (note !== (item.resultNote ?? '')) changes.resultNote = note.trim() ? note : null;
+  if (recognizedTrackId !== (item.recognizedTrackId ?? '')) changes.recognizedTrackId = recognizedTrackId || null;
   return changes;
 }
 
@@ -19,7 +20,7 @@ export function itemActions(auth, roadmapId, itemId, refreshGraduationSimulation
     }),
     async update(changes) {
       const result = await apiRequest(path, { ...auth, method: 'PATCH', body: JSON.stringify(changes) });
-      if (changes.termId) refreshGraduationSimulation?.();
+      if (changes.termId || 'recognizedTrackId' in changes) refreshGraduationSimulation?.();
       return result;
     },
     async remove() {
