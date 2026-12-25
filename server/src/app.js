@@ -15,7 +15,8 @@ import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? "http://localhost:5173" }));
+// CLIENT_ORIGIN 은 쉼표로 여러 주소(배포 화면, 시험 API 를 부르는 로컬 화면). 목록에 없는 주소는 허용 헤더 없음
+app.use(cors({ origin: (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()) }));
 app.use(express.json());
 
 // GET /api/v1/health: 서버 실행 여부 확인
