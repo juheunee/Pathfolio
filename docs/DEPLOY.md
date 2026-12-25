@@ -74,12 +74,18 @@ node --env-file=server/.env.render server/db/seed.js
 | Branch | `main` |
 | Root Directory | 비워 둠 |
 | Build Command | `npx --yes pnpm@12 install --frozen-lockfile --filter server` |
-| Start Command | `node server/src/index.js` |
+| Start Command | `node server/db/migrate.js && node server/src/index.js`(새 마이그레이션 적용 후 서버 시작) |
 | Instance Type | Free |
 | Health Check Path | `/api/v1/health` |
 
 3. 첫 배포는 ADB가 Render의 접속을 막아 실패한다. 서비스 화면 오른쪽 위 Connect, Outbound의 IP 대역을 ADB의 Access control list에 CIDR block으로 추가한다. 이 대역은 같은 리전의 다른 Render 서비스와 함께 쓰므로 앱 계정 비밀번호를 길게 정한다.
 4. Manual Deploy, Deploy latest commit으로 다시 배포하고 `https://<API 주소>/api/v1/health` 200 확인
+
+5. 자동 배포 연결: Render 서비스 Settings의 Deploy Hook 주소를 GitHub 저장소 비밀 값 `RENDER_DEPLOY_HOOK_URL`로 등록한다. 주소를 아는 사람은 누구나 배포를 요청할 수 있으므로 문서, 채팅, 커밋에 적지 않고, 유출되면 Render에서 Regenerate hook으로 바꾼 뒤 다시 등록한다. 아래 명령을 실행하고 나오는 입력란에 주소를 붙여넣는다.
+
+```powershell
+gh secret set RENDER_DEPLOY_HOOK_URL --repo juheunee/Pathfolio
+```
 
 ### 2-5. 화면(Vercel, 저장소 소유자 계정)
 
@@ -111,14 +117,19 @@ $env:VITE_API_BASE_URL = "https://<API 주소>/api/v1"; pnpm dev:client
 
 ## 5. main 변경 반영
 
-화면은 main에 병합되면 Vercel이 자동 배포한다. API 서버는 저장소 주소로 연결해 자동 배포되지 않으므로 직접 반영한다.
+main에 병합되면 화면은 Vercel이, API 서버는 GitHub Actions의 `deploy-api` 작업이 자동 배포한다. `deploy-api`는 CI 검사를 모두 통과했을 때만 Render에 배포를 요청하므로 화면보다 몇 분 늦게 반영된다.
 
-1. 새 마이그레이션이 있으면 최신 `main`에서 2-3의 migrate 명령만 실행(시드는 사용자 데이터를 지우므로 실행하지 않음)
-2. Render에서 Manual Deploy, Deploy latest commit
+- 새 마이그레이션은 Render가 서버를 시작하기 전에 적용한다. 이미 적용한 파일은 건너뛴다.
+- 마이그레이션이 실패하면 새 서버를 시작하지 않아 배포가 실패로 끝나고 이전 버전이 계속 응답한다.
+- 이전 버전이 잠시 새 스키마로 동작하므로 마이그레이션은 칸, 테이블 추가처럼 기존 코드가 깨지지 않는 변경으로 작성한다.
+- 시드는 사용자 데이터를 지우므로 자동으로 실행하지 않는다.
+- 자동 배포가 안 되면 Render에서 Manual Deploy, Deploy latest commit을 실행한다.
 
 ## 6. 문제 해결
 
 - 서버 로그: Render 서비스 화면의 Logs
 - `[DB 연결 오류]`: ADB가 정지됐는지(7일 동안 쓰지 않으면 정지, 콘솔에서 Start), Access control list에 Render IP 대역이 있는지, 접속 문자열이 전부 들어갔는지 확인
+- 배포 기록에 `마이그레이션 완료` 없이 `ORA-` 오류: 마이그레이션 실패. Oracle은 DDL을 문장마다 확정하므로 앞 문장이 남아 있을 수 있어, 적용된 문장을 확인해 DB를 정리한 뒤 다시 배포
+- `deploy-api` 작업 실패: `RENDER_DEPLOY_HOOK_URL` 등록 여부와 주소 확인
 - PC에서 migrate가 접속하지 못함: 인터넷이 바뀌면 PC IP도 바뀌므로 Access control list에 현재 IP를 다시 추가
 - 첫 접속이 느림: 무료 서비스는 15분 동안 요청이 없으면 잠들고 다시 켜지는 데 약 1분. 시연 직전에 미리 접속

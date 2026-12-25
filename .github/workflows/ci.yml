@@ -1,4 +1,4 @@
-# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 화면 단위 테스트, 학사 기준 JSON 형식 검사, Oracle 컨테이너 기반 서버 통합 테스트
+# PR 자동 검사: 잠금 파일 기준 설치, 화면 빌드, 화면 단위 테스트, 학사 기준 JSON 형식 검사, Oracle 컨테이너 기반 서버 통합 테스트. main 은 검사 통과 후 API 서버 배포 요청
 name: CI
 
 on:
@@ -66,3 +66,15 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm db:seed
       - run: pnpm test:server
+
+  # 두 검사를 모두 통과한 main 만 Render 에 배포 요청(최신 main 기준). DB 마이그레이션은 Render 의 시작 명령이 적용
+  deploy-api:
+    needs: [check, server-test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Render 배포 요청
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -o /dev/null -X POST "$DEPLOY_HOOK_URL"
