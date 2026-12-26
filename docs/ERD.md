@@ -72,7 +72,7 @@ erDiagram
 | | `roadmap_items` | 칸 안의 카드(교과, 비교과, 학사제도, 교외활동). 완료 체크는 공식 이수와 별개. `recognized_track_id` 는 두 트랙 모두에 인정되는 교과에서 학생이 고른 인정 트랙(NULL 이면 선택 안 함) |
 | | `milestones` | 졸업 후 1~5년 카드 |
 | | `roadmap_import_events` | 통째, 카드 가져오기 성공 1건씩. 원본의 가져오기 수 = 건수. `target_item_id` 는 카드 가져오기로 만든 카드 |
-| 친구 | `friendships` | 친구 요청, 수락 상태. 수락(ACCEPTED)된 관계만 FRIENDS 로드맵 열람 |
+| 친구 | `friendships` | 한 쌍당 요청 방향을 보존한 한 행. PENDING에서 ACCEPTED 또는 REJECTED로 전이한다. ACCEPTED만 양방향 FRIENDS 열람을 허용한다. 취소·친구 삭제 시 행을 제거하고 거절 후 재요청은 새 ID로 생성한다. created_at은 요청 시각이다. |
 | 커뮤니티 | `community_posts`, `community_comments` | 트랙별 게시글과 단일 단계 댓글 |
 | 운영 | `academic_events` | 관리자가 등록하는 학사일정. 기간, 분류, 대상 학년, 대상 학기(학년도, 학기 구분) |
 
