@@ -1,0 +1,106 @@
+import { conflict, notFound } from "./errors.js";
+import { newIdBind } from "./roadmap-store.js";
+
+const eligible = "a.status = 'ACTIVE' AND a.role IN ('STUDENT', 'ALUMNI')";
+const pair = `((f.requester_id = :viewer AND f.addressee_id = :target)
+            OR (f.requester_id = :target AND f.addressee_id = :viewer))`;
+
+// 이름·소속의 공개 동의가 없으므로 검색과 목록 모두 같은 가명만 표시한다.
+const peer = (id) => ({ id: String(id), label: `사용자 ${id}` });
+
+export async function previewFriend(conn, viewer, target) {
+  const [row] = (await conn.execute(
+    `SELECT f.id AS "id", f.status AS "status", f.requester_id AS "sender"
+       FROM accounts a LEFT JOIN friendships f ON ${pair}
+      WHERE a.id = :target AND ${eligible}`,
+    { viewer, target },
+  )).rows;
+  if (!row) throw notFound();
+  let relation = "NONE";
+  if (row.status === "ACCEPTED") relation = "FRIENDS";
+  if (row.status === "PENDING") relation = row.sender === viewer ? "SENT" : "RECEIVED";
+  return {
+    user: peer(target), relation, requestable: relation === "NONE",
+    relationshipId: relation === "NONE" ? null : String(row.id),
+  };
+}
+
+export async function requestFriend(conn, viewer, target) {
+  // 역방향 요청도 같은 순서로 잠근다. 최초 요청에는 잠글 관계 행이 없다.
+  const accounts = await conn.execute(
+    `SELECT a.id FROM accounts a WHERE a.id IN (:viewer, :target) AND ${eligible}
+      ORDER BY a.id FOR UPDATE`,
+    { viewer, target },
+  );
+  if (accounts.rows.length !== 2) throw notFound();
+  const { relation } = await previewFriend(conn, viewer, target);
+  if (relation === "RECEIVED") throw conflict("STATE_CONFLICT", "이미 받은 친구 요청을 확인해 주세요.");
+  if (relation === "SENT") throw conflict("ALREADY_EXISTS", "이미 친구 요청을 보냈습니다.");
+  if (relation === "FRIENDS") throw conflict("ALREADY_EXISTS", "이미 친구입니다.");
+
+  // 거절 뒤 새 요청에는 새 ID를 발급해 이전 화면의 수락이 적용되지 않게 한다.
+  await conn.execute(`DELETE FROM friendships f WHERE ${pair} AND f.status = 'REJECTED'`, { viewer, target });
+  try {
+    const { outBinds } = await conn.execute(
+      `INSERT INTO friendships (requester_id, addressee_id) VALUES (:viewer, :target)
+       RETURNING id INTO :newId`,
+      { viewer, target, newId: newIdBind() },
+    );
+    return { id: String(outBinds.newId[0]), status: "PENDING" };
+  } catch (err) {
+    if (err.errorNum === 1 && err.message.includes("UX_FRIENDSHIPS_PAIR")) {
+      throw conflict("ALREADY_EXISTS", "이미 친구이거나 처리 중인 요청입니다.");
+    }
+    throw err;
+  }
+}
+
+const views = {
+  friends: "f.status = 'ACCEPTED' AND (f.requester_id = :viewer OR f.addressee_id = :viewer)",
+  received: "f.status = 'PENDING' AND f.addressee_id = :viewer",
+  sent: "f.status = 'PENDING' AND f.requester_id = :viewer",
+};
+
+export async function listFriends(conn, viewer, { view, cursor, limit }) {
+  const { rows } = await conn.execute(
+    `SELECT f.id AS "id", f.status AS "status", f.created_at AS "requestedAt", a.id AS "peerId"
+       FROM friendships f
+       JOIN accounts a ON a.id = CASE WHEN f.requester_id = :viewer THEN f.addressee_id ELSE f.requester_id END
+      WHERE ${views[view]} AND ${eligible} AND (:cursorId IS NULL OR f.id < :cursorId)
+      ORDER BY f.id DESC FETCH FIRST :take ROWS ONLY`,
+    { viewer, cursorId: cursor ?? null, take: limit + 1 },
+  );
+  const items = rows.slice(0, limit).map((r) => ({
+    id: String(r.id), user: peer(r.peerId), status: r.status, requestedAt: r.requestedAt,
+    canAccept: view === "received", canReject: view === "received", canCancel: view === "sent",
+  }));
+  return { items, nextCursor: rows.length > limit ? items.at(-1).id : null };
+}
+
+// 당사자와 방향을 먼저 확인한다. 상태를 읽은 뒤 수락·취소가 엇갈리지 않도록 행 잠금.
+export async function changeFriendship(conn, viewer, id, action) {
+  const [row] = (await conn.execute(
+    `SELECT requester_id AS "sender", addressee_id AS "receiver", status AS "status"
+       FROM friendships WHERE id = :id AND (requester_id = :viewer OR addressee_id = :viewer)
+       FOR UPDATE`,
+    { viewer, id },
+  )).rows;
+  if (!row) throw notFound();
+  const remove = action === "REMOVE";
+  const cancel = action === "CANCEL";
+  if (!remove && (cancel ? row.sender : row.receiver) !== viewer) throw notFound();
+  if (row.status !== (remove ? "ACCEPTED" : "PENDING")) {
+    throw conflict("STATE_CONFLICT", "친구 관계가 변경되었습니다. 목록을 다시 확인해 주세요.");
+  }
+  if (remove || cancel) {
+    await conn.execute("DELETE FROM friendships WHERE id = :id", { id });
+    return;
+  }
+  const result = await conn.execute(
+    `UPDATE friendships SET status = :decision WHERE id = :id
+       AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = friendships.requester_id AND ${eligible})`,
+    { id, decision: action },
+  );
+  if (!result.rowsAffected) throw notFound();
+  return { id: String(id), status: action };
+}

@@ -47,6 +47,12 @@
 | GET | `/api/v1/health` | 서버 실행 여부 | 불필요 |
 | POST | `/api/v1/auth/login` | 로그인, 토큰 발급 | 불필요 |
 | GET | `/api/v1/me` | 내 프로필, 학적 요약, 실제 트랙, 모드 | 필요 |
+| POST | `/api/v1/me/friend-invites` | 내 친구 초대 코드 | 학생·졸업생 |
+| POST | `/api/v1/friend-requests/preview` | 초대 코드로 상대 검색 | 학생·졸업생 |
+| POST | `/api/v1/friend-requests` | 친구 요청 | 학생·졸업생 |
+| GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
+| PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
+| DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
 | GET | `/api/v1/me/roadmaps` | 내 로드맵 목록 | 필요 |
 | POST | `/api/v1/roadmaps` | 로드맵 생성(정규학기 칸 8개 자동 생성) | 필요 |
 | GET, PATCH, DELETE | `/api/v1/roadmaps/{id}` | 로드맵 상세, 제목, 트랙, 직무 수정, 삭제 | 필요 |
@@ -350,7 +356,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 열람 가능한 로드맵: 작성자 본인, `PUBLIC`, `ANONYMOUS`, 수락된 친구의 `FRIENDS`. `PRIVATE` 는 친구도 볼 수 없다. 볼 수 없는 로드맵은 없는 로드맵과 같은 404.
 - 공유 응답에는 계정 ID, 성적 원장, 카드의 완료 메모·완료 시각·재수강 표시를 넣지 않는다. 작성자 이름·이메일은 `PUBLIC` 에서 작성자가 고른 것만, `ANONYMOUS` 는 둘 다 null.
-- 친구 요청·수락 API 는 아직 없다. 친구 관계는 시드(`demo-enrolled` 와 `demo-freshman` 수락)로만 있다.
+- 친구 요청과 수락은 아래 EXTRA-03-2를 따른다. 시드의 재학생·신입생은 수락된 친구다.
 
 ### PATCH /api/v1/roadmaps/{id}/visibility
 
@@ -724,6 +730,65 @@ STUDENT 전용이며 Bearer 토큰에서 확인한 계정만 대상으로 한다
     {"academicYear":2025,"termCode":"2","resultsPosted":true,"canWrite":true,"recognizedPoints":140,"recordResults":[{"recordId":"6","status":"EARNED"}],"reflection":null}
 
 reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이며 비교과 인정량이 불분명하면 recognizedPoints는 null이다. 400 INVALID_REQUEST, 401 UNAUTHENTICATED, 403 FORBIDDEN, 404 NOT_FOUND(본인 학기 없음), 422 RESULTS_PENDING(작성 미개방 또는 미확정).
+
+## 친구 관계 · EXTRA-03-2
+
+모든 주소는 /api/v1 기준이며 ACTIVE 학생·졸업생의 Bearer 인증이 필요하다. 계정은 로그인 토큰으로 결정한다. 응답의 `id`는 친구 관계 행 ID, `user.id`는 상대 계정 ID다. 수락 전후 같은 관계 ID를 사용한다. 경로에 상대 계정 ID를 넣지 않는다.
+
+|메서드·경로|요청|성공|
+|---|---|---|
+|POST /me/friend-invites|본문 없음|201 새 코드, 200 유효한 코드 재조회|
+|POST /friend-requests/preview|`{"inviteCode":"abcdefghijklmnopqrstuv"}`|200 일치하는 상대 1명과 내 관계|
+|POST /friend-requests|위와 동일|201 `{"id":"81","status":"PENDING"}`|
+|GET /me/friends|view=friends(기본) 또는 received 또는 sent. limit 기본 20, 1~50, cursor 선택|200 아래 목록|
+|PATCH /friend-requests/{id}|`{"status":"ACCEPTED"}` 또는 `{"status":"REJECTED"}`|200 `{"id":"81","status":"ACCEPTED"}` 또는 동일 형식의 REJECTED|
+|DELETE /friend-requests/{id}|본문 없음, 보낸 대기 요청 취소|204 본문 없음|
+|DELETE /friends/{id}|본문 없음, 수락된 관계 삭제|204 본문 없음|
+
+### 초대와 검색
+
+상대가 직접 전달한 22자 초대 코드만 완전 일치로 확인한다. 이름·학번·이메일 검색과 빈 검색은 지원하지 않는다. 코드는 발급자별 15분 동안 재사용할 수 있고 단일 서버 프로세스 메모리에 보관하므로 서버 재시작 시 만료된다. 인증 토큰으로 쓸 수 없다. 본문으로만 전송한다.
+
+발급 예시
+
+```json
+{"inviteCode":"abcdefghijklmnopqrstuv","expiresAt":"2026-12-26T08:15:00.000Z"}
+```
+
+미리보기 예시
+
+```json
+{"user":{"id":"12","label":"사용자 12"},"relation":"RECEIVED","requestable":false,"relationshipId":"81"}
+```
+
+- `NONE`은 요청 가능하며 relationshipId가 null이다. 거절 여부도 NONE으로 감춘다. `SENT`는 내가 보낸 요청, `RECEIVED`는 받은 요청, `FRIENDS`는 수락된 친구다. 요청 시 대상의 활성 상태와 관계를 다시 검사한다.
+- 상대 정보는 ID와 가명만 제공한다. 실명·소속·학번·이메일·성적·원장·시간표·공유 설정은 반환하지 않는다. 로그인 계정 이외의 두 사용자 사이 관계는 노출하지 않는다.
+
+### 목록과 전이
+
+GET /me/friends?view=received&limit=20 예시
+
+```json
+{"items":[{"id":"81","user":{"id":"12","label":"사용자 12"},"status":"PENDING","requestedAt":"2026-12-26T08:00:00.000Z","canAccept":true,"canReject":true,"canCancel":false}],"nextCursor":null}
+```
+
+관계 ID 내림차순이다. 다음 페이지에는 같은 view와 응답의 nextCursor를 cursor로 보낸다. 빈 결과는 `{"items":[],"nextCursor":null}`. requestedAt은 요청 생성 시각이다. 수락 시각은 별도로 저장하지 않는다.
+
+- received와 sent는 PENDING만 반환한다. 받은 사람만 수락·거절할 수 있고 보낸 사람만 취소할 수 있다. sent에서는 canCancel만 true다.
+- 수락하면 ACCEPTED 한 행으로 양쪽 friends 목록에 표시한다. 세 동작 플래그는 모두 false이며 당사자 누구나 친구 삭제 가능하다. 거절하면 REJECTED로 남고 모든 목록에서 제외한다. 취소·친구 삭제는 해당 관계 행만 지운다. 거절 후 재요청은 이전 행을 새 ID의 PENDING으로 교체한다. 반대 방향 요청을 자동 수락하지 않는다.
+- FRIENDS 원본은 수락한 친구에게만 공유 상세와 신규 전체·카드 가져오기를 허용한다. 삭제 또는 PRIVATE 전환 뒤에는 해당 친구의 새 접근을 404로 차단한다. 소유자 권한 및 기존 복사본은 유지한다. 일반 공개 목록에는 FRIENDS가 나오지 않는다. 시간표 공유 동의는 포함하지 않는다.
+
+### 오류
+
+예시 `{"error":{"code":"STATE_CONFLICT","message":"이미 받은 친구 요청을 확인해 주세요."}}`
+
+|HTTP|code|조건|
+|---|---|---|
+|400|INVALID_REQUEST|빈 코드, 잘못된 형식·상태·목록 조건, 자기 요청, 요청 본문에 requesterId 등 추가 필드|
+|401 / 403|UNAUTHENTICATED / FORBIDDEN|인증 실패 또는 관리자|
+|404|NOT_FOUND|만료·미등록 코드, 비활성 대상, 없는 관계, 당사자·처리 방향 불일치|
+|409|ALREADY_EXISTS / STATE_CONFLICT|이미 보낸 요청·친구 또는 반대 요청·이미 처리된 상태|
+|429|RATE_LIMITED|미리보기와 전송 합산 계정별 첫 시도부터 60초에 30회 초과(프로세스 단위)|
 
 ## 트랙별 학술 커뮤니티 · COMM-01 D1-1
 

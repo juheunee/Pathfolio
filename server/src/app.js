@@ -10,6 +10,7 @@ import { recommendationsRouter } from "./routes/recommendations.js";
 import { retakeRouter } from "./routes/retake.js";
 import { academicEventsRouter } from "./routes/academic-events.js";
 import { communityRouter } from "./routes/community.js";
+import { friendsRouter } from "./routes/friends.js";
 import { adminRouter } from "./routes/admin.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
@@ -26,6 +27,7 @@ app.get("/api/v1/health", (req, res) => {
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/community", communityRouter);
+app.use("/api/v1", friendsRouter);
 app.use("/api/v1/me", meRouter);
 // 재수강 시뮬레이션(/me/retake-options, /me/retake-simulation)
 app.use("/api/v1/me", retakeRouter);
