@@ -1,19 +1,23 @@
-// 가상 학생·졸업생 50명 생성 규칙 단위 테스트(DB 없이 실행)
+// 가상 학생·졸업생 생성 규칙 단위 테스트(DB 없이 실행). 기본 50명 + 졸업생 진로 보충 40명
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadAcademicData } from "../db/academic-data.js";
-import { buildDummyStudents } from "../db/dummy-students.js";
+import { ALT_JOB_BY_TRACK, buildDummyStudents, JOB_BY_TRACK } from "../db/dummy-students.js";
 import { computePoints } from "../src/graduation.js";
 
 const data = loadAcademicData();
 const dummy = buildDummyStudents(data);
+const base = dummy.accounts.filter((a) => a.loginId.startsWith("sample-"));
+const supplement = dummy.accounts.filter((a) => a.loginId.startsWith("alumni-"));
+const roleOf = Object.fromEntries(dummy.accounts.map((a) => [a.loginId, a.role]));
 const departmentOf = Object.fromEntries(data.tracks.map((t) => [t.code, t.department]));
 const GATE = { MOBILE: "CTE0001", BIGDATA: "CTE0001", WEB: "CTE0002", DCVR: "CTE0002" };
 const RETAKE = new Set(["C+", "C0", "D+", "D0", "F"]);
 
-test("가상 계정 50명은 로그인 ID가 겹치지 않고 몇 번 만들어도 같은 결과", () => {
-  assert.equal(dummy.accounts.length, 50);
-  assert.equal(new Set(dummy.accounts.map((a) => a.loginId)).size, 50);
+test("가상 계정은 기본 50명 + 보충 졸업생 40명, 로그인 ID가 겹치지 않고 몇 번 만들어도 같은 결과", () => {
+  assert.equal(base.length, 50);
+  assert.equal(supplement.length, 40);
+  assert.equal(new Set(dummy.accounts.map((a) => a.loginId)).size, 90);
   assert.deepEqual(buildDummyStudents(data), dummy);
 });
 
@@ -72,8 +76,8 @@ test("공개 목록에 나오는 가상 로드맵은 30개 이하이고 계정�
   }
 });
 
-test("트랙을 고른 40명은 같은 학부 조합과 다른 학부 조합이 대략 절반씩", () => {
-  const tracked = dummy.accounts.filter((a) => a.primaryTrack);
+test("트랙을 고른 기본 40명은 같은 학부 조합과 다른 학부 조합이 대략 절반씩", () => {
+  const tracked = base.filter((a) => a.primaryTrack);
   assert.equal(tracked.length, 40);
   const same = tracked.filter((a) => departmentOf[a.primaryTrack] === departmentOf[a.secondaryTrack]).length;
   assert.ok(same >= 14 && same <= 26, String(same));
@@ -98,5 +102,43 @@ test("3명은 한 학기 200pt를 넘겨 남은 몫이 다음 학기로 이월",
     const overIndex = terms.findIndex((t) => t.raw > 200);
     assert.equal(terms[overIndex].recognized, 200, a.loginId);
     assert.ok(terms[overIndex + 1].recognized > terms[overIndex + 1].raw, a.loginId);
+  }
+});
+
+test("보충 졸업생은 트랙마다 4명이고 직무는 1트랙 직무 3명 + 대체 직무 1명", () => {
+  for (const code of Object.keys(JOB_BY_TRACK)) {
+    const people = supplement.filter((a) => a.primaryTrack === code);
+    assert.equal(people.length, 4, code);
+    assert.ok(people.every((a) => a.role === "ALUMNI" && a.gradeLevel === null), code);
+    assert.equal(people.filter((a) => a.careerTitle === JOB_BY_TRACK[code][0]).length, 3, code);
+    assert.equal(people.filter((a) => a.careerTitle === ALT_JOB_BY_TRACK[code][0]).length, 1, code);
+  }
+});
+
+test("졸업생은 8학기 성적이 모두 확정이고, 대표 로드맵 직무가 계정 직무와 같음", () => {
+  for (const a of dummy.accounts.filter((x) => x.role === "ALUMNI")) {
+    const terms = new Set(dummy.records.filter((r) => r[0] === a.loginId).map((r) => `${r[2]}-${r[3]}`));
+    assert.ok(terms.size >= 4, `${a.loginId} ${terms.size}`);
+    const map = dummy.roadmaps.find((r) => r.owner === a.loginId && r.isRepresentative);
+    assert.equal(map.job, a.careerTitle, a.loginId);
+  }
+});
+
+test("졸업생 마일스톤: 취업 1개 + 직무별 후보, 종류는 DB 허용값, 같은 로드맵 안에서 제목이 겹치지 않음", () => {
+  const kinds = new Set(["CERTIFICATE", "EXAM", "GRAD_SCHOOL", "EMPLOYMENT", "JOB_CHANGE", "OTHER"]);
+  for (const r of dummy.roadmaps.filter((x) => roleOf[x.owner] === "ALUMNI")) {
+    assert.equal(r.milestones.filter((m) => m[1] === "EMPLOYMENT").length, 1, r.owner);
+    assert.ok(r.milestones.every(([year, kind, title]) => year >= 1 && year <= 5 && kinds.has(kind) && title.length <= 200), r.owner);
+    assert.equal(new Set(r.milestones.map((m) => m[2])).size, r.milestones.length, r.owner);
+  }
+  // 뭉뚱그린 문구 대신 직무별 실제 자격 이름
+  assert.ok(dummy.roadmaps.every((r) => r.milestones.every((m) => m[2] !== "직무 관련 자격증 취득")));
+});
+
+test("1트랙 직무마다 졸업생이 3명 이상이라 직무별 선배 마일스톤을 모을 수 있음", () => {
+  for (const [job] of Object.values(JOB_BY_TRACK)) {
+    const count = dummy.accounts.filter((a) => a.role === "ALUMNI" && a.careerTitle === job).length;
+    // 모바일 앱 개발자는 시연 졸업생(demo-alumni)까지 합치면 1명 더
+    assert.ok(count >= 3, `${job} ${count}`);
   }
 });
