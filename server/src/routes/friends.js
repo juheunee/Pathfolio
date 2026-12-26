@@ -6,6 +6,7 @@ import { inTransaction, withConnection } from "../db.js";
 import { badRequest, forbidden, HttpError, notFound, parseOrThrow } from "../errors.js";
 import { idField, toId } from "../roadmap-store.js";
 import { changeFriendship, listFriends, previewFriend, requestFriend } from "../friend-store.js";
+import { currentTerm, readTimetable, timetableSharing } from "../timetable-store.js";
 
 export const friendsRouter = Router();
 
@@ -90,3 +91,32 @@ function deleteRelation(action) {
 
 friendsRouter.delete("/friend-requests/:id", ...auth, deleteRelation("CANCEL"));
 friendsRouter.delete("/friends/:id", ...auth, deleteRelation("REMOVE"));
+
+// 이번 학기만 제공한다. 일부만 지정하거나 과거·미래 학기를 요청하면 거절한다.
+const termQuery = z.union([
+  z.object({}).strict(),
+  z.object({
+    academicYear: z.literal(String(currentTerm.academicYear)),
+    termCode: z.literal(currentTerm.termCode),
+  }).strict(),
+]);
+const sharingBody = z.object({ enabled: z.boolean() }).strict();
+
+friendsRouter.get(["/me/timetable", "/friends/:id/timetable"], ...auth, async (req, res) => {
+  parseOrThrow(termQuery, req.query);
+  const friendId = req.params.id === undefined ? undefined : toId(req.params.id);
+  res.json(await withConnection((conn) => readTimetable(conn, req.accountId, friendId)));
+});
+
+friendsRouter.get("/friends/:id/timetable-sharing", ...auth, async (req, res) => {
+  parseOrThrow(termQuery, req.query);
+  const id = toId(req.params.id);
+  res.json(await withConnection((conn) => timetableSharing(conn, req.accountId, id)));
+});
+
+friendsRouter.patch("/friends/:id/timetable-sharing", ...auth, async (req, res) => {
+  parseOrThrow(termQuery, req.query);
+  const id = toId(req.params.id);
+  const { enabled } = parseOrThrow(sharingBody, req.body);
+  res.json(await inTransaction((conn) => timetableSharing(conn, req.accountId, id, enabled)));
+});
