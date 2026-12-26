@@ -1,4 +1,5 @@
-// 가상 학생·졸업생 50명 생성(공개 목록, 집계, 라운지, 추천 시연용). DB 없이 값만 만들고 적재는 seed.js
+// 가상 학생·졸업생 생성(공개 목록, 집계, 라운지, 추천 시연용). DB 없이 값만 만들고 적재는 seed.js
+// 기본 50명(재학생 40, 졸업생 10)에 졸업생 진로 보충 40명(트랙마다 4명)을 따로 덧붙임(인기 직무·선배 마일스톤 추천 표본)
 // 고정 난수라 몇 번 실행해도 같은 결과. 이름, 성적, 포인트, 로드맵은 모두 지어낸 값(isSample)
 // 기준 학기는 시연 계정과 같은 2026학년도 2학기(진행 중이라 성적 없음)
 
@@ -38,6 +39,46 @@ export const JOB_BY_TRACK = {
   PUBADMIN: ["공공기관 행정직", "공공"],
 };
 
+// 보충 졸업생의 트랙별 대체 직무(가상). 1트랙 직무 하나로만 고정되지 않게 트랙마다 하나씩 더 둠
+export const ALT_JOB_BY_TRACK = {
+  MOBILE: ["프론트엔드 개발자", "IT"],
+  WEB: ["프론트엔드 개발자", "IT"],
+  BIGDATA: ["데이터 엔지니어", "데이터"],
+  DCVR: ["게임 클라이언트 개발자", "IT"],
+  ELEC: ["임베디드 소프트웨어 개발자", "전자"],
+  UXUI: ["서비스 기획자", "기획"],
+  VISUAL: ["브랜드 디자이너", "디자인"],
+  BA: ["데이터 분석가", "데이터"],
+  BIZMGMT: ["서비스 기획자", "기획"],
+  PUBADMIN: ["공기업 사무직", "공공"],
+};
+
+// 직무별 마일스톤 후보(가상 시연 데이터): [졸업 후 연차, 종류, 제목, 가중치]. 자격증·시험 이름은 실제 국가·민간 자격 명칭
+const COMMON_MILESTONES = [[1, "EXAM", "TOEIC 800점 이상", 2], [3, "JOB_CHANGE", "경력 3년차 이직", 1], [2, "GRAD_SCHOOL", "대학원 석사 진학", 1]];
+const MILESTONES_BY_JOB = {
+  "모바일 앱 개발자": [[1, "CERTIFICATE", "정보처리기사", 4], [2, "OTHER", "개인 앱 스토어 출시", 3]],
+  "웹 백엔드 개발자": [[1, "CERTIFICATE", "정보처리기사", 4], [1, "CERTIFICATE", "SQL 개발자(SQLD)", 3], [2, "CERTIFICATE", "AWS Certified Cloud Practitioner", 2]],
+  "프론트엔드 개발자": [[1, "CERTIFICATE", "정보처리기사", 4], [2, "OTHER", "오픈소스 프로젝트 기여", 2]],
+  "데이터 분석가": [[1, "CERTIFICATE", "데이터분석 준전문가(ADsP)", 4], [1, "CERTIFICATE", "SQL 개발자(SQLD)", 3], [2, "CERTIFICATE", "빅데이터분석기사", 3]],
+  "데이터 엔지니어": [[1, "CERTIFICATE", "정보처리기사", 3], [1, "CERTIFICATE", "SQL 개발자(SQLD)", 3], [2, "CERTIFICATE", "리눅스마스터 2급", 2]],
+  "비즈니스 데이터 분석가": [[1, "CERTIFICATE", "데이터분석 준전문가(ADsP)", 4], [1, "CERTIFICATE", "컴퓨터활용능력 1급", 3]],
+  "가상현실 콘텐츠 개발자": [[1, "CERTIFICATE", "정보처리기사", 2], [2, "OTHER", "VR 콘텐츠 공모전 수상", 3]],
+  "게임 클라이언트 개발자": [[1, "CERTIFICATE", "정보처리기사", 2], [2, "OTHER", "인디 게임 출시", 3]],
+  "전자회로 설계 엔지니어": [[1, "CERTIFICATE", "전자기사", 4], [2, "GRAD_SCHOOL", "대학원 석사 진학", 2]],
+  "임베디드 소프트웨어 개발자": [[1, "CERTIFICATE", "임베디드기사", 3], [1, "CERTIFICATE", "정보처리기사", 3]],
+  "UX/UI 디자이너": [[1, "CERTIFICATE", "GTQ 1급", 3], [2, "OTHER", "포트폴리오 사이트 개설", 3]],
+  "서비스 기획자": [[1, "CERTIFICATE", "컴퓨터활용능력 1급", 2], [2, "OTHER", "서비스 기획 공모전 수상", 2]],
+  "시각 디자이너": [[1, "CERTIFICATE", "시각디자인기사", 3], [1, "CERTIFICATE", "GTQ 1급", 3]],
+  "브랜드 디자이너": [[1, "CERTIFICATE", "시각디자인기사", 3], [2, "OTHER", "브랜드 리뉴얼 프로젝트 참여", 2]],
+  "경영기획 담당자": [[1, "CERTIFICATE", "컴퓨터활용능력 1급", 3], [2, "GRAD_SCHOOL", "MBA 진학", 1]],
+  "공공기관 행정직": [[1, "EXAM", "NCS 직업기초능력평가 응시", 4], [1, "CERTIFICATE", "한국사능력검정시험 1급", 4], [1, "CERTIFICATE", "컴퓨터활용능력 1급", 3]],
+  "공기업 사무직": [[1, "EXAM", "NCS 직업기초능력평가 응시", 4], [1, "CERTIFICATE", "한국사능력검정시험 1급", 3]],
+};
+// 기본 50명 로드맵의 자격증 마일스톤 제목(직무 대표 자격증, 없으면 기존 문구)
+const certificateOf = (job) => MILESTONES_BY_JOB[job]?.find((m) => m[1] === "CERTIFICATE")?.[2] ?? "직무 관련 자격증 취득";
+
+const SUPPLEMENT_PER_TRACK = 4;
+
 const EXTERNAL_TITLES = ["전공 동아리 활동", "교내 공모전 출품", "현장실습 지원", "학습 멘토링 참여", "자격증 시험 준비", "해외 단기연수"];
 const SURNAMES = ["김", "이", "박", "최", "정", "강", "조", "윤", "장", "임"];
 const NAME_FIRST = ["민", "서", "지", "도", "하", "예", "수", "주", "윤", "시"];
@@ -58,7 +99,8 @@ function random(seed) {
 
 /** @param data loadAcademicData() 결과 */
 export function buildDummyStudents(data) {
-  const rnd = random(20261219);
+  // 보충 졸업생은 아래에서 난수를 새 시드로 바꿔 만들어 기본 50명 결과가 바뀌지 않게 함
+  let rnd = random(20261219);
   const pick = (list, r = rnd) => list[Math.floor(r() * list.length)];
   // 제자리 섞기(Fisher-Yates)
   const shuffle = (list) => {
@@ -69,9 +111,9 @@ export function buildDummyStudents(data) {
     return list;
   };
   // 트랙 선택 전용 난수(과목 데이터가 늘어도 조합 분포가 바뀌지 않게 분리)
-  const trackRnd = random(20261220);
+  let trackRnd = random(20261220);
   // 교양 선택 전용 난수(전공 과목, 성적 분포가 바뀌지 않게 분리)
-  const liberalRnd = random(20261223);
+  let liberalRnd = random(20261223);
   // 책자 3개 연도의 2학기에 모두 열린 3학점 선택필수교양
   const liberalElectives = data.courses.filter((c) => c.liberalArea && c.credits === 3 &&
     [2024, 2025, 2026].every((y) => c.offeredTerms.some((o) => o.academicYear === y && o.termCode === "2")));
@@ -103,17 +145,18 @@ export function buildDummyStudents(data) {
   const points = [];
   const roadmaps = [];
 
-  for (let i = 0; i < 50; i++) {
-    const loginId = `sample-${String(i + 1).padStart(3, "0")}`;
-    const department = DEPARTMENT_CYCLE[i % 10];
-    const cohort = Math.floor(i / 10); // 0~3: 1~4학년, 4: 졸업생
+  // 한 사람의 계정, 성적 원장, 비교과 포인트, 대표 로드맵. extra 는 보충 졸업생용(1트랙, 직무, 이름, 공개 범위, 마일스톤 지정)
+  const makePerson = (i, extra = null) => {
+    const loginId = extra?.loginId ?? `sample-${String(i + 1).padStart(3, "0")}`;
+    const department = extra?.department ?? DEPARTMENT_CYCLE[i % 10];
+    const cohort = extra ? 4 : Math.floor(i / 10); // 0~3: 1~4학년, 4: 졸업생
     const isAlumni = cohort === 4;
     const gradeLevel = isAlumni ? null : cohort + 1;
-    const admissionYear = isAlumni ? 2018 + (i % 5) : CURRENT_YEAR - cohort;
-    const tracks = chooseTracks(department);
+    const admissionYear = extra?.admissionYear ?? (isAlumni ? 2018 + (i % 5) : CURRENT_YEAR - cohort);
+    const tracks = extra ? extra.chooseTracks() : chooseTracks(department);
     const hasTracks = gradeLevel !== 1; // 트랙은 2학년 진학 때 선택
-    const displayName = SURNAMES[(i * 7) % 10] + NAME_FIRST[i % 10] + NAME_SECOND[(Math.floor(i / 10) + 3 * (i % 10)) % 10];
-    const job = JOB_BY_TRACK[tracks[0]][0];
+    const displayName = extra?.displayName ?? SURNAMES[(i * 7) % 10] + NAME_FIRST[i % 10] + NAME_SECOND[(Math.floor(i / 10) + 3 * (i % 10)) % 10];
+    const job = extra?.job ?? JOB_BY_TRACK[tracks[0]][0];
 
     accounts.push({
       loginId, displayName, department, admissionYear, gradeLevel,
@@ -194,21 +237,21 @@ export function buildDummyStudents(data) {
     // 비교과 포인트: 확정 학기마다 0~200pt(10 단위), 이월 계정은 2번째 학기에 200pt 초과, 3번째 학기는 이월분이 들어갈 여유(100pt)
     for (const [k, [y, t]] of doneTerms.entries()) {
       let earned = Math.round(rnd() * 20) * 10;
-      if (CARRYOVER_POINTS[i] && k === 1) earned = CARRYOVER_POINTS[i];
-      if (CARRYOVER_POINTS[i] && k === 2) earned = 100;
+      if (!extra && CARRYOVER_POINTS[i] && k === 1) earned = CARRYOVER_POINTS[i];
+      if (!extra && CARRYOVER_POINTS[i] && k === 2) earned = 100;
       points.push([loginId, Math.floor(rnd() * data.extracurricular.length), y, t, earned]);
     }
 
     // 공개 범위: 졸업생 PUBLIC 6, ANONYMOUS 2, FRIENDS 2 / 재학생 ANONYMOUS 10, PUBLIC 5, 나머지 FRIENDS, PRIVATE
-    const visibility = isAlumni
+    const visibility = extra?.visibility ?? (isAlumni
       ? ["PUBLIC", "PUBLIC", "PUBLIC", "ANONYMOUS", "FRIENDS"][i % 5]
-      : [["ANONYMOUS"], ["FRIENDS"], ["PRIVATE"], [i % 8 === 3 ? "PUBLIC" : "FRIENDS"]][i % 4][0];
+      : [["ANONYMOUS"], ["FRIENDS"], ["PRIVATE"], [i % 8 === 3 ? "PUBLIC" : "FRIENDS"]][i % 4][0]);
     const trackName = (code) => data.tracks.find((t) => t.code === code).name.replace(/트랙$/, "");
     roadmaps.push({
       owner: loginId,
       title: `${trackName(tracks[0])}, ${trackName(tracks[1])} ${isAlumni ? "취업 로드맵" : "계획"}`,
       tracks, job, visibility, showName: visibility === "PUBLIC", isRepresentative: true, items,
-      milestones: [[1, "EMPLOYMENT", `${job} 취업`], ...(rnd() < 0.5 ? [[2, "CERTIFICATE", "직무 관련 자격증 취득"]] : [])],
+      milestones: extra?.milestones ?? [[1, "EMPLOYMENT", `${job} 취업`], ...(rnd() < 0.5 ? [[2, "CERTIFICATE", certificateOf(job)]] : [])],
     });
     // 재학생 일부는 다른 조합의 비공개 비교 로드맵 1개 더
     if (!isAlumni && i % 7 === 0) {
@@ -220,9 +263,52 @@ export function buildDummyStudents(data) {
         });
       }
     }
-  }
+  };
+
+  for (let i = 0; i < 50; i++) makePerson(i);
 
   // 로드맵 넣는 순서를 섞어 최신순 목록에서 학년, 학부, 공개 범위가 규칙적으로 반복되지 않게 함
   shuffle(roadmaps);
+
+  // 졸업생 진로 보충 40명(트랙마다 4명, 1트랙 직무 3명 + 대체 직무 1명). 새 시드라 기본 50명은 그대로
+  rnd = random(20261226);
+  trackRnd = random(20261227);
+  liberalRnd = random(20261228);
+  const baseRoadmaps = roadmaps.length;
+  const trackCodes = Object.keys(JOB_BY_TRACK);
+  // 가중치를 반영해 겹치지 않게 n개 고름(자주 고르는 마일스톤이 여러 사람에게 반복되게)
+  const weightedPick = (list, n) => {
+    const pool = [...list];
+    const chosen = [];
+    while (chosen.length < n && pool.length > 0) {
+      let r = rnd() * pool.reduce((sum, m) => sum + m[3], 0);
+      const index = pool.findIndex((m) => (r -= m[3]) < 0);
+      chosen.push(pool.splice(index < 0 ? 0 : index, 1)[0]);
+    }
+    return chosen.sort((a, b) => a[0] - b[0]);
+  };
+  for (let k = 0; k < SUPPLEMENT_PER_TRACK * trackCodes.length; k++) {
+    const primary = trackCodes[k % trackCodes.length];
+    const department = data.tracks.find((t) => t.code === primary).department;
+    const [job] = Math.floor(k / trackCodes.length) === SUPPLEMENT_PER_TRACK - 1 ? ALT_JOB_BY_TRACK[primary] : JOB_BY_TRACK[primary];
+    const candidates = [...(MILESTONES_BY_JOB[job] ?? []), ...COMMON_MILESTONES];
+    const picked = weightedPick(candidates, 1 + Math.floor(rnd() * 3)).map(([year, kind, title]) => [year, kind, title]);
+    const own = tracksOf(department).filter((t) => t !== primary);
+    const other = data.tracks.filter((t) => t.department !== department).map((t) => t.code);
+    makePerson(50 + k, {
+      loginId: `alumni-${String(k + 1).padStart(3, "0")}`,
+      department,
+      admissionYear: 2016 + (k % 6),
+      displayName: SURNAMES[(k * 3) % 10] + NAME_FIRST[(k + 5) % 10] + NAME_SECOND[(k * 7 + 2) % 10],
+      job,
+      // 보충분은 공개 목록(30개 이하)이 길어지지 않게 대부분 친구 공개, 8명에 1명꼴로 익명 공개
+      visibility: k % 8 === 1 ? "ANONYMOUS" : "FRIENDS",
+      chooseTracks: () => [primary, own.length > 0 && trackRnd() < 0.55 ? pick(own, trackRnd) : pick(other, trackRnd)],
+      milestones: [[1, "EMPLOYMENT", `${job} 취업`], ...picked],
+    });
+  }
+  // 보충분 로드맵도 섞어서 기본 50명 로드맵 뒤에 붙임
+  const supplement = roadmaps.splice(baseRoadmaps);
+  roadmaps.push(...shuffle(supplement));
   return { accounts, records, points, roadmaps };
 }

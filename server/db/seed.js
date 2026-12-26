@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import oracledb from "oracledb";
 import { loadAcademicData } from "./academic-data.js";
-import { buildDummyStudents, JOB_BY_TRACK } from "./dummy-students.js";
+import { ALT_JOB_BY_TRACK, buildDummyStudents, JOB_BY_TRACK } from "./dummy-students.js";
 
 // 학부가 속한 단과대학(학업이수가이드 2026-2, 13쪽)
 const COLLEGE_BY_DEPARTMENT = {
@@ -306,7 +306,7 @@ try {
 
   // 10) 희망 직무(가상)
   const job = {};
-  for (const [name, category] of Object.values(JOB_BY_TRACK)) {
+  for (const [name, category] of [...Object.values(JOB_BY_TRACK), ...Object.values(ALT_JOB_BY_TRACK)]) {
     job[name] ??= await insert("jobs", { name, category, is_sample: true });
   }
 

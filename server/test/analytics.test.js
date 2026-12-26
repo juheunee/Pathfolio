@@ -84,7 +84,9 @@ test("학부 조건의 계정, 트랙, 조합, 공개 범위 수가 원본 데�
 test("학년 조건: 졸업생은 ALUMNI 로 따로 세고 학년별 인원과 겹치지 않음", async () => {
   const counts = [];
   for (const grade of ["1", "2", "3", "4", "ALUMNI"]) counts.push((await get(`/admin/analytics?gradeLevel=${grade}`)).body.accountCount);
-  assert.deepEqual(counts, [11, 10, 11, 10, 11]); // 가상 학생 학년별 10명씩, 시연 신입생(1), 재학생(3), 졸업생
+  // 가상 학생 학년별 10명씩 + 시연 신입생(1), 재학생(3) / 졸업생은 가상 졸업생(기본 10, 진로 보충 40) + 시연 졸업생
+  const alumni = dummy.accounts.filter((a) => a.role === "ALUMNI").length;
+  assert.deepEqual(counts, [11, 10, 11, 10, alumni + 1]);
 });
 
 test("대상이 5명 미만이면 안내 값만 보내고 숫자는 보내지 않음", async () => {
