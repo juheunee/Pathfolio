@@ -35,6 +35,9 @@ export function errorHandler(err, req, res, next) {
   if (err?.type === "entity.parse.failed") {
     return res.status(400).json({ error: { code: "INVALID_REQUEST", message: "JSON 형식이 올바르지 않습니다." } });
   }
+  if (err?.type === "entity.too.large") {
+    return res.status(413).json({ error: { code: "PAYLOAD_TOO_LARGE", message: "보낸 내용이 너무 큽니다. 크기를 줄여 다시 시도해 주세요." } });
+  }
   console.error(err);
   res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "서버 오류가 발생했습니다." } });
 }

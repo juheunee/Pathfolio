@@ -672,7 +672,27 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
 - API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
-- API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.
+
+### POST /api/v1/admin/academic-events/imports?dryRun=
+
+- CSV 파일 내용을 `Content-Type: text/csv` 본문으로 보낸다(1MB, 500건까지). UTF-8 과 한글 Excel 의 기본 저장 형식(CP949)을 읽는다.
+- 첫 줄은 칸 이름. 필수: `제목`, `분류`, `시작일`, `종료일`. 선택: `대상 학년`, `대상 연도`, `대상 학기`, `설명`, `출처`, `시연용`(`O` 면 `isSample`). 분류와 학기는 화면의 한국어 이름으로 적는다. 예시 파일: `client/public/academic-events-template.csv`.
+- 모든 줄을 단건 등록과 같은 규칙으로 검사한다. 제목, 기간, 대상(학년, 연도, 학기)이 모두 같은 일정은 이미 있는 것으로 보고 건너뛴다.
+- `dryRun=true`: 저장하지 않고 검사 결과만 보낸다. 화면은 이 결과를 보여 준 뒤 확인을 받고 같은 내용을 `dryRun` 없이 다시 보낸다. 200:
+
+```json
+{
+  "newCount": 1, "duplicateCount": 0, "errorCount": 1,
+  "rows": [
+    { "row": 2, "status": "NEW", "title": "2027-2학기 수강신청", "event": { "title": "2027-2학기 수강신청", "category": "REGISTRATION" }, "errors": [] },
+    { "row": 3, "status": "ERROR", "title": "트랙 선택 신청", "event": null, "errors": ["종료일은 시작일과 같거나 뒤여야 합니다."] }
+  ]
+}
+```
+
+- `row` 는 Excel 의 줄 번호(첫 줄 포함). `status`: `NEW`(등록 대상), `DUPLICATE`(건너뜀), `ERROR`. `event` 는 등록할 값 전체(예시는 일부만 표시)이고 오류인 줄은 null.
+- `dryRun` 없음: 201 `{ "createdCount": 1, "skippedCount": 0 }`. 잘못된 줄이 하나라도 있으면 아무것도 저장하지 않고 400, `details` 의 `field` 는 `rows.{줄 번호}`.
+- 400: 필요한 칸이 없거나 알 수 없는 칸이 있음, 일정이 없음, 500건 초과, 읽을 수 없는 파일. 413 `PAYLOAD_TOO_LARGE`: 1MB 초과.
 
 ### GET /api/v1/admin/roadmaps
 
