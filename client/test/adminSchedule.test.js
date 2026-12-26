@@ -1,6 +1,9 @@
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyForm, targetText, toBody, toForm } from '../src/adminSchedule.js';
+import { emptyForm, importEvents, importSummary, targetText, toBody, toForm } from '../src/adminSchedule.js';
+
+const originalFetch = globalThis.fetch;
+afterEach(() => { globalThis.fetch = originalFetch; });
 
 const event = {
   id: '3', title: '2027-1학기 수강신청', category: 'REGISTRATION', startDate: '2027-02-09', endDate: '2027-02-12',
@@ -23,4 +26,21 @@ test('수정할 일정을 입력칸으로 옮겼다가 그대로 저장하면 �
 test('대상 표시: 학년이 없으면 전 학년, 대상 학기가 없으면 학기 무관', () => {
   assert.equal(targetText(event), '전 학년 · 2027년 1학기');
   assert.equal(targetText({ targetGrade: 1, targetYear: null, targetTermCode: null }), '1학년 · 학기 무관');
+});
+
+test('CSV 미리보기와 등록은 파일 내용을 그대로 보내고 주소로만 구분', async () => {
+  const requests = [];
+  globalThis.fetch = async (url, { method, headers, body }) => { requests.push([url, method, headers['Content-Type'], body]); return Response.json({}); };
+  const bytes = new Uint8Array([0xec, 0xa0, 0x9c]);
+  await importEvents({ token: 't' }, bytes, true);
+  await importEvents({ token: 't' }, bytes);
+  assert.deepEqual(requests, [
+    ['/api/v1/admin/academic-events/imports?dryRun=true', 'POST', 'text/csv', bytes],
+    ['/api/v1/admin/academic-events/imports', 'POST', 'text/csv', bytes],
+  ]);
+});
+
+test('등록 결과 문구는 건너뛴 일정이 있을 때만 건너뜀 건수를 표시', () => {
+  assert.equal(importSummary({ createdCount: 8, skippedCount: 1 }), '8건을 등록했습니다. 이미 있는 1건은 건너뛰었습니다.');
+  assert.equal(importSummary({ createdCount: 8, skippedCount: 0 }), '8건을 등록했습니다.');
 });
