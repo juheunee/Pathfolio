@@ -8,33 +8,34 @@ import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
 
-export function MapInfo({ map, detail = false }) {
+export function MapInfo({ map, detail = false, compact = false }) {
   const { author, visibility } = map;
   const date = new Date(map.updatedAt ?? NaN);
   return <>
     <div className="actions public-author">
-      <span className="badge">{authorTypes[author.type] ?? '작성자'}</span>
+      {!(compact && map.isRecommended && author.type === 'ADMIN') &&
+        <span className="badge">{authorTypes[author.type] ?? '작성자'}</span>}
       {map.isRecommended && <span className="badge amber">{recommendLabel(map)}</span>}
-      {author.displayName && <span className="public-name">{author.displayName}</span>}
+      {!compact && author.displayName && <span className="public-name">{author.displayName}</span>}
       {detail && author.email && <a href={'mailto:' + author.email}>{author.email}</a>}
-      <span>{visibilityLabels[visibility]}</span>
+      {!compact && <span>{visibilityLabels[visibility]}</span>}
     </div>
     {!detail && <h3>{map.title}</h3>}
-    <p className="public-job">{map.job?.name || '희망 직무 미설정'}</p>
+    {(!compact || map.job?.name) && <p className="public-job">{map.job?.name || '희망 직무 미설정'}</p>}
     <div className="public-tracks">
       <span>1트랙 <b>{map.primaryTrack?.name || '정보 없음'}</b></span>
-      <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>
+      {(!compact || map.secondaryTrack) && <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>}
     </div>
-    {detail && map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
-    <div className="split public-meta">
+    {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
+    {!compact && <div className="split public-meta">
       <span>가져오기 {map.importCount}회</span>
       {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')} 수정</time>}
-    </div>
+    </div>}
   </>;
 }
 
 // canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인)
-export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backLabel = '공개 로드맵 목록', canImport = true }) {
+export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -84,7 +85,7 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
   }, [id, token, onUnauthenticated, attempt]);
 
   return <div className="public-explore">
-    <Link to={back}>← {backLabel}</Link>
+    <Link to={back} state={backState}>← {backLabel}</Link>
     <PageTitle title={map?.title || '공개 로드맵 상세'}><span className="badge">읽기 전용</span></PageTitle>
     {error ? <section className="panel" role="alert"><p>{error}</p>
       {error !== unavailable && <button className="button secondary" onClick={() => {

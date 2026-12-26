@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import { roadmapReturn } from '../communityApi.js';
 import { getJobs, getTracks } from '../api.js';
 import { authorTypes, mergePublic, publicError, publicFilters, publicPage } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
@@ -10,13 +11,14 @@ const base = '/public/roadmaps';
 
 export default function PublicRoadmaps({ token, onUnauthenticated }) {
   const { id } = useParams();
+  const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const filters = publicFilters(params);
   const query = filters.toString();
   const position = useRef(null);
   const auth = { token, onUnauthenticated };
 
-  if (id) return <SharedRoadmap key={id} id={id} auth={auth} back={base + (query ? '?' + query : '')} />;
+  if (id) return <SharedRoadmap key={id} id={id} auth={auth} {...roadmapReturn(state?.community, query)} />;
 
   function change(name, value) {
     position.current = null;
