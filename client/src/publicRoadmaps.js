@@ -19,10 +19,10 @@ export function publicFilters(params) {
 }
 
 // 정렬을 고르지 않으면 추천 로드맵이 먼저 나오는 추천순
-export function listQuery(filters, cursor, defaultSort = 'RECOMMENDED') {
+export function listQuery(filters, cursor, defaultSort = 'RECOMMENDED', limit = 20) {
   const query = publicFilters(filters);
   if (!query.has('sort')) query.set('sort', defaultSort);
-  query.set('limit', '20');
+  query.set('limit', String(limit));
   if (cursor) query.set('cursor', cursor);
   return query.toString();
 }
@@ -54,14 +54,15 @@ export function mergePublic(previous, items) {
 }
 
 // 공개 로드맵 목록 한 쪽 조회. 1·2트랙 조합의 결과가 없으면 2트랙 조건만 빼고 1트랙이 같은 사례를 조회
-export async function publicPage(filters, { cursor, sameFirstTrack = false }, auth) {
+export async function publicPage(filters, { cursor, sameFirstTrack = false, limit }, auth) {
   const target = publicFilters(filters);
   const hasPair = target.has('primaryTrackId') && target.has('secondaryTrackId');
   if (sameFirstTrack) target.delete('secondaryTrackId');
-  const data = await apiRequest('/public/roadmaps?' + listQuery(target, cursor), auth);
+  const data = await apiRequest('/public/roadmaps?' + listQuery(target, cursor, 'RECOMMENDED', limit), auth);
+  auth?.signal?.throwIfAborted();
   if (!Array.isArray(data?.items)) throw new Error('공개 목록 응답을 확인해 주세요.');
   if (!data.items.length && !cursor && hasPair && !sameFirstTrack) {
-    return publicPage(filters, { sameFirstTrack: true }, auth);
+    return publicPage(filters, { sameFirstTrack: true, limit }, auth);
   }
   const next = data.nextCursor && data.nextCursor !== cursor ? { cursor: data.nextCursor, sameFirstTrack } : null;
   return { items: mergePublic([], data.items), next, sameFirstTrack };

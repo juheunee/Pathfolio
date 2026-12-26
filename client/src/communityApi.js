@@ -1,4 +1,46 @@
 import { apiRequest, getTracks, isRoadmapId } from './api.js';
+import { publicFilters, publicPage } from './publicRoadmaps.js';
+
+export function roadmapPath(selected, related, kind) {
+  const filters = new URLSearchParams();
+  if (selected !== 'all') filters.set('primaryTrackId', selected);
+  if (related) filters.set('secondaryTrackId', related);
+  if (kind === 'recommended') filters.set('recommended', 'true');
+  if (kind === 'alumni') filters.set('authorType', 'ALUMNI');
+  const query = publicFilters(filters).toString();
+  return '/public/roadmaps' + (query ? '?' + query : '');
+}
+
+export function emptyFeed(page, params) {
+  return page?.items.length === 0 && !['query', 'category', 'cursor'].some(key => params.get(key));
+}
+
+const recommendedLimit = 3;
+const alumniDisplayLimit = 3;
+const alumniFetchLimit = recommendedLimit + alumniDisplayLimit;
+
+export function caseItems(items = [], excluded) {
+  if (!excluded) return items.filter(item => item.isRecommended === true).slice(0, recommendedLimit);
+  const seen = new Set(excluded.map(item => item.id));
+  return items.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }).slice(0, alumniDisplayLimit);
+}
+
+export function roadmapReturn(from, query) {
+  if (from?.pathname !== '/community' || typeof from.search !== 'string' ||
+      (from.search && !from.search.startsWith('?')) || typeof from.key !== 'string' || !from.key) {
+    return { back: '/public/roadmaps' + (query ? '?' + query : '') };
+  }
+  const params = feedParams(new URLSearchParams(from.search));
+  return {
+    back: '/community' + (params.size ? '?' + params : ''),
+    backLabel: '커뮤니티로 돌아가기',
+    backState: { scrollKey: from.key, trail: Array.isArray(from.trail) ? from.trail : [] },
+  };
+}
 
 export const categories = {
   ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
@@ -52,6 +94,11 @@ function activeAuth({ token, onUnauthenticated }, signal) {
 
 export async function readCommunity(path, credentials, signal) {
   const auth = activeAuth(credentials, signal);
+  if (path.startsWith('/public/roadmaps?')) {
+    const filters = new URLSearchParams(path.split('?')[1]);
+    const limit = filters.get('authorType') === 'ALUMNI' ? alumniFetchLimit : recommendedLimit;
+    return publicPage(filters, { limit }, { ...auth, signal });
+  }
   const data = path === '/tracks' ? await getTracks(auth.token, auth.onUnauthenticated, signal)
     : await apiRequest(path, { ...auth, signal });
   const id = path.match(/^\/community\/posts\/(\d+)$/)?.[1];
