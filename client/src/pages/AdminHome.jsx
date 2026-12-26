@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { analyticsFilters, getAnalytics, gradeLevels, percent } from '../adminAnalytics.js';
+import { analyticsFileName, analyticsFilters, getAnalytics, getAnalyticsFile, gradeLevels, percent } from '../adminAnalytics.js';
 import { getDepartments } from '../api.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
@@ -98,6 +98,7 @@ function Analytics({ query, token, onUnauthenticated }) {
   ];
 
   return <>
+    <ExportButtons {...{ query, token, onUnauthenticated }} />
     <div className="metrics">
       <section className="panel"><h2>로드맵을 만든 계정</h2><p>{ownerCount}명</p>
         <small>대상 {accountCount}명 중 {percent(ownerCount, accountCount)}%</small></section>
@@ -137,6 +138,42 @@ function Analytics({ query, token, onUnauthenticated }) {
     </div>
     {data.isSample && <p className="sample-notice">시연용 가상 데이터가 포함된 집계입니다.</p>}
   </>;
+}
+
+function ExportButtons({ query, token, onUnauthenticated }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function download(format) {
+    setBusy(true);
+    setError('');
+    try {
+      const url = URL.createObjectURL(await getAnalyticsFile(query, format, { token, onUnauthenticated }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = analyticsFileName(format);
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      if (e.status !== 401) setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="analytics-export">
+    <div className="actions">
+      {[['csv', 'CSV'], ['xlsx', 'Excel']].map(([format, label]) => <button key={format} type="button" className="button secondary"
+        aria-label={label + ' 내려받기'} title={label + ' 내려받기'} disabled={busy} onClick={() => download(format)}>
+        {label}
+        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 10.5v2a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-2" />
+        </svg>
+      </button>)}
+    </div>
+    {busy && <p role="status">파일을 만드는 중입니다.</p>}
+    {error && <p role="alert" className="form-error">{error}</p>}
+  </div>;
 }
 
 // 막대 길이만 표시(숫자는 옆 칸의 글자로 제공)
