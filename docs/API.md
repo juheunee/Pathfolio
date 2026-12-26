@@ -925,7 +925,45 @@ GET /me/friends?view=received&limit=20 예시
 | --- | --- | --- |
 | 400 | INVALID_REQUEST | 공백·길이, 없는 트랙, 중복 트랙, 잘못된 분류·목록 파라미터, 허용되지 않은 작성·수정 필드 |
 | 401 | UNAUTHENTICATED | 토큰 누락·만료, 비활성 계정 |
-| 403 | FORBIDDEN | 관리자 계정 또는 타인의 공개 글·댓글 변경 |
+| 403 | FORBIDDEN | 관리자 계정, 타인의 공개 글·댓글 변경, 본인 글·댓글 신고 |
+| 403 | COMMUNITY_RESTRICTED | 작성 제한 중인 계정의 글·댓글 작성과 수정 |
+| 409 | ALREADY_EXISTS | 이미 신고한 글·댓글 |
 | 404 | NOT_FOUND | 경로 ID 형식 오류, 없는 글·댓글, 삭제·숨김 상태 또는 비공개 부모 |
 
-D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시·신고·관리자 숨김은 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.
+### 신고와 작성 제한 · COMM-02
+
+- `POST /api/v1/community/reports`: `postId`와 `commentId` 중 하나, `reason`(ABUSE 욕설·비방, SPAM 광고·도배, PRIVACY 개인정보 노출, OTHER 기타), `detail`(1~300자, OTHER만 필수)을 보낸다. 성공하면 201과 `{ "id": "7" }`를 준다. 신고 당시 제목과 내용을 함께 저장하며 신고만으로 글을 숨기지 않는다. 삭제되거나 숨긴 대상은 404, 같은 사람의 중복 신고는 409다.
+- `GET /api/v1/community/status`: 본인의 작성 제한 종료 시각과 경고 `{ "restrictedUntil": null, "warning": { "nextRestrictDays": 3 } }`. `warning`은 제한 중이 아니고 최근 7일 안에 숨긴 글이나 댓글이 있을 때만 값이 있다. 제한 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고는 가능하다.
+
+관리자 전용 API는 `/api/v1/admin/reports`를 쓴다. 학생 토큰은 403이다.
+
+`GET /admin/reports?status=OPEN&limit=20`은 같은 글이나 댓글의 신고를 한 건으로 묶어 최근 신고 순으로 준다. `status`는 OPEN(기본), HIDDEN, DISMISSED이고 다음 목록은 `nextCursor`를 `cursor`로 보낸다.
+
+```json
+{
+  "items": [{
+    "id": "7", "status": "OPEN", "targetType": "POST", "postTitle": "스터디 모집", "title": "스터디 모집", "content": "고친 내용",
+    "isDeleted": false,
+    "earlierVersions": [{ "title": "스터디 모집", "content": "신고 당시 내용", "reportCount": 2 }],
+    "reportCount": 2, "reasons": [{ "reason": "SPAM", "count": 2 }], "details": ["같은 글을 여러 번 올림"],
+    "firstReportedAt": "2026-12-27T03:00:00.000Z", "resolvedAt": null,
+    "author": { "hiddenCount": 1, "restrictedUntil": null }
+  }],
+  "nextCursor": null
+}
+```
+
+- `earlierVersions`는 신고 당시 내용 중 지금과 다른 것만 담는다. 비어 있으면 신고 뒤 바뀌지 않은 글이다. 댓글은 `title`이 null이고 `postTitle`이 원글 제목이다.
+- `author.hiddenCount`는 이 작성자의 최근 1년 숨긴 글과 댓글 수, `author.restrictedUntil`은 현재 작성 제한의 종료 시각이다. 신고자와 작성자의 이름, 로그인 ID, 이메일, 계정 ID는 응답에 없다.
+
+`PATCH /admin/reports/{id}`에는 화면이 보던 상태와 바꿀 상태를 보낸다.
+
+```json
+{ "currentStatus": "OPEN", "status": "HIDDEN" }
+```
+
+- HIDDEN은 글이나 댓글을 숨기고 그 대상의 신고를 모두 처리한다. DISMISSED는 문제 없음 또는 숨김 해제이며, 관리자가 본 신고 뒤에 들어온 신고는 OPEN으로 남긴다.
+- 작성 제한은 최근 1년 동안 숨긴 횟수로 서버가 정한다. 1회 경고, 2회 3일, 3회 7일, 4회부터 30일이다. 숨김을 해제하면 횟수와 제한을 다시 계산한다.
+- 200과 `{ "id": "7", "status": "HIDDEN" }`을 준다. `currentStatus`가 실제와 다르면 409 `STATE_CONFLICT`다.
+
+D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시는 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.

@@ -130,4 +130,18 @@ erDiagram
 | community_posts.category, title, content | VARCHAR2(20) CHECK 5종, VARCHAR2(100 CHAR), CLOB. API는 본문 5,000자까지 허용 |
 | community_comments.post_id, content | NUMBER(10) FK → community_posts.id, VARCHAR2(1000 CHAR) |
 
-트랙별·전체 최신순 인덱스는 (track_id, created_at, id)와 (created_at, id)다. (related_track_id, track_id), 댓글 (post_id, created_at, id), 각 author_id에도 인덱스가 있다. 두 상태 시각이 모두 NULL인 글과 그 아래 동일 조건의 댓글만 공개한다. 글을 삭제해도 댓글 행은 남긴다. 댓글 수는 저장하지 않고 조회 시 계산한다. 물리 삭제 연쇄는 두지 않았다. 신고 테이블과 처리 API는 D2에서 별도 설계한다.
+트랙별·전체 최신순 인덱스는 (track_id, created_at, id)와 (created_at, id)다. (related_track_id, track_id), 댓글 (post_id, created_at, id), 각 author_id에도 인덱스가 있다. 두 상태 시각이 모두 NULL인 글과 그 아래 동일 조건의 댓글만 공개한다. 글을 삭제해도 댓글 행은 남긴다. 댓글 수는 저장하지 않고 조회 시 계산한다. 물리 삭제 연쇄는 두지 않았다. 신고는 아래 community_reports에 저장한다.
+
+### 신고 · COMM-02
+
+[0009_community_reports.sql](../server/db/migrations/0009_community_reports.sql)의 `community_reports`는 신고 1건당 1행이다. 같은 글이나 댓글의 신고는 관리자가 한 번에 처리하고 결과를 각 행에 남긴다.
+
+| 칸 | 자료형 및 용도 |
+| --- | --- |
+| reporter_id, author_id | NUMBER(10) FK → accounts.id. 신고자와 신고된 글의 작성자. 같은 계정이면 저장 불가 |
+| post_id, comment_id | NUMBER(10) FK. 둘 중 하나만 필수 |
+| reason, detail | ABUSE, SPAM, PRIVACY, OTHER / VARCHAR2(300 CHAR). OTHER는 detail 필수 |
+| reported_title, reported_content | 신고 당시 제목과 내용(CLOB). 작성자가 고치거나 삭제해도 관리자가 확인하는 용도 |
+| status, resolved_at | OPEN(처리 전), HIDDEN(숨김), DISMISSED(문제 없음 또는 숨김 해제)와 처리 시각 |
+
+대상별 신고자 유일 인덱스로 중복 신고를 막는다. 글의 공개 여부는 기존 `hidden_at`이 정하고, 작성 제한은 저장하지 않고 작성자별 HIDDEN 대상의 수와 `resolved_at`으로 계산한다(`server/src/community-restrictions.js`). 숨김을 해제하면 횟수와 제한도 다시 계산된다.
