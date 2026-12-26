@@ -103,8 +103,9 @@ function Feed({ auth, profile, tracks, position }) {
   const board = useRead(candidate && related ? posts + '?trackId=' + selected + '&limit=1' : null, auth);
   const empty = candidate && (!related || board.data?.items.length === 0);
   const alumni = useRead(empty ? roadmapPath(selected, related, 'alumni') : null, auth);
-  const links = { selected, related, locationKey: key, feedReady: Boolean(page || feed.error) };
   const trail = state?.trail ?? [];
+  const community = { pathname: '/community', search, key: state?.scrollKey ?? key, trail };
+  const links = { selected, related, community, feedReady: Boolean(page || feed.error) };
 
   useEffect(() => {
     if (!page || (!featured.data && !featured.error)) return;

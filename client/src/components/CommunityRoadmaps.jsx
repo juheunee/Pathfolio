@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 import { caseItems, roadmapPath } from '../communityApi.js';
 import { MapInfo } from '../pages/SharedRoadmap.jsx';
 
-export default function CommunityRoadmaps({ selected, related, result, alumni, featured, locationKey, feedReady }) {
+export default function CommunityRoadmaps({ selected, related, result, alumni, featured, community, feedReady }) {
   const { data, error, retry } = result;
   const items = caseItems(data?.items, alumni ? featured?.items ?? [] : undefined);
   const label = alumni ? '졸업생 로드맵' : '추천 로드맵';
   const cards = useRef(null);
-  const storageKey = 'community-scroll-' + locationKey;
+  const storageKey = 'community-scroll-' + community.key;
   useEffect(() => {
     if (!cards.current || !feedReady) return;
     const [source, y, left] = (sessionStorage.getItem(storageKey) ?? '').split(':');
@@ -40,7 +40,7 @@ export default function CommunityRoadmaps({ selected, related, result, alumni, f
     </div>
     {data.sameFirstTrack && <p>선택한 조합의 사례가 없어 같은 제1트랙의 {label}을 보여드려요.</p>}
     <div className="cm-maps" ref={cards}>
-      {items.map(map => <Link key={map.id} to={{ pathname: '/public/roadmaps/' + map.id, search }}>
+      {items.map(map => <Link key={map.id} state={{ community }} to={{ pathname: '/public/roadmaps/' + map.id, search }}>
         <MapInfo map={map} compact />
       </Link>)}
     </div>

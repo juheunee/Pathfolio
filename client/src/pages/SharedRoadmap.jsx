@@ -35,7 +35,7 @@ export function MapInfo({ map, detail = false, compact = false }) {
 }
 
 // canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인)
-export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backLabel = '공개 로드맵 목록', canImport = true }) {
+export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -85,7 +85,7 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
   }, [id, token, onUnauthenticated, attempt]);
 
   return <div className="public-explore">
-    <Link to={back}>← {backLabel}</Link>
+    <Link to={back} state={backState}>← {backLabel}</Link>
     <PageTitle title={map?.title || '공개 로드맵 상세'}><span className="badge">읽기 전용</span></PageTitle>
     {error ? <section className="panel" role="alert"><p>{error}</p>
       {error !== unavailable && <button className="button secondary" onClick={() => {

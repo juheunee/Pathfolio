@@ -15,10 +15,31 @@ export function emptyFeed(page, params) {
   return page?.items.length === 0 && !['query', 'category', 'cursor'].some(key => params.get(key));
 }
 
+const recommendedLimit = 3;
+const alumniDisplayLimit = 3;
+const alumniFetchLimit = recommendedLimit + alumniDisplayLimit;
+
 export function caseItems(items = [], excluded) {
-  return items.filter(item => excluded
-    ? !excluded.some(other => other.id === item.id)
-    : item.isRecommended === true).slice(0, 3);
+  if (!excluded) return items.filter(item => item.isRecommended === true).slice(0, recommendedLimit);
+  const seen = new Set(excluded.map(item => item.id));
+  return items.filter(({ id }) => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  }).slice(0, alumniDisplayLimit);
+}
+
+export function roadmapReturn(from, query) {
+  if (from?.pathname !== '/community' || typeof from.search !== 'string' ||
+      (from.search && !from.search.startsWith('?')) || typeof from.key !== 'string' || !from.key) {
+    return { back: '/public/roadmaps' + (query ? '?' + query : '') };
+  }
+  const params = feedParams(new URLSearchParams(from.search));
+  return {
+    back: '/community' + (params.size ? '?' + params : ''),
+    backLabel: '커뮤니티로 돌아가기',
+    backState: { scrollKey: from.key, trail: Array.isArray(from.trail) ? from.trail : [] },
+  };
 }
 
 export const categories = {
@@ -74,7 +95,9 @@ function activeAuth({ token, onUnauthenticated }, signal) {
 export async function readCommunity(path, credentials, signal) {
   const auth = activeAuth(credentials, signal);
   if (path.startsWith('/public/roadmaps?')) {
-    return publicPage(new URLSearchParams(path.split('?')[1]), { limit: 3 }, { ...auth, signal });
+    const filters = new URLSearchParams(path.split('?')[1]);
+    const limit = filters.get('authorType') === 'ALUMNI' ? alumniFetchLimit : recommendedLimit;
+    return publicPage(filters, { limit }, { ...auth, signal });
   }
   const data = path === '/tracks' ? await getTracks(auth.token, auth.onUnauthenticated, signal)
     : await apiRequest(path, { ...auth, signal });
