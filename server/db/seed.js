@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import oracledb from "oracledb";
 import { loadAcademicData } from "./academic-data.js";
+import { seedTimetables } from "./timetable-sample.js";
 import { ALT_JOB_BY_TRACK, buildDummyStudents, JOB_BY_TRACK } from "./dummy-students.js";
 
 // 학부가 속한 단과대학(학업이수가이드 2026-2, 13쪽)
@@ -18,6 +19,7 @@ const COLLEGE_BY_DEPARTMENT = {
 
 // 자식 테이블부터 삭제하는 순서
 const TABLES = [
+  "timetable_enrollments", "timetables", "section_times", "course_sections",
   "community_comments", "community_posts",
   "academic_events", "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
   "semester_reflections", "extracurricular_records", "academic_records", "accounts", "jobs", "academic_programs",
@@ -421,6 +423,7 @@ try {
     );
   }
 
+  await seedTimetables(conn);
   await conn.commit();
   console.log(
     `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +

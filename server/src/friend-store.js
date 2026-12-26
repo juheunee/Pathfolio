@@ -1,5 +1,6 @@
 import { conflict, notFound } from "./errors.js";
 import { newIdBind } from "./roadmap-store.js";
+import { sharingColumns, sharingState } from "./timetable-store.js";
 
 const eligible = "a.status = 'ACTIVE' AND a.role IN ('STUDENT', 'ALUMNI')";
 const pair = `((f.requester_id = :viewer AND f.addressee_id = :target)
@@ -63,7 +64,8 @@ const views = {
 
 export async function listFriends(conn, viewer, { view, cursor, limit }) {
   const { rows } = await conn.execute(
-    `SELECT f.id AS "id", f.status AS "status", f.created_at AS "requestedAt", a.id AS "peerId"
+    `SELECT f.id AS "id", f.status AS "status", f.created_at AS "requestedAt", a.id AS "peerId",
+            ${sharingColumns}
        FROM friendships f
        JOIN accounts a ON a.id = CASE WHEN f.requester_id = :viewer THEN f.addressee_id ELSE f.requester_id END
       WHERE ${views[view]} AND ${eligible} AND (:cursorId IS NULL OR f.id < :cursorId)
@@ -73,6 +75,7 @@ export async function listFriends(conn, viewer, { view, cursor, limit }) {
   const items = rows.slice(0, limit).map((r) => ({
     id: String(r.id), user: peer(r.peerId), status: r.status, requestedAt: r.requestedAt,
     canAccept: view === "received", canReject: view === "received", canCancel: view === "sent",
+    ...(view === "friends" && { timetableSharing: sharingState(r, viewer) }),
   }));
   return { items, nextCursor: rows.length > limit ? items.at(-1).id : null };
 }

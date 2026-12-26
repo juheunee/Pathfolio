@@ -49,9 +49,22 @@ erDiagram
     roadmaps ||--o{ roadmap_import_events : "가져오기 기록"
     roadmap_items |o--o{ roadmap_import_events : "가져온 카드"
     accounts ||--o{ friendships : "친구 요청, 받음"
+    accounts ||--o{ timetables : "학기별 수강 명단"
+    timetables ||--o{ timetable_enrollments : "등록"
+    courses ||--o{ course_sections : "개설 분반"
+    course_sections ||--o{ section_times : "주간 수업"
+    course_sections ||--o{ timetable_enrollments : "분반 수강"
 ```
 
 ## 테이블
+
+### EXTRA-03 시간표 (0010)
+
+- friendships의 requester_timetable_term, addressee_timetable_term은 각 당사자가 상대에게 허용한 학기(예 2026-2)다. NULL은 OFF이며 *_timetable_at에 변경 시각을 기록한다. ACCEPTED에서만 학기를 지정할 수 있고 관계 행 삭제 시 동의도 제거된다.
+- timetables는 계정·학년도·학기당 하나의 명단이다. expected_courses로 명단 없음·0과목·등록 누락을 구분한다. course_sections는 과목·학년도·학기·분반 번호가 유일하고 expected_sessions는 예상 주간 회차 수다. 두 표의 is_sample·source_note에 출처를 남긴다.
+- section_times는 분반에 속하는 요일(1~7)·시작 분·종료 분이다. 같은 분반·요일·시작 중복 금지, 0 ≤ 시작 < 종료 < 1440. timetable_enrollments는 명단·과목당 한 분반이다. 복합 FK로 양쪽 학기와 분반 과목이 일치해야 한다. 원장·로드맵과 별개로 조회한다.
+
+### 기존 테이블
 
 | 구분 | 테이블 | 쓰임 |
 | --- | --- | --- |
@@ -96,7 +109,7 @@ erDiagram
 
 로드맵, 카드를 부모로 둔 외래키 칸에는 모두 인덱스를 둔다(`ix_milestones_roadmap`, `ix_roadmaps_copied_from`, `ix_imports_target`, `ix_imports_source_item`, `ix_imports_target_item` 등). 인덱스가 없으면 Oracle 이 부모 행을 지울 때 자식 테이블 전체를 잠가, 여러 사용자가 동시에 로드맵, 카드를 지울 때 대기, 교착(ORA-00060)이 생긴다. 시드에서만 지우는 기준 데이터(과목, 트랙, 학부 등)의 외래키는 제외.
 
-데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일, `academic_records.section_id`(분반)는 P1 에서 추가, `friendships` 의 공유 선택 칸(`share_timetable`, `share_roadmap`)은 누가 고르는 값인지 정해지는 친구 기능에서 추가. `academic_events` 에는 데이터 설계에 없는 대상 학기 칸(`target_year`, `target_term_code`)을 더함(날짜만으로는 일정이 어느 학기 칸에 속하는지 정할 수 없음), 시작·끝은 시각이 아닌 날짜(`start_date`, `end_date`).
+데이터 설계와 다르게 둔 곳: `track_course_rules.is_required` 는 인정 구분과 같은 정보라 두지 않음, 졸업 요건은 입학년도 하나 대신 시작·끝 구간, 가져오기 요청 키는 전체가 아니라 계정별로 유일. 시연 분반 등록은 `academic_records`와 분리한다. 시간표 동의는 방향별로 저장하며 로드맵은 기존 공개 범위를 유지한다. `academic_events` 에는 데이터 설계에 없는 대상 학기 칸(`target_year`, `target_term_code`)을 더함(날짜만으로는 일정이 어느 학기 칸에 속하는지 정할 수 없음), 시작·끝은 시각이 아닌 날짜(`start_date`, `end_date`).
 
 
 ## 학기 회고 · PROG-04

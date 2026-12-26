@@ -53,6 +53,9 @@
 | GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
 | PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
 | DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
+| GET | `/api/v1/me/timetable` | 현재 시연 학기 내 시간표 | 학생·졸업생 |
+| GET, PATCH | `/api/v1/friends/{id}/timetable-sharing` | 관계별 시간표 공유 조회·내 방향 변경 | 수락된 친구 |
+| GET | `/api/v1/friends/{id}/timetable` | 상대가 공유한 현재 학기 시간표 | 공유받은 친구 |
 | GET | `/api/v1/me/roadmaps` | 내 로드맵 목록 | 필요 |
 | POST | `/api/v1/roadmaps` | 로드맵 생성(정규학기 칸 8개 자동 생성) | 필요 |
 | GET, PATCH, DELETE | `/api/v1/roadmaps/{id}` | 로드맵 상세, 제목, 트랙, 직무 수정, 삭제 | 필요 |
@@ -762,7 +765,7 @@ reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이
 ```
 
 - `NONE`은 요청 가능하며 relationshipId가 null이다. 거절 여부도 NONE으로 감춘다. `SENT`는 내가 보낸 요청, `RECEIVED`는 받은 요청, `FRIENDS`는 수락된 친구다. 요청 시 대상의 활성 상태와 관계를 다시 검사한다.
-- 상대 정보는 ID와 가명만 제공한다. 실명·소속·학번·이메일·성적·원장·시간표·공유 설정은 반환하지 않는다. 로그인 계정 이외의 두 사용자 사이 관계는 노출하지 않는다.
+- 검색과 요청에서 상대 정보는 ID와 가명만 제공한다. 실명·소속·학번·이메일·성적·원장·시간표·공유 설정은 반환하지 않는다. 수락된 친구 목록은 아래 시간표 공유 상태를 포함한다.
 
 ### 목록과 전이
 
@@ -789,6 +792,74 @@ GET /me/friends?view=received&limit=20 예시
 |404|NOT_FOUND|만료·미등록 코드, 비활성 대상, 없는 관계, 당사자·처리 방향 불일치|
 |409|ALREADY_EXISTS / STATE_CONFLICT|이미 보낸 요청·친구 또는 반대 요청·이미 처리된 상태|
 |429|RATE_LIMITED|미리보기와 전송 합산 계정별 첫 시도부터 60초에 30회 초과(프로세스 단위)|
+
+## 친구 시간표 · EXTRA-03-3
+
+기본 경로 /api/v1. 활성 학생·졸업생의 Bearer 인증 필요. 모든 응답은 no-store. `{id}`는 GET /me/friends의 `items[].id`(친구 관계 ID)다. 상대 계정 ID인 `user.id`를 사용하지 않는다.
+
+|요청|성공 응답|제약|
+|---|---|---|
+|GET /me/timetable|200 내 시간표|요청 주체의 계정만 조회|
+|GET /friends/{id}/timetable-sharing|200 아래 공유 상태|수락된 관계의 당사자만|
+|PATCH /friends/{id}/timetable-sharing|200 갱신한 공유 상태|본문 `{"enabled":true}` 또는 `{"enabled":false}`. 로그인한 방향만 변경|
+|GET /friends/{id}/timetable|200 상대 시간표|수락된 관계이며 상대가 나에게 공유한 경우만|
+
+네 경로 모두 쿼리 생략 또는 `?academicYear=2026&termCode=2`만 지원한다. 현재 학년도 정보가 없어 시연 학기를 2026-2로 고정했다. 서버에서 관계·활성 계정·공유 대상 학기를 매번 확인한다. 다른 학기로 허용을 승계하지 않는다.
+
+### 공유 상태
+
+```json
+{
+  "friendshipId": "81",
+  "academicYear": 2026,
+  "termCode": "2",
+  "sharingWithFriend": true,
+  "sharedByFriend": false,
+  "canView": false,
+  "canCompare": false
+}
+```
+
+내 관점에서 sharingWithFriend는 내가 허용한 값, sharedByFriend는 상대가 허용한 값이다. GET /me/friends의 수락 목록에는 마지막 네 필드만 `items[].timetableSharing`에 함께 제공한다. 보낸/받은 요청 목록에는 이 객체가 없다. 친구별 추가 요청이 필요 없다.
+
+|내가 공유|상대가 공유|내가 상대를 조회(canView)|서비스 상호 비교 권한(canCompare)|
+|---|---|---|---|
+|OFF|OFF|불가|불가|
+|ON|OFF|불가|불가|
+|OFF|ON|가능|불가|
+|ON|ON|가능|가능|
+
+일방향 공유를 받은 사람도 받은 수업을 자신의 시간표와 직접 대조할 수 있다. canCompare는 서비스 비교 동작을 위한 권한이며 데이터 완전성까지 보장하지 않는다. 공유 철회 시 반대 방향은 그대로 둔다. 관계 삭제 즉시 재조회가 차단되고 다시 친구가 되면 둘 다 OFF다. FRIENDS 로드맵 열람은 기존 정책을 유지한다.
+
+### 시간표
+
+본인·친구 공통 응답 예시(시연 과목 한 개로 축약, ID는 예시).
+
+```json
+{
+  "academicYear": 2026,
+  "termCode": "2",
+  "isSample": true,
+  "coverage": "COMPLETE",
+  "items": [{
+    "courseId": "202",
+    "courseCode": "GEN0736",
+    "courseName": "철학의 이해",
+    "sectionId": "1",
+    "sectionNo": "01",
+    "times": [
+      {"dayOfWeek": 1, "startTime": "09:00", "endTime": "10:15"},
+      {"dayOfWeek": 4, "startTime": "09:00", "endTime": "10:15"}
+    ]
+  }]
+}
+```
+
+- `isSample: true`는 시연용 분반·시간·수강 등록을 뜻한다. 기존 개설 과목을 이용하며 공식 수강신청 기록이 아니다. 강의실·교수·개인 신원·출결·성적·학점 원장·메모·로드맵은 응답에 없다.
+- `UNKNOWN`은 학기 명단 자체가 없음(isSample null, items 빈 배열), `EMPTY`는 명단이 있고 확인된 0과목, `PARTIAL`은 등록 과목 수 또는 시간 회차 수 불일치, `COMPLETE`는 등록 및 시간 회차 수가 모두 맞는 1과목 이상이다. 허용된 조회는 네 경우 모두 200이다.
+- 같은 학기 내 courseId 일치는 같은 과목, sectionId까지 일치하면 같은 분반이다. 표시용 sectionNo는 과목 간 중복될 수 있다. times의 dayOfWeek는 월 1~일 7, 시간은 서울 현지 24시간제 HH:mm. [시작, 종료)로 다루므로 끝과 다음 시작이 같으면 겹침도 공강도 없다.
+- 공통 공강은 양방향 공유, 같은 학년도·학기, 두 표 모두 COMPLETE일 때만 화면에서 계산한다. 미확인·누락·빈 배열로 종일 공강을 추론하지 않는다. 요일별 운영 창에서 두 표의 수업 합집합을 빼고 연속 구간을 합친 후 30분 이상을 남긴다. 개인 일정은 포함하지 않는다.
+- 400 INVALID_REQUEST는 지원하지 않는 학기, 일부만 지정한 쿼리, 다른 계정 필드나 잘못된 enabled 형식이다. 401 UNAUTHENTICATED는 인증 실패, 403 FORBIDDEN은 관리자다. 없는 관계·제3자·비활성 상대·대기·거절·삭제·미공유 시간표는 404 NOT_FOUND다. 수락 상태라면 공유 OFF여도 공유 설정 조회는 허용한다.
 
 ## 트랙별 학술 커뮤니티 · COMM-01 D1-1
 

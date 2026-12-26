@@ -5,6 +5,8 @@
 
 ## 고친 뒤 확인
 
+2026-2 시간표 시연은 [timetable-sample.js](../timetable-sample.js)에서 관리한다. 수강신청 책자 기반 개설 기록은 과목 식별과 해당 학기 개설 확인에만 쓴다. 분반·요일·시각·등록은 2026-12-26 작성한 가상 자료다. 기존 학점과 학사 원장을 바꾸지 않는다. 시연 학생 학년·학기, 개설 정보, 기이수 중복, 개인별 시간 충돌은 Oracle에 넣을 때 검사한다. 데이터가 바뀌면 격리 DB에서 전체 시드와 server/test/timetables.test.js도 확인한다.
+
 ```bash
 pnpm --filter server data:check   # 형식과 코드 연결만 검사 (DB 를 건드리지 않음)
 pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기존 데이터는 모두 지워짐)
