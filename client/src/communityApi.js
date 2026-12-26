@@ -46,6 +46,8 @@ export const categories = {
   ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
 };
 
+export const reportReasons = { ABUSE: '욕설·비방', SPAM: '광고·도배', PRIVACY: '개인정보 노출', OTHER: '기타' };
+
 export const posts = '/community/posts';
 export const lengthOf = text => Array.from(text.trim()).length;
 export const currentTrack = (profile, params) => params.get('trackId') ?? profile.actualPrimaryTrack?.id ?? 'all';
@@ -86,6 +88,12 @@ export function postBody({ trackId, relatedTrackId, category, title, content }, 
 
 export const commentBody = content => ({ content: required(content, '댓글', 1000) });
 
+export function reportBody(target, reason, detail) {
+  if (!Object.hasOwn(reportReasons, reason)) throw new Error('신고 사유를 선택해 주세요.');
+  if (!detail.trim() && reason !== 'OTHER') return { ...target, reason };
+  return { ...target, reason, detail: required(detail, '자세한 내용', 300) };
+}
+
 function activeAuth({ token, onUnauthenticated }, signal) {
   return { token, onUnauthenticated: () => {
     if (!signal?.aborted) onUnauthenticated?.();
@@ -101,6 +109,7 @@ export async function readCommunity(path, credentials, signal) {
   }
   const data = path === '/tracks' ? await getTracks(auth.token, auth.onUnauthenticated, signal)
     : await apiRequest(path, { ...auth, signal });
+  if (path === '/community/status') return data;
   const id = path.match(/^\/community\/posts\/(\d+)$/)?.[1];
   const validItem = item => isRoadmapId(item?.id) && typeof item.author?.displayName === 'string'
     && Number.isFinite(Date.parse(item.createdAt));

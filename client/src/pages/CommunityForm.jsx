@@ -85,7 +85,7 @@ function Editor({ auth, post, tracks, selected, back }) {
       navigate(posts + '/' + data.id + destination, { replace: true, state: editing ? state : null });
     });
   }
-  if ([403, 404].includes(save.error?.status)) return <div role="alert">
+  if ([403, 404].includes(save.error?.status) && save.error.code !== 'COMMUNITY_RESTRICTED') return <div role="alert">
     {save.error.status === 404 ? '삭제되었거나 볼 수 없는 게시글입니다.' : '게시글을 저장할 권한이 없습니다.'} <Link to={back}>목록으로</Link>
   </div>;
   return <form className="cm-editor panel" onSubmit={submit}>
