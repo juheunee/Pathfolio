@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getTrackCourses } from '../api.js';
+import PopularJobs from '../components/PopularJobs.jsx';
 import { CATEGORIES, CATEGORY_LABELS, RENAMED_2027, offeredText } from '../trackInfo.js';
 
 // S-07 트랙 분석(EXPL-02): 전공기초·전공필수·전공선택 탭별 과목과 내 이수 여부
@@ -68,5 +69,6 @@ export default function TrackDetail({ token, onUnauthenticated }) {
       </table></div>}
       <p className="sample-notice">출처: 2026-2 수강신청책자 강의정보 · 학교 공식 판정이 아니라 참고용입니다.</p>
     </section>
+    <PopularJobs title="이 트랙 학생·졸업생이 많이 고른 희망 직무" trackId={track.id} token={token} onUnauthenticated={onUnauthenticated} />
   </>;
 }

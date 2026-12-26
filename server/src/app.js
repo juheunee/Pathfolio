@@ -12,6 +12,7 @@ import { academicEventsRouter } from "./routes/academic-events.js";
 import { communityRouter } from "./routes/community.js";
 import { friendsRouter } from "./routes/friends.js";
 import { adminRouter } from "./routes/admin.js";
+import { insightsRouter } from "./routes/insights.js";
 import { notFoundHandler, errorHandler } from "./errors.js";
 
 export const app = express();
@@ -38,6 +39,8 @@ app.use("/api/v1/roadmaps", roadmapsRouter);
 app.use("/api/v1", catalogRouter);
 // 홀랜드 문항, 1·2트랙 조합 추천(/holland/questions, /explore/recommendations)
 app.use("/api/v1", recommendationsRouter);
+// 인기 희망 직무, 선배 마일스톤 추천(/explore/popular-jobs, /explore/milestone-suggestions)
+app.use("/api/v1", insightsRouter);
 // 학사일정 조회(/academic-events)
 app.use("/api/v1", academicEventsRouter);
 // 관리자 전용. 학생 토큰은 403, 토큰 없으면 401

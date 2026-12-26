@@ -4,6 +4,7 @@ import PageTitle from '../components/PageTitle.jsx';
 import RemainingRequirements from '../components/RemainingRequirements.jsx';
 import { getRoadmap } from '../api.js';
 import CareerTimeline from '../components/CareerTimeline.jsx';
+import MilestoneSuggestions from '../components/MilestoneSuggestions.jsx';
 import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 import VisibilitySettings from '../components/VisibilitySettings.jsx';
@@ -96,6 +97,9 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
         refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} unchosen={unchosen} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
       <CareerTimeline goals={roadmap.milestones} open={openPlan} />
+      {/* ROAD-04: 희망 직무가 있는 학생 로드맵만 선배 마일스톤 추천 */}
+      {!admin && roadmap.job && <MilestoneSuggestions roadmapId={id} job={roadmap.job} goals={roadmap.milestones}
+        refresh={refresh} token={token} onUnauthenticated={onUnauthenticated} />}
       {selection && <RoadmapPlanDialog selection={selection} roadmapId={id} token={token}
         onUnauthenticated={onUnauthenticated} close={closePlan} refresh={refresh} />}
     </>}

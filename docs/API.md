@@ -87,6 +87,8 @@
 | POST | `/api/v1/roadmaps/{id}/items/import` | 다른 사람 로드맵의 카드 1장을 내 로드맵에 가져오기 | 필요 |
 | GET | `/api/v1/holland/questions` | 홀랜드 문항 12개, 관심 키워드 8개, 외부 검사 안내 | 필요 |
 | POST | `/api/v1/explore/recommendations` | 홀랜드 유형·관심 키워드로 1·2트랙 조합 추천(저장 안 함) | 필요 |
+| GET | `/api/v1/explore/popular-jobs` | 트랙·조합별 인기 희망 직무 상위 3개(SHARE-04) | 필요 |
+| GET | `/api/v1/explore/milestone-suggestions` | 같은 희망 직무 졸업생의 마일스톤 추천(ROAD-04) | 필요 |
 | GET | `/api/v1/academic-events[?from=&to=&grade=]` | 학사일정 조회 | 필요 |
 | POST | `/api/v1/admin/academic-events` | 학사일정 단건 등록 | 관리자 |
 | PATCH | `/api/v1/admin/academic-events/{id}` | 학사일정 수정(보낸 칸만) | 관리자 |
@@ -629,6 +631,28 @@ POST 요청(종류별로 대상 칸 하나만):
 - `alternative`: `{ "label": "관심 분야 기준 대안", "track": { 트랙 모양 } }` 또는 null.
 - 추천 트랙으로 로드맵을 만들려면 `primaryTrack.id`, `secondaryTrack.id` 를 `POST /roadmaps` 의 `primaryTrackId`, `secondaryTrackId` 로 넘긴다.
 - 400: 형식 오류(빠진 문항, 1~5 밖, 같은 유형 2번, 키워드 3개 이상, 없는 키워드). 401: 로그인 필요.
+
+## 8-1. 인기 희망 직무, 선배 마일스톤 추천
+
+학생·졸업생의 **대표 로드맵 중 희망 직무가 있고 비공개(PRIVATE)가 아닌 것**만 집계한다. 개인을 알아볼 수 없게 이름·로그인 ID·로드맵 ID는 보내지 않고, 표본이 기준보다 적으면 숫자 없이 `isHidden: true` 만 보낸다. 가상 데이터가 섞이면 `isSample: true`.
+
+### GET /api/v1/explore/popular-jobs
+
+- 쿼리: `trackId`(선택), `otherTrackId`(선택, `trackId` 와 함께, 서로 달라야 함)
+  - 없음: 전체 / `trackId` 만: 그 트랙을 1·2트랙 어느 쪽으로든 고른 로드맵 / 둘 다: 순서와 관계없이 그 조합
+- 표본 5개 미만이면 `isHidden: true`, `items: []`
+- 응답 200: `{ "sampleSize": 28, "minSample": 5, "isHidden": false, "items": [{ "job": { "id": "3", "name": "웹 백엔드 개발자", "category": "IT" }, "count": 7, "ratio": 25 }], "isSample": true, "notice": "…" }`
+- `ratio` 는 `count / sampleSize` 의 정수 %. 많은 순, 같으면 이름순 상위 3개
+- 오류: 400(ID 형식, `otherTrackId` 만 보냄, 같은 트랙), 401
+
+### GET /api/v1/explore/milestone-suggestions
+
+- 쿼리: `jobId`(필수)
+- 같은 희망 직무 **졸업생** 대표 로드맵의 마일스톤을 종류·제목으로 묶어 많은 순 상위 5개. 연차는 가장 많이 넣은 연차(같으면 빠른 연차)
+- 졸업생 3명 미만이면 `isHidden: true`, `items: []`
+- 응답 200: `{ "job": { "id": "3", "name": "웹 백엔드 개발자" }, "alumniCount": 5, "minSample": 3, "isHidden": false, "items": [{ "kind": "CERTIFICATE", "title": "정보처리기사", "yearAfterGraduation": 1, "count": 4, "ratio": 80 }], "isSample": true, "notice": "…" }`
+- 추천을 로드맵에 넣을 때는 기존 `POST /api/v1/roadmaps/:roadmapId/milestones` 를 그대로 쓴다
+- 오류: 400(ID 형식, 없음), 401, 404(없는 직무)
 
 ## 9. 학사일정과 관리자 권한
 

@@ -1,0 +1,13 @@
+.insight .insight-bars { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .55rem; }
+.insight .insight-bars li { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr 3rem 3rem; align-items: center; gap: .7rem; font-size: .95rem; }
+.insight-bar { height: .7rem; background: var(--light); border-radius: 6px; overflow: hidden; }
+.insight-bar i { display: block; height: 100%; background: var(--blue); border-radius: 6px; }
+.insight .insight-bars b { color: var(--blue); text-align: right; font-variant-numeric: tabular-nums; }
+.insight .insight-bars small, .insight-goals small { color: var(--muted); }
+.insight-goals { list-style: none; padding: 0; margin: .4rem 0; }
+.insight-goals li { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "kind title action" "kind meta action"; gap: .1rem .8rem; align-items: center; padding: .65rem 0; border-top: 1px solid var(--border); }
+.insight-goals .badge { grid-area: kind; }
+.insight-goals strong { grid-area: title; }
+.insight-goals small { grid-area: meta; font-size: .85rem; }
+.insight-goals .button { grid-area: action; }
+@media (max-width: 950px) { .insight .insight-bars li { grid-template-columns: 1fr 3rem; } .insight-bar { grid-column: 1 / -1; } }
