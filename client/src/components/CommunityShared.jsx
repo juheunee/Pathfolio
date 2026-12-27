@@ -35,7 +35,8 @@ export function useWrite({ token, onUnauthenticated }) {
     } catch (err) {
       if (controller.signal.aborted || err.status === 401) return;
       setError(err);
-      if (err.status === 403 || err.status === 404) denied?.(err);
+      // 작성 제한은 볼 권한이 사라진 것이 아니라 입력한 내용을 그대로 두고 안내만 표시
+      if ((err.status === 403 && err.code !== 'COMMUNITY_RESTRICTED') || err.status === 404) denied?.(err);
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setBusy(false);
@@ -56,7 +57,7 @@ export function Feedback({ result, loading }) {
   </div>;
 }
 
-const date = new Intl.DateTimeFormat('ko-KR', {
+export const date = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
 });
 

@@ -16,6 +16,7 @@ import TrackDetail from './pages/TrackDetail.jsx';
 import TrackCompare from './pages/TrackCompare.jsx';
 import AdminHome from './pages/AdminHome.jsx';
 import AdminSchedule from './pages/AdminSchedule.jsx';
+import AdminReports from './pages/AdminReports.jsx';
 import Community from './pages/Community.jsx';
 import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
@@ -24,7 +25,7 @@ import Recommend from './pages/Recommend.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
-  '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리',
+  '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리', '/admin/reports': '신고 관리',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션',
   '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
@@ -69,6 +70,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Link to="/admin/roadmaps" aria-current={/^\/(admin\/roadmaps|roadmaps|courses)(\/|$)/.test(path) ? 'page' : undefined}>
             <span aria-hidden="true">▥</span>추천 로드맵 관리</Link>
           <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
+          <NavLink to="/admin/reports"><span aria-hidden="true">⚑</span>신고 관리</NavLink>
         </> : <>
           <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
           {/* 학과 둘러보기, 트랙 분석, 조합 비교, 트랙 추천(S-04/05), 트랙 변경 시뮬레이션(S-22) 모두 '트랙 탐색' 메뉴로 표시 */}
@@ -92,6 +94,9 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Navigate to="/" replace />} />
           <Route path="/admin/schedule" element={admin
             ? <AdminSchedule token={token} onUnauthenticated={onUnauthenticated} />
+            : <Navigate to="/" replace />} />
+          <Route path="/admin/reports" element={admin
+            ? <AdminReports token={token} onUnauthenticated={onUnauthenticated} />
             : <Navigate to="/" replace />} />
           <Route path="/community/*" element={admin ? <Navigate to="/admin" replace />
             : <Community profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
