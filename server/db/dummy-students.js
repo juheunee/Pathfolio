@@ -220,8 +220,10 @@ export function buildDummyStudents(data) {
     add(english + pick([1, 2, 3], liberalRnd), 1, "1", "LIBERAL_REQUIRED", null);
     add(pick(liberalElectives, liberalRnd).code, 1, "2", "LIBERAL_DISTRIBUTION", null);
 
-    // 졸업생은 졸업 요건을 모두 채운 상태로 보충(트랙별 전기 3·전필 15·전선 21, 교양 28·3영역, 총 130)
-    if (isAlumni) {
+    // 트랙을 고른 재학생(계획 포함)과 졸업생은 졸업 요건을 모두 채운 상태로 보충
+    // 트랙별 전기 3·전필 15·전선 21(최소 이수 학점, 학업이수가이드 24쪽), 교양(24학번 이후 31·19~23학번 28), 총 130
+    // 확정 학기에 놓인 과목은 성적 원장, 남은 학기는 로드맵 계획 카드가 됨
+    if (isAlumni || hasTracks) {
       const creditsOf = (code) => courseByCode.get(code)?.credits ?? 3;
       // 학기 상한 18학점 안에서 빈 학기에 배치(개설 학기가 한쪽뿐이면 그 학기만)
       const place = (code, category, track) => {
@@ -249,12 +251,19 @@ export function buildDummyStudents(data) {
           }
         }
       }
-      // 선택필수교양 4영역 이상, 교양 합계 30학점 이상(요건 28에 여유)
+      // 24학번 이후 교양필수 13: 영어 두 과목(같은 등급의 독해/작문·청취/회화) + 한성 이마기난스, 사고와 표현, AI와 SW 기초(학업이수가이드 15쪽)
+      if (admissionYear >= 2024) {
+        const taken = [...plan.keys()].find((code) => /^REQ0(31|42)[123]$/.test(code));
+        if (taken) place(taken.replace(/^REQ0(31|42)/, (m, series) => (series === "31" ? "REQ042" : "REQ031")), "LIBERAL_REQUIRED", null);
+        for (const code of ["GEN0924", "GEN0925", "GEN0926"]) place(code, "LIBERAL_REQUIRED", null);
+      }
+      // 선택필수교양 4영역·15학점 이상, 교양 합계 32학점 이상(요건 31·28에 여유)
       const distribution = data.courses.filter((c) => c.liberalCategory === "LIBERAL_DISTRIBUTION" && c.credits === 3);
       const areas = () => new Set([...plan.keys()].map((code) => courseByCode.get(code)).filter((c) => c?.liberalCategory === "LIBERAL_DISTRIBUTION").map((c) => c.liberalArea));
       const liberal = () => planned((p) => p.category.startsWith("LIBERAL"));
+      const distributionCredits = () => planned((p) => p.category === "LIBERAL_DISTRIBUTION");
       for (const c of fillShuffle(distribution)) {
-        if (areas().size >= 4 && liberal() >= 30) break;
+        if (areas().size >= 4 && distributionCredits() >= 15 && liberal() >= 29) break;
         if (areas().size < 4 && areas().has(c.liberalArea)) continue;
         place(c.code, "LIBERAL_DISTRIBUTION", null);
       }

@@ -184,3 +184,37 @@ test("졸업생 보충 과목도 학기당 18학점을 넘지 않음", () => {
   }
   for (const [key, value] of load) assert.ok(value <= 18, `${key}: ${value}학점`);
 });
+
+test("트랙을 고른 재학생 30명은 로드맵 계획까지 반영하면 졸업 요건을 채움(학번별 교양 요건)", () => {
+  // seed.js 의 요건(학업이수가이드 14·15·17·25쪽)과 같은 값
+  const common = [["CREDITS", "TOTAL", 130], ["CREDITS", "MAJOR", 78], ["CREDITS", "GENERAL_ELECTIVE", 21],
+    ["TRACK_CREDITS", "TOTAL", 39], ["TRACK_CREDITS", "MAJOR_BASIC", 3], ["TRACK_CREDITS", "MAJOR_REQUIRED", 15], ["TRACK_CREDITS", "MAJOR_ELECTIVE", 21]];
+  const liberal = (year) => (year >= 2024
+    ? [["CREDITS", "LIBERAL", 31], ["CREDITS", "LIBERAL_REQUIRED", 13], ["CREDITS", "LIBERAL_DISTRIBUTION", 15], ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 4], ["CREDITS", "LIBERAL_GENERAL", 3]]
+    : [["CREDITS", "LIBERAL", 28], ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 3]]);
+  const course = new Map(data.courses.map((c) => [c.code, c]));
+  const basicsOf = (track) => data.rules.filter((r) => r.track === track && r.category === "MAJOR_BASIC").map((r) => r.course);
+  const students = dummy.accounts.filter((a) => a.role === "STUDENT" && a.primaryTrack);
+  assert.equal(students.length, 30);
+  for (const a of students) {
+    const requirements = buildRequirements([...common, ...liberal(a.admissionYear)].map(([requirementType, targetKey, requiredValue]) => ({ requirementType, targetKey, requiredValue })));
+    const roadmap = dummy.roadmaps.find((r) => r.owner === a.loginId && r.isRepresentative);
+    const records = dummy.records.filter((r) => r[0] === a.loginId).map(([, code, takenYear, termCode, gradeLetter, recordCategory, recognizedTrackId]) => ({
+      courseId: code, courseCode: code, courseName: course.get(code).name, takenYear, termCode, gradeLetter, recordCategory, recognizedTrackId,
+      earnedCredits: gradeLetter === "F" ? 0 : course.get(code).credits, liberalArea: course.get(code).liberalArea ?? null,
+    }));
+    const plannedCourses = roadmap.items.filter(([, , code]) => code).map(([, , code], itemId) => ({
+      itemId, courseId: code, code, name: course.get(code).name, credits: course.get(code).credits, recognizedTrackId: null,
+      liberalArea: course.get(code).liberalArea ?? null, liberalCategory: course.get(code).liberalCategory ?? null,
+      rules: data.rules.filter((r) => r.course === code && roadmap.tracks.includes(r.track)).map((r) => ({ trackId: r.track, category: r.category })),
+    }));
+    const result = computeGraduation({ requirements, records, plannedCourses, points: null, tracks: roadmap.tracks.map((id) => ({ id, name: id })) });
+    // 두 트랙의 전공기초가 같은 한 과목뿐이면(예: 디지털콘텐츠·가상현실 + 웹공학 = CTE0002) 한쪽 전공기초는 채울 수 없음.
+    // 학업이수가이드 26쪽 '전공 이수학점 인정 안내' 예외를 계산에 반영할지는 계산 검증에서 정함
+    const [first, second] = roadmap.tracks.map(basicsOf);
+    const sharedBasic = first.length === 1 && second.length === 1 && first[0] === second[0];
+    const shared = (key) => sharedBasic && key.startsWith("TRACK_MAJOR_BASIC:");
+    const missing = result.requirements.filter((r) => r.required != null && r.withPlan < r.required && !shared(r.key)).map((r) => r.key);
+    assert.deepEqual(missing, [], a.loginId);
+  }
+});
