@@ -34,11 +34,14 @@ export function groupCourses(rows) {
 /**
  * @param mine 내가 들은 과목 번호 Set
  * @param peers 다른 학생별 과목 Map(accountId → Set)
- * @returns { reason, peerCount, minPeers, items: [{ courseId, count, ratio }] }
+ * @param planned 대표 로드맵에 이미 계획한 과목 번호 Set. 비슷한 학생을 고를 때는 쓰지 않고 추천에서만 뺌
+ * @param skip 추천하지 않는 과목 번호 Set(교양필수처럼 고르는 과목이 아닌 것). 비슷한 학생을 고를 때는 그대로 씀
+ * @returns { reason, peerCount, minPeers, plannedExcluded, items: [{ courseId, count, ratio }] }
+ *   plannedExcluded: 조건(2명 이상)을 넘었지만 이미 계획에 있어서 뺀 과목 수
  *   reason: null(정상) | 'FEW_COURSES'(내 이수 과목 부족) | 'FEW_PEERS'(비슷한 학생 부족)
  */
-export function similarCourses(mine, peers) {
-  const base = { minPeers: MIN_PEERS, minMyCourses: MIN_MY_COURSES };
+export function similarCourses(mine, peers, planned = new Set(), skip = new Set()) {
+  const base = { minPeers: MIN_PEERS, minMyCourses: MIN_MY_COURSES, plannedExcluded: 0 };
   if (mine.size < MIN_MY_COURSES) return { ...base, reason: "FEW_COURSES", peerCount: 0, items: [] };
 
   // 유사도 높은 순, 같으면 번호 순(결과가 매번 같도록). 하나도 안 겹치는 학생은 제외
@@ -53,17 +56,18 @@ export function similarCourses(mine, peers) {
   const tally = new Map();
   for (const peer of ranked) {
     for (const courseId of peer.courses) {
-      if (mine.has(courseId)) continue;
+      if (mine.has(courseId) || skip.has(courseId)) continue;
       const t = tally.get(courseId) ?? { courseId, count: 0, weight: 0 };
       t.count++;
       t.weight += peer.similarity;
       tally.set(courseId, t);
     }
   }
-  const items = [...tally.values()]
-    .filter((t) => t.count >= MIN_COURSE_COUNT)
+  const enough = [...tally.values()].filter((t) => t.count >= MIN_COURSE_COUNT);
+  const unplanned = enough.filter((t) => !planned.has(t.courseId));
+  const items = unplanned
     .sort((a, b) => b.count - a.count || b.weight - a.weight || a.courseId - b.courseId)
     .slice(0, TOP_COURSES)
     .map(({ courseId, count }) => ({ courseId, count, ratio: Math.round((count / ranked.length) * 100) / 100 }));
-  return { ...base, reason: null, peerCount: ranked.length, items };
+  return { ...base, reason: null, peerCount: ranked.length, plannedExcluded: enough.length - unplanned.length, items };
 }

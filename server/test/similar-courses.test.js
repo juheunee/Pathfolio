@@ -40,7 +40,7 @@ test("로그인이 필요함", async () => {
   assert.equal((await api(null, "/me/similar-courses")).status, 401);
 });
 
-test("재학생: 비슷한 학생 10명 기준 안 들은 과목 5개, 신원 없이 인원만", async () => {
+test("재학생: 비슷한 학생 10명 기준 안 듣고 계획에도 없는 과목 5개, 신원 없이 인원만", async () => {
   const { status, body } = await api(enrolled, "/me/similar-courses");
   assert.equal(status, 200);
   assert.equal(body.reason, null);
@@ -52,8 +52,17 @@ test("재학생: 비슷한 학생 10명 기준 안 들은 과목 5개, 신원 �
       `SELECT r.course_id AS "courseId" FROM academic_records r JOIN accounts a ON a.id = r.account_id WHERE a.login_id = 'demo-enrolled'`,
     )).map((r) => String(r.courseId)),
   );
+  // 대표 로드맵(웹 백엔드 준비 계획)에 담은 과목도 추천에서 빠짐
+  const planned = new Set(
+    (await query(
+      `SELECT i.course_id AS "courseId" FROM roadmap_items i JOIN roadmaps m ON m.id = i.roadmap_id JOIN accounts a ON a.id = m.owner_id
+        WHERE a.login_id = 'demo-enrolled' AND m.is_representative AND i.kind = 'COURSE'`,
+    )).map((r) => String(r.courseId)),
+  );
+  assert.ok(body.plannedExcluded > 0);
   for (const item of body.items) {
     assert.ok(!taken.has(item.course.id), `${item.course.code} 는 이미 들은 과목`);
+    assert.ok(!planned.has(item.course.id), `${item.course.code} 는 이미 계획한 과목`);
     assert.ok(item.count >= 2 && item.count <= body.peerCount);
     assert.equal(typeof item.course.id, "string");
     assert.ok(Array.isArray(item.recognitions));

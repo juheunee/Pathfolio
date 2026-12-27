@@ -51,3 +51,19 @@ test("가장 비슷한 10명만 쓰고 추천은 5개까지", () => {
   // 인원이 같으면 과목 번호 순(결과가 매번 같음)
   assert.deepEqual(r.items.map((i) => i.courseId), [30, 31, 32, 33, 34]);
 });
+
+test("대표 로드맵에 이미 계획한 과목은 추천에서 빼고 뺀 개수를 알려 줌, 비슷한 학생 고르기에는 영향 없음", () => {
+  const peers = peersOf([1, 2, 3, 4, 20, 21], [1, 2, 3, 20, 21], [1, 2, 20], [1, 3, 20, 22], [2, 4, 21, 23], [5, 24]);
+  const r = similarCourses(MINE, peers, set(20));
+  assert.equal(r.peerCount, 6);
+  assert.equal(r.plannedExcluded, 1);
+  assert.deepEqual(r.items.map((i) => [i.courseId, i.count]), [[21, 3]]);
+  assert.equal(similarCourses(MINE, peers).plannedExcluded, 0);
+});
+
+test("교양필수처럼 추천하지 않는 과목은 빼고 다음 과목을 추천, 뺀 개수에는 넣지 않음", () => {
+  const peers = peersOf([1, 2, 3, 4, 20, 21], [1, 2, 3, 20, 21], [1, 2, 20], [1, 3, 20, 22], [2, 4, 21, 23], [5, 24]);
+  const r = similarCourses(MINE, peers, new Set(), set(20));
+  assert.deepEqual(r.items.map((i) => i.courseId), [21]);
+  assert.equal(r.plannedExcluded, 0);
+});

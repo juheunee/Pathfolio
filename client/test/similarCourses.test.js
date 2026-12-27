@@ -22,3 +22,10 @@ test('요청 주소', async t => {
   await getSimilarCourses({ token: 't' });
   assert.match(String(fetch.mock.calls[0].arguments[0]), /\/me\/similar-courses$/);
 });
+
+test('대표 로드맵에 담아서 뺀 과목 안내', async () => {
+  const { plannedText } = await import('../src/similarCourses.js');
+  assert.equal(plannedText(3), '대표 로드맵에 이미 담은 3과목은 뺐어요.');
+  assert.equal(plannedText(0), '');
+  assert.match(emptyText({ reason: null, items: [], plannedExcluded: 4 }), /이미 대표 로드맵에 다 담았어요/);
+});

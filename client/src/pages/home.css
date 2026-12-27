@@ -6,7 +6,9 @@
 .home-cards .badge[data-verdict="졸업 가능"] { background: #e3f5ec; color: #146643; }
 .home-cards .badge[data-verdict="졸업 불가"] { background: #fde7e4; color: #a12a1b; }
 .home-cards .badge[data-verdict="판단 보류"] { background: #eef0f3; color: #4a5361; }
-.similar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+/* 비슷한 학생 추천 카드는 길어서 한 줄 전체 폭, 과목은 넓으면 여러 칸 */
+.home-cards > .similar-courses { grid-column: 1 / -1; }
+.similar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .similar-list li { display: grid; gap: .25rem; }
 .similar-meter { height: 6px; border-radius: 3px; background: #eef0f3; overflow: hidden; }
 .similar-meter span { display: block; height: 100%; background: var(--blue); }
