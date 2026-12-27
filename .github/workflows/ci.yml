@@ -65,9 +65,12 @@ jobs:
             || { docker logs pathfolio-oracle --tail 50; exit 1; }
       - run: pnpm db:migrate
       - run: pnpm db:seed
+      # 배포 서버는 재시작마다 이 명령을 실행하므로 같은 시드를 다시 넣으면 사용자 데이터가 지워짐
+      - name: 바뀌지 않은 시드 건너뜀 확인
+        run: node --env-file=server/.env server/db/seed.js --if-changed | grep "시드 변경 없음"
       - run: pnpm test:server
 
-  # 두 검사를 모두 통과한 main 만 Render 에 배포 요청(최신 main 기준). DB 마이그레이션은 Render 의 시작 명령이 적용
+  # 두 검사를 모두 통과한 main 만 Render 에 배포 요청(최신 main 기준). DB 마이그레이션과 바뀐 시드는 Render 의 시작 명령이 적용
   deploy-api:
     needs: [check, server-test]
     if: github.event_name == 'push'
