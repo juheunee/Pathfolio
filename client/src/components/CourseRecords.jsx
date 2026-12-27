@@ -44,7 +44,7 @@ export default function CourseRecords({ rows }) {
             return <tr key={row.id}>
               <td>{row.takenYear ?? '—'} · {semesters[row.termCode] ?? '학기 미상'}</td>
               <td><strong>{course?.name ?? '과목명 없음'}</strong>
-                <small>{course?.code ?? '코드 없음'}{row.isSample && ' · sample'}</small></td>
+                <small>{course?.code ?? '코드 없음'}</small></td>
               <td>{categories[row.recordCategory] ?? '정보 없음'}</td>
               <td>{row.recognizedTrack?.name ?? '—'}</td>
               <td className="number">{amount(course?.credits)}</td>

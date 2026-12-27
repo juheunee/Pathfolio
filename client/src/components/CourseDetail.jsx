@@ -9,9 +9,9 @@ import { canAdd, coursePlacement } from '../courseApi.js';
 export function CourseInfo({ course, status }) {
   const record = course.myRecord;
   return <>
-    <p>{course.code} · {course.credits}학점 {course.isSample && <span className="badge">sample</span>}</p>
+    <p>{course.code} · {course.credits}학점 {course.isSample && <span className="badge">예시</span>}</p>
     <p>{course.recognitions.map(recognitionText).join(' / ') || '인정 정보 없음'}</p>
-    <p>개설 자료 · {offeredText(course.offeredTerms)} {course.offeredTerms.some(o => o.isSample) && '(sample)'}</p>
+    <p>개설 자료 · {offeredText(course.offeredTerms)} {course.offeredTerms.some(o => o.isSample) && '(예시)'}</p>
     <p><CourseStatus status={status} />{!record ? '이수 기록 없음' : record.gradeLetter == null ? '성적 미확정' :
       `최근 기록 · ${record.takenYear}년 ${TERM_LABELS[record.termCode]} · ${record.gradeLetter} · 취득 ${record.earnedCredits}학점`}</p>
   </>;

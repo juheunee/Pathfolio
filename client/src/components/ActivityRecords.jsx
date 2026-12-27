@@ -38,7 +38,7 @@ export default function ActivityRecords({ items, points }) {
         <thead><tr><th>활동 학기</th><th>활동명</th><th>영역</th><th className="number">획득</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id}>
           <td>{item.earnedYear ?? '—'} · {semesters[item.termCode] ?? '학기 미상'}</td>
-          <td>{item.programName ?? '활동명 미제공'}{item.isSample && <small>sample</small>}</td>
+          <td>{item.programName ?? '활동명 미제공'}</td>
           <td>{item.categoryName ?? '정보 없음'}</td><td className="number">{amount(item.earnedPoints, ' pt')}</td>
         </tr>)}</tbody>
       </table></div>
