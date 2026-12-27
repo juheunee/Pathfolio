@@ -2,7 +2,7 @@
 // --if-changed: 마지막으로 넣은 시드와 파일 내용이 같으면 건너뜀(배포 서버의 시작 명령용)
 // - 학부, 트랙, 과목, 트랙별 인정 규칙, 선수과목, 비교과: db/data/academic-data.json
 // - 졸업 요건, 시연 계정 4개, 계정별 이수 내역, 직무, 공개·가져오기 시연용 로드맵과 친구 관계(가상): 이 파일
-// - 가상 학생·졸업생 50명(로그인 불가, 공개 목록·집계 시연용): db/dummy-students.js
+// - 가상 학생·졸업생 90명(로그인 불가, 공개 목록·집계 시연용): db/dummy-students.js
 import { createHash, randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
@@ -197,22 +197,23 @@ try {
   }
 
   // 7) 비교과 카테고리, 프로그램
-  const categoryIds = [];
+  const program = {};
   for (const c of data.extracurricular) {
     const categoryId = await insert("extracurricular_categories", {
       name: c.category,
       is_sample: c.isSample,
-      source_note: c.sourceUrl ?? null,
+      source_note: c.sourceNote ?? null,
     });
-    categoryIds.push(categoryId);
     for (const p of c.programs) {
-      await insert("extracurricular_programs", {
+      const id = await insert("extracurricular_programs", {
         category_id: categoryId,
         name: p.title,
-        points: p.points ?? null,
+        points: p.points,
+        offered_term: p.offeredTerm,
         is_sample: p.isSample,
         source_note: p.sourceUrl ?? null,
       });
+      program[p.title] = { id, categoryId, points: p.points };
     }
   }
 
@@ -246,7 +247,7 @@ try {
       is_sample: true,
     });
   }
-  // 가상 50명은 아무도 모르는 무작위 비밀번호라 로그인 불가(공개 목록 노출을 위해 ACTIVE 유지)
+  // 가상 90명은 아무도 모르는 무작위 비밀번호라 로그인 불가(공개 목록 노출을 위해 ACTIVE 유지)
   const dummyHash = await bcrypt.hash(randomUUID(), 10);
   for (const a of dummy.accounts) {
     account[a.loginId] = await insert("accounts", {
@@ -354,7 +355,7 @@ try {
       milestones: [],
     },
   ];
-  // 가상 50명 로드맵을 먼저 넣어 시연 로드맵이 최신순 목록 맨 앞에 오게 함
+  // 가상 90명 로드맵을 먼저 넣어 시연 로드맵이 최신순 목록 맨 앞에 오게 함
   const allRoadmaps = [...dummy.roadmaps, ...demoRoadmaps];
   const roadmapIds = [];
   for (const r of allRoadmaps) {
@@ -389,19 +390,39 @@ try {
   // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
   await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });
 
-  // 13) 비교과 포인트(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 250pt), 두 계정 모두 800pt 달성
-  //     [계정, 카테고리 순번(academic-data.json 의 extracurricular 순서), 연도, 학기, 포인트]
+  // 13) 비교과 활동(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 합계 250pt), 두 계정 모두 800pt 달성
+  //     { 계정: { "연도-학기": [프로그램 이름] } }, 포인트는 프로그램에 정한 값
+  const activities = {
+    "demo-enrolled": {
+      "2024-1": ["진로 적성 검사와 해석 상담", "발표와 스피치 워크숍", "선후배 멘토링"],
+      "2024-2": ["현직자 직무 특강", "직업 흥미 검사와 해석 상담", "독서 토론 소모임", "창업 아이디어 경진대회"],
+      "2025-1": ["전공 학습 소모임", "산업 박람회 참관"],
+      "2025-2": ["이력서, 자기소개서 작성 워크숍", "취업 진로 상담", "전공 자격증 대비반"],
+      "2026-1": ["진로 설계 특강", "교내 아이디어 공모전"],
+    },
+    "demo-alumni": {
+      "2022-1": ["선후배 멘토링", "학습법 컨설팅"],
+      "2022-2": ["현직자 직무 특강", "지역 문화기관 체험", "독서 토론 소모임"],
+      "2023-1": ["기업 현장 탐방"],
+      "2023-2": ["영어 회화 클리닉", "학습 성과 발표대회"],
+      "2024-1": ["진로 적성 검사와 해석 상담", "전공 학습 소모임"],
+      "2024-2": ["연말 나눔 봉사"],
+      "2025-1": ["진로 설계 특강", "팀 프로젝트 경진대회"],
+      "2025-2": ["직업 흥미 검사와 해석 상담", "전공 자격증 대비반"],
+    },
+  };
   const pointRecords = [
-    ["demo-enrolled", 0, 2024, "1", 150], ["demo-enrolled", 1, 2024, "2", 250], ["demo-enrolled", 2, 2025, "1", 120],
-    ["demo-enrolled", 0, 2025, "2", 160], ["demo-enrolled", 1, 2026, "1", 130],
-    ["demo-alumni", 0, 2022, "1", 90], ["demo-alumni", 1, 2022, "2", 140], ["demo-alumni", 0, 2023, "1", 60],
-    ["demo-alumni", 2, 2023, "2", 180], ["demo-alumni", 1, 2024, "1", 110], ["demo-alumni", 1, 2024, "2", 40],
-    ["demo-alumni", 2, 2025, "1", 150], ["demo-alumni", 0, 2025, "2", 120],
+    ...Object.entries(activities).flatMap(([loginId, terms]) =>
+      Object.entries(terms).flatMap(([term, titles]) => {
+        const [year, termCode] = term.split("-");
+        return titles.map((title) => [loginId, title, Number(year), termCode, program[title].points]);
+      })),
     ...dummy.points,
   ];
-  await insertMany("extracurricular_records", pointRecords.map(([loginId, categoryIndex, earnedYear, termCode, earnedPoints]) => ({
+  await insertMany("extracurricular_records", pointRecords.map(([loginId, title, earnedYear, termCode, earnedPoints]) => ({
     account_id: account[loginId],
-    category_id: categoryIds[categoryIndex],
+    program_id: program[title].id,
+    category_id: program[title].categoryId,
     earned_points: earnedPoints,
     earned_year: earnedYear,
     term_code: termCode,
@@ -440,7 +461,7 @@ try {
   console.log(
     `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
-      `이수 내역 ${records.length}개, 비교과 포인트 ${pointRecords.length}개, 비교과 카테고리 ${data.extracurricular.length}개, ` +
+      `이수 내역 ${records.length}개, 비교과 활동 ${pointRecords.length}개, 비교과 프로그램 ${Object.keys(program).length}개, ` +
       `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍, 학사일정 ${events.length}개`,
   );
 } catch (e) {

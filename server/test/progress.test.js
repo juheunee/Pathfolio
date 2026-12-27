@@ -71,7 +71,8 @@ test("본인 교과 이수 원장: 기록 그대로와 과목별 상태", async 
 
 test("본인 비교과 원장: 학기당 200pt 상한과 이월을 적용한 인정 포인트", async () => {
   const { body } = await api(enrolled, "GET", "/me/extracurricular-records");
-  assert.equal(body.items.length, 5);
+  assert.equal(body.items.length, 14);
+  assert.ok(body.items.every((i) => i.programName && i.categoryName));
   // 150 + 200(250, 50 이월) + 170(120+50) + 160 + 130
   assert.equal(body.recognized.raw, 810);
   assert.equal(body.recognized.recognized, 810);

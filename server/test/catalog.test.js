@@ -154,17 +154,17 @@ test("비교과 프로그램 목록: 이름, 카테고리로 거르고 그 id �
   assert.equal((await api(null, "GET", "/extracurricular-programs")).status, 401);
   const all = await api(enrolled, "GET", "/extracurricular-programs");
   assert.equal(all.status, 200);
-  const program = all.body.items.find((p) => p.name === "예시 전공 탐색 특강");
+  const program = all.body.items.find((p) => p.name === "진로 설계 특강");
   assert.deepEqual(Object.keys(program).sort(), [
     "categoryId", "categoryName", "id", "isSample", "name", "offeredTerm", "points", "sourceNote",
   ]);
-  assert.equal(program.isSample, true);
+  assert.deepEqual([program.isSample, program.points, program.offeredTerm], [true, 30, "1"]);
 
   const byCategory = await api(enrolled, "GET", `/extracurricular-programs?categoryId=${program.categoryId}`);
   assert.ok(byCategory.body.items.some((p) => p.id === program.id));
   assert.ok(byCategory.body.items.length < all.body.items.length);
   assert.ok(byCategory.body.items.every((p) => p.categoryId === program.categoryId));
-  const byName = await api(enrolled, "GET", `/extracurricular-programs?query=${encodeURIComponent("탐색 특강")}`);
+  const byName = await api(enrolled, "GET", `/extracurricular-programs?query=${encodeURIComponent("설계 특강")}`);
   assert.deepEqual(byName.body.items.map((p) => p.id), [program.id]);
   assert.equal((await api(enrolled, "GET", "/extracurricular-programs?categoryId=abc")).status, 400);
 

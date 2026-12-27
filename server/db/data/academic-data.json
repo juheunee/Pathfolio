@@ -2127,27 +2127,73 @@
   "prerequisites": [],
   "extracurricular": [
     {
-      "category": "자기이해·진로탐색",
-      "isSample": true,
+      "category": "특강 및 워크숍",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
       "programs": [
-        { "title": "예시 진로 적성 검사와 해석 상담", "isSample": true },
-        { "title": "예시 전공 탐색 특강", "isSample": true }
+        { "title": "진로 설계 특강", "points": 30, "offeredTerm": "1", "isSample": true },
+        { "title": "발표와 스피치 워크숍", "points": 50, "offeredTerm": "1", "isSample": true },
+        { "title": "현직자 직무 특강", "points": 30, "offeredTerm": "2", "isSample": true },
+        { "title": "이력서, 자기소개서 작성 워크숍", "points": 50, "offeredTerm": "2", "isSample": true }
       ]
     },
     {
-      "category": "샘플 카테고리 B",
-      "isSample": true,
+      "category": "현장체험활동",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
       "programs": [
-        { "title": "예시 프로그램 B-1", "isSample": true },
-        { "title": "예시 프로그램 B-2", "isSample": true }
+        { "title": "기업 현장 탐방", "points": 60, "offeredTerm": "1", "isSample": true },
+        { "title": "산업 박람회 참관", "points": 40, "offeredTerm": "1", "isSample": true },
+        { "title": "졸업생 직장 방문 인터뷰", "points": 60, "offeredTerm": "2", "isSample": true },
+        { "title": "지역 문화기관 체험", "points": 40, "offeredTerm": "2", "isSample": true }
       ]
     },
     {
-      "category": "샘플 카테고리 C",
-      "isSample": true,
+      "category": "소모임 및 멘토링",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
       "programs": [
-        { "title": "예시 프로그램 C-1", "isSample": true },
-        { "title": "예시 프로그램 C-2", "isSample": true }
+        { "title": "전공 학습 소모임", "points": 80, "offeredTerm": "1", "isSample": true },
+        { "title": "선후배 멘토링", "points": 70, "offeredTerm": "1", "isSample": true },
+        { "title": "취업 준비 스터디", "points": 80, "offeredTerm": "2", "isSample": true },
+        { "title": "독서 토론 소모임", "points": 70, "offeredTerm": "2", "isSample": true }
+      ]
+    },
+    {
+      "category": "봉사활동",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
+      "programs": [
+        { "title": "지역아동센터 학습지도 봉사", "points": 90, "offeredTerm": "1", "isSample": true },
+        { "title": "캠퍼스 환경정화 봉사", "points": 40, "offeredTerm": "1", "isSample": true },
+        { "title": "어르신 디지털 교육 봉사", "points": 90, "offeredTerm": "2", "isSample": true },
+        { "title": "연말 나눔 봉사", "points": 40, "offeredTerm": "2", "isSample": true }
+      ]
+    },
+    {
+      "category": "공모전 및 대회",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
+      "programs": [
+        { "title": "팀 프로젝트 경진대회", "points": 120, "offeredTerm": "1", "isSample": true },
+        { "title": "교내 아이디어 공모전", "points": 100, "offeredTerm": "1", "isSample": true },
+        { "title": "창업 아이디어 경진대회", "points": 120, "offeredTerm": "2", "isSample": true },
+        { "title": "학습 성과 발표대회", "points": 100, "offeredTerm": "2", "isSample": true }
+      ]
+    },
+    {
+      "category": "어학 및 자격증",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
+      "programs": [
+        { "title": "토익 집중 과정", "points": 90, "offeredTerm": "1", "isSample": true },
+        { "title": "컴퓨터활용능력 자격증 대비반", "points": 80, "offeredTerm": "1", "isSample": true },
+        { "title": "전공 자격증 대비반", "points": 90, "offeredTerm": "2", "isSample": true },
+        { "title": "영어 회화 클리닉", "points": 80, "offeredTerm": "2", "isSample": true }
+      ]
+    },
+    {
+      "category": "상담 및 검사",
+      "sourceNote": "2026-2 학업이수가이드 35쪽",
+      "programs": [
+        { "title": "진로 적성 검사와 해석 상담", "points": 30, "offeredTerm": "1", "isSample": true },
+        { "title": "학습법 컨설팅", "points": 20, "offeredTerm": "1", "isSample": true },
+        { "title": "직업 흥미 검사와 해석 상담", "points": 30, "offeredTerm": "2", "isSample": true },
+        { "title": "취업 진로 상담", "points": 20, "offeredTerm": "2", "isSample": true }
       ]
     }
   ],
