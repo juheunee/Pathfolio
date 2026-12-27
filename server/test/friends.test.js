@@ -2,6 +2,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { signToken } from "../src/auth.js";
 import { app } from "../src/app.js";
 import { initPool, closePool, query, inTransaction } from "../src/db.js";
 
@@ -220,4 +221,108 @@ test("없는 초대 코드 반복 검색은 계정별로 제한한다", async ()
   for (let i = 0; i < 30; i++) await api(c, "POST", "/friend-requests/preview", input, 404);
   await api(c, "POST", "/friend-requests", input, 429);
   assert.equal((await preview(b, a)).relation, "NONE");
+});
+
+// 통계 테스트가 동시에 세는 계정 수를 바꾸지 않고 시드에 없는 관계만 만든다.
+async function accessPair(t) {
+  const [owner, viewer] = await query(
+    `SELECT id AS "id", display_name AS "name" FROM accounts
+      WHERE login_id IN ('sample-005', 'sample-006') AND is_sample = TRUE ORDER BY login_id`,
+  );
+  for (const user of [owner, viewer]) user.token = signToken(user.id);
+  const invite = await api(owner, "POST", "/me/friend-invites", undefined, null);
+  assert.ok([200, 201].includes(invite.status));
+  owner.code = { inviteCode: invite.data.inviteCode };
+  assert.equal((await preview(viewer, owner)).relation, "NONE");
+  const { id } = await send(viewer, owner);
+  await decide(owner, id, "ACCEPTED");
+  t.after(() => inTransaction((conn) => conn.execute("DELETE FROM friendships WHERE id=:id", { id })));
+  return { owner, viewer, id };
+}
+
+test("AT-02 공개 범위 변경과 친구 삭제 후 실패한 가져오기는 집계·원본·기존 복사본을 바꾸지 않는다", async (t) => {
+  const { owner, viewer, id } = await accessPair(t);
+  const tracks = await query("SELECT id FROM tracks ORDER BY id FETCH FIRST 2 ROWS ONLY");
+  const create = (user) => api(user, "POST", "/roadmaps", {
+    title: "권한 검증 " + randomUUID(), primaryTrackId: tracks[0].ID, secondaryTrackId: tracks[1].ID,
+  }, 201);
+  const source = await create(owner);
+  const target = await create(viewer);
+  const path = "/roadmaps/" + source.id;
+  const detail = "/shared" + path;
+  const card = await api(owner, "POST", path + "/items", {
+    termId: source.terms[0].id, kind: "EXTERNAL", customTitle: "공유한 활동",
+  }, 201);
+  await api(owner, "POST", path + "/milestones", {
+    yearAfterGraduation: 1, kind: "EMPLOYMENT", title: "공유한 목표",
+  }, 201);
+  const set = (visibility) => api(owner, "PATCH", path + "/visibility",
+    visibility === "PUBLIC" ? { visibility, showName: true } : { visibility });
+  const full = (status) => api(viewer, "POST", "/roadmaps/imports", { sourceRoadmapId: source.id }, status);
+  const single = (status) => api(viewer, "POST", "/roadmaps/" + target.id + "/items/import",
+    { sourceItemId: card.id, termId: target.terms[0].id }, status);
+
+  for (const visibility of ["PUBLIC", "ANONYMOUS", "PUBLIC"]) {
+    await set(visibility);
+    await api(viewer, "GET", detail);
+    const shared = await api(c, "GET", detail);
+    assert.equal(shared.author.displayName, visibility === "PUBLIC" ? owner.name : null);
+    assert.equal(shared.author.email, null);
+    assert.equal(shared.milestones[0].title, "공유한 목표");
+    assert.equal(shared.terms[0].items[0].title, "공유한 활동");
+  }
+  await set("FRIENDS");
+  await api(c, "GET", detail, undefined, 404);
+  await api(viewer, "GET", detail);
+  const original = await api(owner, "GET", path);
+  const copy = await full(201);
+  await single(201);
+  const saved = await api(viewer, "GET", "/roadmaps/" + target.id);
+  const inventory = async () => (await api(viewer, "GET", "/me/roadmaps")).items.map((r) => r.id).sort();
+  const ids = await inventory();
+  assert.equal(copy.visibility, "PRIVATE");
+  assert.equal(copy.milestones[0].title, "공유한 목표");
+  assert.equal(copy.terms[0].items[0].title, "공유한 활동");
+  assert.equal((await api(owner, "GET", detail)).importCount, 2);
+
+  async function denied() {
+    await api(viewer, "GET", detail, undefined, 404);
+    await full(404);
+    await single(404);
+    assert.equal((await api(owner, "GET", detail)).importCount, 2);
+    assert.deepEqual(await inventory(), ids);
+    assert.deepEqual(await api(viewer, "GET", "/roadmaps/" + target.id), saved);
+    assert.deepEqual(await api(viewer, "GET", "/roadmaps/" + copy.id), copy);
+  }
+  await set("PRIVATE");
+  await denied();
+  await set("FRIENDS");
+  await api(viewer, "GET", detail);
+  await remove(owner, id);
+  await denied();
+  const current = await api(owner, "GET", path);
+  assert.deepEqual(current.terms, original.terms);
+  assert.deepEqual(current.milestones, original.milestones);
+});
+
+test("양방향 공유와 철회 시 양쪽 목록·설정·시간표 조회 권한이 일치한다", async (t) => {
+  const { owner, viewer, id } = await accessPair(t);
+  const table = "/friends/" + id + "/timetable";
+  const settings = table + "-sharing";
+  const share = (user, enabled) => api(user, "PATCH", settings, { enabled });
+  async function check(user, out, incoming) {
+    const flags = { sharingWithFriend: out, sharedByFriend: incoming, canView: incoming, canCompare: out && incoming };
+    const row = (await list(user)).find((item) => item.id === id);
+    assert.deepEqual(row.timetableSharing, flags);
+    const state = await api(user, "GET", settings);
+    for (const [key, value] of Object.entries(flags)) assert.equal(state[key], value, key);
+    const result = await api(user, "GET", table, undefined, incoming ? 200 : 404);
+    if (incoming) assert.equal(result.coverage, "UNKNOWN");
+  }
+  for (const [out, incoming] of [[false, false], [true, false], [true, true], [false, true]]) {
+    await share(owner, out);
+    await share(viewer, incoming);
+    await check(owner, out, incoming);
+    await check(viewer, incoming, out);
+  }
 });

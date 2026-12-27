@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRoadmaps, isRoadmapId } from '../api.js';
-import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, visibilityLabels } from '../publicRoadmaps.js';
+import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, watchSharedRoadmap, visibilityLabels } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
@@ -53,11 +53,14 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
     return () => { active = false; };
   }, [token, onUnauthenticated, listRetry, canImport]);
 
+  const revision = useRef(0);
   async function refresh() {
+    const started = revision.current;
     const [source, mine] = await Promise.allSettled([
       sharedRoadmap(id, { token, onUnauthenticated }),
       getMyRoadmaps(token, onUnauthenticated),
     ]);
+    if (started !== revision.current) return;
     if (mine.status === 'fulfilled' && Array.isArray(mine.value.items)) setMaps(mine.value.items);
     if (source.status === 'rejected') throw source.reason;
     setMap(source.value);
@@ -74,14 +77,17 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
 
   useEffect(() => {
     if (!isRoadmapId(id)) { setError(unavailable); return; }
-    const controller = new AbortController();
-    const { signal } = controller;
-    sharedRoadmap(id, { token, onUnauthenticated, signal }).then(data => {
-      if (!signal.aborted) setMap(data);
-    }).catch(err => {
-      if (!signal.aborted && err.status !== 401) setError(publicError(err));
+    return watchSharedRoadmap(id, { token, onUnauthenticated }, window, {
+      reset() {
+        // 권한 재확인 전에 시작한 가져오기 후속 조회도 이전 내용을 복원할 수 없다.
+        revision.current += 1;
+        setSelection(null);
+        setMap(null);
+        setError('');
+      },
+      show: setMap,
+      fail: err => setError(publicError(err)),
     });
-    return () => controller.abort();
   }, [id, token, onUnauthenticated, attempt]);
 
   return <div className="public-explore">

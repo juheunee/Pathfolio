@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, mergePublic, publicError, publicFilters, publicPage, recommendLabel, sharedCard, sharedRoadmap, unavailable, visibleAuthor } from '../src/publicRoadmaps.js';
+import { listQuery, mergePublic, publicError, publicFilters, publicPage, recommendLabel, sharedCard, sharedRoadmap, unavailable, visibleAuthor, watchSharedRoadmap } from '../src/publicRoadmaps.js';
 
 const filters = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS&cursor=bad&query=x');
 
@@ -111,4 +111,58 @@ test('권한 없음과 없는 ID의 오류 메시지를 구분하지 않는다',
   assert.equal(publicError({ status: 403 }), unavailable);
   assert.equal(publicError({ status: 404 }), unavailable);
   assert.notEqual(publicError({ status: 500 }), unavailable);
+});
+
+function detailScreen(t) {
+  const target = Object.assign(new EventTarget(), { document: new EventTarget() });
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => new Promise(resolve => {
+    requests.push({ url, signal, resolve });
+  }));
+  const state = { map: null, error: '' };
+  const open = id => watchSharedRoadmap(id, {}, target, {
+    reset() { state.map = null; state.error = ''; },
+    show(map) { state.map = map; },
+    fail(error) { state.error = publicError(error); },
+  });
+  return { target, requests, state, open };
+}
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('친구 삭제·비공개 전환 뒤 복귀하면 기존 상세를 즉시 지우고 접근 거부를 표시한다', async t => {
+  const { target, requests, state, open } = detailScreen(t);
+  const close = open('9');
+  t.after(close);
+  requests[0].resolve(Response.json({ id: '9', title: '친구 계획', terms: [], milestones: [] }));
+  await settle();
+  assert.equal(state.map.title, '친구 계획');
+  target.dispatchEvent(new Event('focus'));
+  assert.equal(state.map, null);
+  requests[1].resolve(Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 }));
+  await settle();
+  assert.equal(state.error, unavailable);
+  assert.equal(state.map, null);
+});
+
+test('숨긴 탭의 공유 상세와 계정 전환 전의 늦은 응답은 새 화면에 남지 않는다', async t => {
+  const { target, requests, state, open } = detailScreen(t);
+  const close = open('9');
+  target.document.hidden = true;
+  target.document.dispatchEvent(new Event('visibilitychange'));
+  assert.ok(requests[0].signal.aborted);
+  assert.equal(requests.length, 1);
+  target.document.hidden = false;
+  target.document.dispatchEvent(new Event('visibilitychange'));
+  close();
+  assert.ok(requests[1].signal.aborted);
+  t.after(open('10'));
+  requests[2].resolve(Response.json({ id: '10', terms: [], milestones: [] }));
+  await settle();
+  for (const request of requests.slice(0, 2)) {
+    request.resolve(Response.json({ id: '9', terms: [], milestones: [] }));
+  }
+  await settle();
+  assert.equal(state.map.id, '10');
+  assert.equal(state.error, '');
 });

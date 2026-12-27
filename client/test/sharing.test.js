@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkImport, importOperation, importRequest, saveVisibility, sharingError, visibilityBody } from '../src/sharing.js';
+import { checkImport, clearImports, importOperation, importRequest, saveVisibility, sharingError, visibilityBody } from '../src/sharing.js';
 
 function storage() {
   const entries = new Map();
-  return { getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value) };
+  return { getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value), removeItem: key => entries.delete(key) };
 }
 
 const full = importRequest('7');
@@ -94,4 +94,31 @@ test('접근 제한과 중복 요청 키는 사용자에게 구분해서 안내�
   assert.match(sharingError({ status: 404 }), /접근/);
   assert.match(sharingError({ code: 'STATE_CONFLICT' }), /이전 요청/);
   assert.equal(sharingError({ status: 422, details: { blockingIssues: [{ message: '미개설' }] } }), '미개설');
+});
+
+test('계정 전환 전의 가져오기 응답이 새 계정의 같은 요청 키를 삭제하지 않는다', async t => {
+  const store = storage();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: store });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'sessionStorage', original);
+    else delete globalThis.sessionStorage;
+  });
+  const responses = [];
+  t.mock.method(globalThis, 'fetch', () => new Promise(resolve => responses.push(resolve)));
+  const first = importOperation(full);
+  const previous = first.submit({});
+  const key = first.pending();
+  clearImports();
+  const second = importOperation(full);
+  assert.equal(second.pending(), undefined);
+  const current = second.submit({});
+  const currentKey = second.pending();
+  assert.ok(currentKey && currentKey !== key);
+  responses[0](Response.json({ id: '21' }, { status: 201 }));
+  await previous;
+  assert.equal(second.pending(), currentKey);
+  responses[1](Response.json({ id: '22' }, { status: 201 }));
+  assert.equal((await current).id, '22');
+  assert.equal(second.pending(), undefined);
 });
