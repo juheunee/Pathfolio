@@ -68,6 +68,7 @@
 | GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
 | GET | `/api/v1/me/retake-options` | 재수강 대상(C+ 이하) 과목, 지금 평점, 재수강 한도 | 필요 |
 | POST | `/api/v1/me/retake-simulation` | 예상 성적으로 바꾼 평점·취득학점, 한도 경고(저장 안 함) | 필요 |
+| GET | `/api/v1/me/similar-courses` | 이수 과목이 비슷한 학생들이 많이 들은 미이수 과목(RECO-02) | 필요 |
 | GET | `/api/v1/me/academic-records` | 내 교과 이수 원장(조회 전용) | 필요 |
 | GET | `/api/v1/me/extracurricular-records` | 내 비교과 포인트 원장과 인정 포인트 | 필요 |
 | POST | `/api/v1/me/track-change-simulation` | 트랙 변경 시뮬레이션: 일반선택 전환 학점, 새 조합 부족 학점(저장 안 함) | 필요 |
@@ -562,6 +563,36 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - `warnings[].code`: `RETAKE_LIMIT_EXCEEDED`(재학 중 12학점 초과, `details: { used, selected, limit }`), `RETAKE_TERM_LIMIT`(고른 과목이 한 학기 3학점 초과, 4학년 제외, `details: { selected, perTerm }`).
 - 400: 빈 목록, 같은 과목 두 번, A+ 등 고를 수 없는 성적, 형식 오류. 422 `RETAKE_NOT_ALLOWED`: C+ 이하가 아니거나 재수강 중인 과목(`details.courseIds`).
+
+### GET /api/v1/me/similar-courses
+
+유사 이수 학생 과목 추천(RECO-02). 들은 과목이 얼마나 겹치는지(자카드 유사도 = 겹치는 과목 ÷ 둘 중 한 명이라도 들은 과목)로 같은 학부 재학생·졸업생 중 가장 비슷한 10명을 고르고, 그 학생들이 들었지만 본인은 기록이 없는 과목을 수강 인원 순으로 5개까지 반환. 관리자·비활성 계정·본인은 비교 대상에서 제외.
+
+```json
+{
+  "reason": null,
+  "peerCount": 10,
+  "minPeers": 5,
+  "minMyCourses": 5,
+  "myCourseCount": 29,
+  "isSample": true,
+  "notice": "이수 과목이 비슷한 학생들의 기록으로 계산한 참고용 추천입니다. 수강 전 개설 여부와 선수과목을 확인하세요.",
+  "items": [
+    {
+      "course": { "id": "41", "code": "V024005", "name": "웹프레임워크1", "credits": 3 },
+      "count": 7,
+      "ratio": 0.7,
+      "recognitions": [{ "track": { "id": "4", "name": "웹공학트랙" }, "category": "MAJOR_REQUIRED", "recommendedYear": 3 }]
+    }
+  ]
+}
+```
+
+- 개인정보: 비슷한 학생의 번호, 이름, 성적은 반환하지 않고 인원만. 1명만 들은 과목은 제외(`count >= 2`).
+- `reason`: `null`(정상), `FEW_COURSES`(본인 이수 과목 5개 미만, 계산 안 함), `FEW_PEERS`(겹치는 과목이 있는 학생 5명 미만, 결과 숨김). 이때 `items` 는 빈 배열.
+- `recognitions`: 본인 실제 1·2트랙의 가장 최근 교육과정 인정 규칙. 트랙 인정 과목이 아니면 빈 배열.
+- `isSample`: 비교에 쓴 기록이 모두 시연용 가상 데이터이면 true.
+- 수강 순서 같은 학기·성적은 반영하지 않음. 재수강으로 여러 번 들은 과목은 한 번으로 셈.
 
 ## 8. 홀랜드(RIASEC) 기반 1·2트랙 추천
 

@@ -6,3 +6,7 @@
 .home-cards .badge[data-verdict="졸업 가능"] { background: #e3f5ec; color: #146643; }
 .home-cards .badge[data-verdict="졸업 불가"] { background: #fde7e4; color: #a12a1b; }
 .home-cards .badge[data-verdict="판단 보류"] { background: #eef0f3; color: #4a5361; }
+.similar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.similar-list li { display: grid; gap: .25rem; }
+.similar-meter { height: 6px; border-radius: 3px; background: #eef0f3; overflow: hidden; }
+.similar-meter span { display: block; height: 100%; background: var(--blue); }

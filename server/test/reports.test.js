@@ -1,15 +1,15 @@
-// 커뮤니티 신고와 관리자 처리. 작성 제한이 다른 테스트의 시연 계정에 걸리지 않도록 전용 계정을 만들어 사용
+// 커뮤니티 신고와 관리자 처리. 작성 제한이 다른 테스트의 시연 계정에 걸리지 않도록 시드의 가상 학생 3명을 전용으로 사용
+// 계정을 새로 만들면 동시에 실행되는 관리자 집계 테스트의 인원이 달라짐
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
 import { app } from "../src/app.js";
 import { signToken } from "../src/auth.js";
 import { restrictionFrom } from "../src/community-restrictions.js";
 import { closePool, initPool, inTransaction, query } from "../src/db.js";
-import { newIdBind } from "../src/roadmap-store.js";
 
+// 시간표 테스트와 커뮤니티 예시 글이 쓰지 않는 가상 학생
+const LOGIN_IDS = ["sample-038", "sample-039", "sample-040"];
 let server, admin, writer, reader, other, trackId;
-const accounts = [];
 
 async function api(user, method, path, status, body) {
   const res = await fetch(`http://localhost:${server.address().port}/api/v1${path}`, {
@@ -34,37 +34,33 @@ const decide = (item, status, expected = 200) =>
 const find = async (id, status = "OPEN") =>
   (await api(admin, "GET", `/admin/reports?limit=50&status=${status}`, 200)).items.find((i) => i.id === id);
 
+// 전용 학생의 신고, 댓글, 글 삭제. 중간에 멈춘 실행의 작성 제한이 남지 않도록 시작할 때도 실행
+const clean = () => inTransaction(async (conn) => {
+  const owners = "(SELECT id FROM accounts WHERE login_id IN (:1, :2, :3))";
+  for (const sql of [`DELETE FROM community_reports WHERE author_id IN ${owners}`,
+    `DELETE FROM community_comments WHERE author_id IN ${owners}`, `DELETE FROM community_posts WHERE author_id IN ${owners}`]) {
+    await conn.execute(sql, LOGIN_IDS);
+  }
+});
+
 before(async () => {
   await initPool();
   server = app.listen(0);
   const [{ id }] = await query(`SELECT id AS "id" FROM accounts WHERE login_id = 'demo-admin'`);
   admin = { token: signToken(id) };
   [{ id: trackId }] = await query(`SELECT MIN(id) AS "id" FROM tracks`);
-  [writer, reader, other] = await inTransaction(async (conn) => {
-    const users = [];
-    for (let i = 0; i < 3; i++) {
-      const loginId = "report-test-" + randomUUID().slice(0, 12);
-      const { outBinds } = await conn.execute(
-        `INSERT INTO accounts (login_id, password_hash, role, display_name, email, grade_level, is_sample)
-         VALUES (:loginId, 'x', 'STUDENT', '신고시험이름', 'report-test@example.com', 2, TRUE) RETURNING id INTO :newId`,
-        { loginId, newId: newIdBind() });
-      accounts.push(outBinds.newId[0]);
-      users.push({ token: signToken(outBinds.newId[0]), loginId });
-    }
-    return users;
-  });
+  await clean();
+  const users = await query(
+    `SELECT id AS "id", login_id AS "loginId", display_name AS "displayName", email AS "email" FROM accounts
+      WHERE login_id IN (:1, :2, :3) ORDER BY login_id`, LOGIN_IDS);
+  assert.equal(users.length, LOGIN_IDS.length, "가상 학생이 없음. db:seed 필요");
+  [writer, reader, other] = users.map((u) => ({ ...u, token: signToken(u.id) }));
 });
 
 after(async () => {
   server?.close();
   try {
-    await inTransaction(async (conn) => {
-      for (const sql of ["DELETE FROM community_reports WHERE author_id = :id OR reporter_id = :id",
-        "DELETE FROM community_comments WHERE author_id = :id", "DELETE FROM community_posts WHERE author_id = :id",
-        "DELETE FROM accounts WHERE id = :id"]) {
-        for (const id of accounts) await conn.execute(sql, { id });
-      }
-    });
+    await clean();
   } finally {
     await closePool();
   }
@@ -112,7 +108,7 @@ test("신고만으로는 숨기지 않고, 같은 글의 신고는 한 건으로
   assert.deepEqual([item.targetType, item.title, item.content, item.isDeleted], ["POST", "신고 시험 글", "처음 내용", false]);
   assert.deepEqual(item.earlierVersions, []);
   const text = JSON.stringify(item);
-  for (const secret of ["신고시험이름", "report-test@example.com", writer.loginId, reader.loginId, "authorId", "reporterId"]) {
+  for (const secret of [writer.displayName, writer.email, writer.loginId, reader.loginId, "authorId", "reporterId"]) {
     assert.ok(!text.includes(secret), secret);
   }
 });

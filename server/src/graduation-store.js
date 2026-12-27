@@ -91,7 +91,7 @@ export async function loadRequirementRows(conn, account) {
 }
 
 // 트랙별 가장 최근 교육과정 연도의 인정 규칙. courseIds 를 주면 그 과목만
-async function loadTrackRules(conn, trackIds, courseIds) {
+export async function loadTrackRules(conn, trackIds, courseIds) {
   if (courseIds && courseIds.length === 0) return [];
   const tracks = inList("t", trackIds);
   const courses = courseIds ? inList("c", courseIds) : null;
