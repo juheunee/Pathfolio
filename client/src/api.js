@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { token, onUnauthenticated, ...options } = {}) {
+export async function apiRequest(path, { token, onUnauthenticated, blob, ...options } = {}) {
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -23,6 +23,11 @@ export async function apiRequest(path, { token, onUnauthenticated, ...options } 
   } catch {
     throw new ApiError('서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도해 주세요.');
   }
+
+  // 파일 응답. 오류는 파일이 아니라 JSON 으로 오므로 아래에서 처리
+  if (blob && response.ok) return response.blob().catch(() => {
+    throw new ApiError('파일을 받는 중 연결이 끊어졌습니다. 다시 시도해 주세요.');
+  });
 
   const body = await response.json().catch(() => null);
   if (!response.ok) {

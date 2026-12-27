@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import EventImport from '../components/EventImport.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import './adminSchedule.css';
 import { deleteEvent, emptyForm, eventCategories, eventTerms, listEvents, saveEvent, targetText, toForm } from '../adminSchedule.js';
 
-// S-20 학사일정 관리: 목록, 단건 등록, 수정, 삭제
+// S-20 학사일정 관리: 목록, 단건 등록, CSV 일괄 등록, 수정, 삭제
 export default function AdminSchedule({ token, onUnauthenticated }) {
   const auth = { token, onUnauthenticated };
   const [state, setState] = useState({ status: 'loading' });
@@ -95,6 +96,8 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
         <button type="submit" className="button" disabled={busy}>{busy ? '저장하는 중' : editing ? '수정 저장' : '등록'}</button>
       </div>
     </form>
+
+    <EventImport auth={auth} onImported={() => setAttempt(value => value + 1)} />
 
     {state.status === 'loading' && <p role="status">학사일정을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">

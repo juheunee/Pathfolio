@@ -38,3 +38,12 @@ export const saveEvent = (auth, id, form) => apiRequest('/admin/academic-events'
 });
 
 export const deleteEvent = (auth, id) => apiRequest('/admin/academic-events/' + id, { ...auth, method: 'DELETE' });
+
+// CSV 일괄 등록. dryRun 이면 저장하지 않고 줄별 검사 결과만 받음
+export const importEvents = (auth, bytes, dryRun = false) =>
+  apiRequest('/admin/academic-events/imports' + (dryRun ? '?dryRun=true' : ''), {
+    ...auth, method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: bytes,
+  });
+
+export const importSummary = ({ createdCount, skippedCount }) =>
+  `${createdCount}건을 등록했습니다.` + (skippedCount ? ` 이미 있는 ${skippedCount}건은 건너뛰었습니다.` : '');

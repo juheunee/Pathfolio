@@ -1,8 +1,9 @@
-// 관리자 홈 집계: 학생, 졸업생이 만든 로드맵 수를 트랙, 조합, 공개 범위별로 셈. 개인을 알아볼 수 있는 칸은 응답에 넣지 않음
+// 관리자 홈 집계와 파일 내보내기: 학생, 졸업생이 만든 로드맵 수를 트랙, 조합, 공개 범위별로 셈. 개인을 알아볼 수 있는 칸은 응답에 넣지 않음
 import { Router } from "express";
 import { z } from "zod";
-import { withConnection } from "../db.js";
-import { parseOrThrow } from "../errors.js";
+import { analyticsCsv, analyticsXlsx } from "../analytics-export.js";
+import { query, withConnection } from "../db.js";
+import { parseOrThrow, unprocessable } from "../errors.js";
 import { idField } from "../roadmap-store.js";
 
 export const adminAnalyticsRouter = Router();
@@ -14,15 +15,15 @@ const querySchema = z.object({
   departmentId: idField.optional(),
   gradeLevel: z.enum(["1", "2", "3", "4", "ALUMNI"]).optional(),
 });
+const exportSchema = querySchema.extend({ format: z.enum(["csv", "xlsx"]) });
 
 // 관리자가 작성한 추천용 로드맵은 제외. 졸업생은 학년 값이 없어 역할로 구분
 const TARGET = `a.role IN ('STUDENT', 'ALUMNI')
   AND (:departmentId IS NULL OR a.department_id = :departmentId)
   AND (:gradeLevel IS NULL OR CASE WHEN a.role = 'ALUMNI' THEN 'ALUMNI' ELSE TO_CHAR(a.grade_level) END = :gradeLevel)`;
 
-// GET /api/v1/admin/analytics?departmentId=&gradeLevel=: 로드맵 집계. 학부, 학년은 작성자 계정 기준
-adminAnalyticsRouter.get("/", async (req, res) => {
-  const q = parseOrThrow(querySchema, req.query);
+// 화면 조회와 파일이 같은 숫자를 쓰도록 한곳에서 집계
+async function loadAnalytics(q) {
   const binds = { departmentId: q.departmentId ?? null, gradeLevel: q.gradeLevel ?? null };
   const { totals, tracks } = await withConnection(async (conn) => ({
     totals: (await conn.execute(
@@ -56,9 +57,9 @@ adminAnalyticsRouter.get("/", async (req, res) => {
     )).rows,
   }));
 
-  if (totals.accounts < MIN_ACCOUNTS) return res.json({ isHidden: true, minAccounts: MIN_ACCOUNTS });
+  if (totals.accounts < MIN_ACCOUNTS) return { isHidden: true, minAccounts: MIN_ACCOUNTS };
   const { accounts, owners, roadmaps, representatives, sameDepartment, samples, ...visibility } = totals;
-  res.json({
+  return {
     isHidden: false,
     accountCount: accounts,
     ownerCount: owners,
@@ -68,5 +69,24 @@ adminAnalyticsRouter.get("/", async (req, res) => {
     combinations: { sameDepartment, differentDepartment: roadmaps - sameDepartment },
     visibility,
     isSample: samples > 0,
-  });
+  };
+}
+
+// GET /api/v1/admin/analytics?departmentId=&gradeLevel=: 로드맵 집계. 학부, 학년은 작성자 계정 기준
+adminAnalyticsRouter.get("/", async (req, res) => {
+  res.json(await loadAnalytics(parseOrThrow(querySchema, req.query)));
+});
+
+// GET /api/v1/admin/analytics/export?format=csv|xlsx&departmentId=&gradeLevel=: 같은 조건의 집계를 파일로 내려받기
+adminAnalyticsRouter.get("/export", async (req, res) => {
+  const { format, ...q } = parseOrThrow(exportSchema, req.query);
+  const analytics = await loadAnalytics(q);
+  if (analytics.isHidden) {
+    throw unprocessable("TOO_FEW_ACCOUNTS", `집계 대상이 ${MIN_ACCOUNTS}명 미만이라 파일을 만들지 않습니다.`);
+  }
+  const [department] = q.departmentId
+    ? await query(`SELECT name AS "name" FROM departments WHERE id = :id`, { id: q.departmentId })
+    : [];
+  const condition = { departmentName: department?.name, gradeLevel: q.gradeLevel };
+  res.type(format).send(await (format === "csv" ? analyticsCsv : analyticsXlsx)(analytics, condition));
 });

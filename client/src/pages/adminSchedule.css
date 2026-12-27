@@ -6,3 +6,6 @@
 .schedule-table td:first-child, .schedule-table td:last-child, .schedule-table td:nth-child(3) { white-space: nowrap; }
 .schedule-form .danger { border-color: #9b1c1c; color: #9b1c1c; margin-right: auto; }
 .schedule-form .danger:not(:disabled):hover { background: #9b1c1c; color: #fff; }
+.event-import-buttons { display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
+.event-import-table td { vertical-align: top; }
+.event-import-table td:nth-child(-n+2), .event-import-table td:nth-child(4), .event-import-table td:nth-child(5) { white-space: nowrap; }

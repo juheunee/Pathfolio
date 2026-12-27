@@ -1,9 +1,10 @@
-// 학사일정: 로그인 사용자 조회(홈 다가오는 일정, 로드맵 학기 칸)와 관리자 단건 등록, 수정, 삭제
-import { Router } from "express";
+// 학사일정: 로그인 사용자 조회(홈 다가오는 일정, 로드맵 학기 칸)와 관리자 등록(단건, CSV 일괄), 수정, 삭제
+import express, { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth.js";
-import { inTransaction, query } from "../db.js";
+import { inTransaction, query, withConnection } from "../db.js";
 import { badRequest, notFound, parseOrThrow } from "../errors.js";
+import { parseEventCsv, rowError } from "../event-csv.js";
 import { atLeastOne, newIdBind, toId } from "../roadmap-store.js";
 
 export const academicEventsRouter = Router();
@@ -48,6 +49,11 @@ const listSchema = z.object({
   grade: z.coerce.number().int().min(1).max(6).optional(),
 });
 
+const INSERT = `INSERT INTO academic_events
+       (title, category, start_date, end_date, target_grade, target_year, target_term_code, description, source_note, is_sample)
+     VALUES (:title, :category, TO_DATE(:startDate, 'YYYY-MM-DD'), TO_DATE(:endDate, 'YYYY-MM-DD'),
+             :targetGrade, :targetYear, :targetTermCode, :description, :sourceNote, :isSample)`;
+
 async function saveEvent(conn, e, eventId) {
   const values = `title = :title, category = :category,
        start_date = TO_DATE(:startDate, 'YYYY-MM-DD'), end_date = TO_DATE(:endDate, 'YYYY-MM-DD'),
@@ -57,14 +63,7 @@ async function saveEvent(conn, e, eventId) {
     await conn.execute(`UPDATE academic_events SET ${values} WHERE id = :eventId`, { ...e, eventId });
     return eventId;
   }
-  const r = await conn.execute(
-    `INSERT INTO academic_events
-       (title, category, start_date, end_date, target_grade, target_year, target_term_code, description, source_note, is_sample)
-     VALUES (:title, :category, TO_DATE(:startDate, 'YYYY-MM-DD'), TO_DATE(:endDate, 'YYYY-MM-DD'),
-             :targetGrade, :targetYear, :targetTermCode, :description, :sourceNote, :isSample)
-     RETURNING id INTO :newId`,
-    { ...e, newId: newIdBind() },
-  );
+  const r = await conn.execute(`${INSERT} RETURNING id INTO :newId`, { ...e, newId: newIdBind() });
   return r.outBinds.newId[0];
 }
 
@@ -93,6 +92,51 @@ adminEventsRouter.post("/", async (req, res) => {
   const event = parseOrThrow(eventSchema, { ...OPTIONAL, ...body });
   const saved = await inTransaction(async (conn) => loadEvent(conn, await saveEvent(conn, event)));
   res.status(201).json(saved);
+});
+
+const importSchema = z.object({ dryRun: z.enum(["true", "false"]).optional() });
+// 제목, 기간, 대상이 모두 같으면 같은 일정
+const eventKey = (e) => JSON.stringify([e.title, e.startDate, e.endDate, e.targetGrade, e.targetYear, e.targetTermCode]);
+
+// 줄마다 NEW(등록 대상), DUPLICATE(이미 있거나 파일 안에서 반복), ERROR 로 구분
+async function checkRows(conn, parsed) {
+  const seen = new Set((await conn.execute(SELECT)).rows.map(eventKey));
+  return parsed.map(({ row, values }) => {
+    const result = eventSchema.safeParse(values);
+    if (!result.success) return { row, status: "ERROR", title: values.title, event: null, errors: result.error.issues.map(rowError) };
+    const event = result.data;
+    const status = seen.has(eventKey(event)) ? "DUPLICATE" : "NEW";
+    seen.add(eventKey(event));
+    return { row, status, title: event.title, event, errors: [] };
+  });
+}
+
+// POST /api/v1/admin/academic-events/imports?dryRun=true: CSV 일괄 등록. dryRun 이면 저장하지 않고 줄별 검사 결과만 응답
+adminEventsRouter.post("/imports", express.raw({ type: "text/csv", limit: "1mb" }), async (req, res) => {
+  const { dryRun } = parseOrThrow(importSchema, req.query);
+  if (!Buffer.isBuffer(req.body)) throw badRequest("내용이 있는 CSV 파일을 text/csv 형식으로 보내 주세요.");
+  const parsed = parseEventCsv(req.body);
+
+  if (dryRun === "true") {
+    const rows = await withConnection((conn) => checkRows(conn, parsed));
+    const count = (status) => rows.filter((r) => r.status === status).length;
+    return res.json({ newCount: count("NEW"), duplicateCount: count("DUPLICATE"), errorCount: count("ERROR"), rows });
+  }
+
+  const result = await inTransaction(async (conn) => {
+    // 동시에 올린 같은 파일이 두 번 저장되지 않도록 중복 확인부터 저장까지 다른 등록을 막음(조회는 가능)
+    await conn.execute(`LOCK TABLE academic_events IN EXCLUSIVE MODE`);
+    const rows = await checkRows(conn, parsed);
+    const invalid = rows.filter((r) => r.status === "ERROR");
+    if (invalid.length) {
+      throw badRequest(`잘못된 줄이 ${invalid.length}개 있어 아무 일정도 등록하지 않았습니다.`,
+        invalid.flatMap((r) => r.errors.map((message) => ({ field: `rows.${r.row}`, message }))));
+    }
+    const events = rows.filter((r) => r.status === "NEW").map((r) => r.event);
+    if (events.length) await conn.executeMany(INSERT, events);
+    return { createdCount: events.length, skippedCount: rows.length - events.length };
+  });
+  res.status(201).json(result);
 });
 
 // PATCH /api/v1/admin/academic-events/:eventId: 보낸 칸만 수정
