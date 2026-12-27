@@ -49,6 +49,9 @@ export function FriendRow({ item, disabled, act }) {
       <p className={state.canCompare ? 'friend-ready' : ''}>{comparison(state)}</p>
     </div>
     <div className="friend-actions">
+      {state.canView && !disabled && <Link className="button secondary" to={'/community/friends/' + item.id + '/timetable'}>
+        {state.canCompare ? '시간표 비교' : '친구 시간표'}
+      </Link>}
       <button className="friend-switch" role="switch" aria-checked={state.sharingWithFriend}
         aria-label={user.label + '에게 내 시간표 공유'} disabled={disabled}
         onClick={() => act(item, state.sharingWithFriend ? 'OFF' : 'ON')}>내 시간표 공유<span /></button>
@@ -190,7 +193,10 @@ export default function Friends({ auth }) {
     <header className="cm-head">
       <div><Link className="cm-back" to={{ pathname: '/community', search: state?.boardSearch }}>← 커뮤니티</Link>
         <h1 tabIndex={-1}>친구 관리</h1></div>
-      <button className="button" disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
+      <div className="friend-actions">
+        <Link className="button secondary" to="/community/friends/timetable">내 시간표</Link>
+        <button className="button" disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
+      </div>
     </header>
     <div className="friend-tabs" role="group" aria-label="친구 목록 선택">
       {['friends', 'received', 'sent'].map(name => <button key={name} disabled={busy}
