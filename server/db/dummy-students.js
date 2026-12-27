@@ -114,6 +114,8 @@ export function buildDummyStudents(data) {
   let trackRnd = random(20261220);
   // 교양 선택 전용 난수(전공 과목, 성적 분포가 바뀌지 않게 분리)
   let liberalRnd = random(20261223);
+  // 졸업생 졸업 요건 보충 전용 난수(다른 난수를 쓰지 않아 재학생 데이터와 로드맵 순서가 바뀌지 않음)
+  const fillRnd = random(20261229);
   // 책자 3개 연도의 2학기에 모두 열린 3학점 선택필수교양
   const liberalElectives = data.courses.filter((c) => c.liberalArea && c.credits === 3 &&
     [2024, 2025, 2026].every((y) => c.offeredTerms.some((o) => o.academicYear === y && o.termCode === "2")));
@@ -152,7 +154,8 @@ export function buildDummyStudents(data) {
     const cohort = extra ? 4 : Math.floor(i / 10); // 0~3: 1~4학년, 4: 졸업생
     const isAlumni = cohort === 4;
     const gradeLevel = isAlumni ? null : cohort + 1;
-    const admissionYear = extra?.admissionYear ?? (isAlumni ? 2018 + (i % 5) : CURRENT_YEAR - cohort);
+    // 졸업생은 19~22학번(교양 28학점·3영역 요건이 같은 구간, 학업이수가이드 17쪽)
+    const admissionYear = extra?.admissionYear ?? (isAlumni ? 2019 + (i % 4) : CURRENT_YEAR - cohort);
     const tracks = extra ? extra.chooseTracks() : chooseTracks(department);
     const hasTracks = gradeLevel !== 1; // 트랙은 2학년 진학 때 선택
     const displayName = extra?.displayName ?? SURNAMES[(i * 7) % 10] + NAME_FIRST[i % 10] + NAME_SECOND[(Math.floor(i / 10) + 3 * (i % 10)) % 10];
@@ -217,6 +220,58 @@ export function buildDummyStudents(data) {
     add(english + pick([1, 2, 3], liberalRnd), 1, "1", "LIBERAL_REQUIRED", null);
     add(pick(liberalElectives, liberalRnd).code, 1, "2", "LIBERAL_DISTRIBUTION", null);
 
+    // 졸업생은 졸업 요건을 모두 채운 상태로 보충(트랙별 전기 3·전필 15·전선 21, 교양 28·3영역, 총 130)
+    if (isAlumni) {
+      const creditsOf = (code) => courseByCode.get(code)?.credits ?? 3;
+      // 학기 상한 18학점 안에서 빈 학기에 배치(개설 학기가 한쪽뿐이면 그 학기만)
+      const place = (code, category, track) => {
+        if (plan.has(code)) return false;
+        const credits = creditsOf(code);
+        const terms = onlyTerm(code) ? [onlyTerm(code)] : ["1", "2"];
+        const slots = [];
+        for (let y = 1; y <= 4; y++) {
+          for (const t of terms) if ((load.get(`${y}-${t}`) ?? 0) + credits <= CREDIT_LIMITS[t].limit) slots.push([y, t]);
+        }
+        if (slots.length === 0) return false;
+        const [y, t] = slots[Math.floor(fillRnd() * slots.length)];
+        load.set(`${y}-${t}`, (load.get(`${y}-${t}`) ?? 0) + credits);
+        plan.set(code, { year: y, term: t, category, track, fill: true });
+        return true;
+      };
+      const planned = (pred) => [...plan].filter(([, p]) => pred(p)).reduce((sum, [code]) => sum + creditsOf(code), 0);
+      const fillShuffle = (list) => list.map((v) => [fillRnd(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+      for (const t of tracks) {
+        const rules = rulesOf(t).filter((r) => !courseByCode.get(r.course)?.name.endsWith("(IPP)"));
+        for (const [category, need] of [["MAJOR_BASIC", 3], ["MAJOR_REQUIRED", 15], ["MAJOR_ELECTIVE", 21]]) {
+          for (const r of fillShuffle(rules.filter((r) => r.category === category))) {
+            if (planned((p) => p.track === t && p.category === category) >= need) break;
+            place(r.course, category, t);
+          }
+        }
+      }
+      // 선택필수교양 4영역 이상, 교양 합계 30학점 이상(요건 28에 여유)
+      const distribution = data.courses.filter((c) => c.liberalCategory === "LIBERAL_DISTRIBUTION" && c.credits === 3);
+      const areas = () => new Set([...plan.keys()].map((code) => courseByCode.get(code)).filter((c) => c?.liberalCategory === "LIBERAL_DISTRIBUTION").map((c) => c.liberalArea));
+      const liberal = () => planned((p) => p.category.startsWith("LIBERAL"));
+      for (const c of fillShuffle(distribution)) {
+        if (areas().size >= 4 && liberal() >= 30) break;
+        if (areas().size < 4 && areas().has(c.liberalArea)) continue;
+        place(c.code, "LIBERAL_DISTRIBUTION", null);
+      }
+      // 총 132학점까지 교양 자율선택 2과목, 이어서 다른 트랙 전공과목(일반선택, 인정 트랙 없음)
+      const total = () => planned(() => true);
+      for (const c of fillShuffle(data.courses.filter((c) => c.liberalCategory === "LIBERAL_GENERAL" && c.credits === 3)).slice(0, 2)) {
+        place(c.code, "LIBERAL_GENERAL", null);
+      }
+      const ownCourses = new Set(tracks.flatMap((t) => rulesOf(t).map((r) => r.course)));
+      const others = [...new Set(data.rules.filter((r) => !ownCourses.has(r.course)).map((r) => r.course))]
+        .filter((code) => !courseByCode.get(code)?.name.endsWith("(IPP)"));
+      for (const code of fillShuffle(others)) {
+        if (total() >= 132) break;
+        place(code, "GENERAL_ELECTIVE", null);
+      }
+    }
+
     // 확정 학기 안이면 성적 원장, 아니면 로드맵 계획 카드
     const items = [];
     let retakes = 0;
@@ -226,8 +281,12 @@ export function buildDummyStudents(data) {
       const termCode = index % 2 === 0 ? "1" : "2";
       if (index < doneTerms.length) {
         const [takenYear, term] = doneTerms[index];
-        let letter = TRACK_GATE[p.track] === code ? pick(GATE_GRADES) : grade();
+        // 보충 과목 성적은 보충 전용 난수로(기존 난수 순서를 지켜 다른 계정 데이터가 바뀌지 않게), 재수강 대상 성적 없이
+        let letter = p.fill ? GATE_GRADES[Math.floor(fillRnd() * GATE_GRADES.length)]
+          : TRACK_GATE[p.track] === code ? pick(GATE_GRADES) : grade();
         if (RETAKE_GRADES.has(letter) && ++retakes > MAX_RETAKE_PER_STUDENT) letter = pick(["B+", "B0"]);
+        // 졸업생은 F 과목을 재수강해 통과한 것으로 보고 C0(졸업 요건을 채운 상태 유지)
+        if (isAlumni && letter === "F") letter = "C0";
         records.push([loginId, code, takenYear, term, letter, p.category, hasTracks ? p.track : null]);
       }
       items.push([planYear, termCode, code]);
@@ -239,6 +298,8 @@ export function buildDummyStudents(data) {
       let earned = Math.round(rnd() * 20) * 10;
       if (!extra && CARRYOVER_POINTS[i] && k === 1) earned = CARRYOVER_POINTS[i];
       if (!extra && CARRYOVER_POINTS[i] && k === 2) earned = 100;
+      // 졸업생은 800pt 를 채운 상태: 학기마다 100~200pt(난수 값은 그대로 쓰고 범위만 바꿈)
+      else if (isAlumni && !(CARRYOVER_POINTS[i] && !extra && k === 1)) earned = 100 + Math.round(earned / 20) * 10;
       points.push([loginId, Math.floor(rnd() * data.extracurricular.length), y, t, earned]);
     }
 
@@ -298,7 +359,7 @@ export function buildDummyStudents(data) {
     makePerson(50 + k, {
       loginId: `alumni-${String(k + 1).padStart(3, "0")}`,
       department,
-      admissionYear: 2016 + (k % 6),
+      admissionYear: 2019 + (k % 4),
       displayName: SURNAMES[(k * 3) % 10] + NAME_FIRST[(k + 5) % 10] + NAME_SECOND[(k * 7 + 2) % 10],
       job,
       // 보충분은 공개 목록(30개 이하)이 길어지지 않게 대부분 친구 공개, 8명에 1명꼴로 익명 공개

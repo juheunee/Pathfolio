@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadAcademicData } from "../db/academic-data.js";
 import { ALT_JOB_BY_TRACK, buildDummyStudents, JOB_BY_TRACK } from "../db/dummy-students.js";
-import { computePoints } from "../src/graduation.js";
+import { buildRequirements, computeGraduation, computePoints } from "../src/graduation.js";
 
 const data = loadAcademicData();
 const dummy = buildDummyStudents(data);
@@ -141,4 +141,46 @@ test("1트랙 직무마다 졸업생이 3명 이상이라 직무별 선배 마�
     // 모바일 앱 개발자는 시연 졸업생(demo-alumni)까지 합치면 1명 더
     assert.ok(count >= 3, `${job} ${count}`);
   }
+});
+
+test("졸업생 50명은 19~22학번이고 졸업 요건을 모두 채움(트랙별 전기·전필·전선, 교양 28·3영역, 총 130, 비교과 800)", () => {
+  // seed.js 의 19~23학번 요건(학업이수가이드 14·17·25쪽)과 같은 값
+  const requirements = buildRequirements([
+    ["CREDITS", "TOTAL", 130], ["CREDITS", "MAJOR", 78], ["CREDITS", "GENERAL_ELECTIVE", 21], ["POINTS", "EXTRACURRICULAR", 800],
+    ["CREDITS", "LIBERAL", 28], ["MIN_AREAS", "LIBERAL_DISTRIBUTION", 3],
+    ["TRACK_CREDITS", "TOTAL", 39], ["TRACK_CREDITS", "MAJOR_BASIC", 3], ["TRACK_CREDITS", "MAJOR_REQUIRED", 15], ["TRACK_CREDITS", "MAJOR_ELECTIVE", 21],
+  ].map(([requirementType, targetKey, requiredValue]) => ({ requirementType, targetKey, requiredValue })));
+  const course = new Map(data.courses.map((c) => [c.code, c]));
+  const alumni = dummy.accounts.filter((a) => a.role === "ALUMNI");
+  assert.equal(alumni.length, 50);
+  for (const a of alumni) {
+    assert.ok(a.admissionYear >= 2019 && a.admissionYear <= 2022, a.loginId);
+    const records = dummy.records.filter((r) => r[0] === a.loginId).map(([, code, takenYear, termCode, gradeLetter, recordCategory, recognizedTrackId]) => ({
+      courseId: code, courseCode: code, courseName: course.get(code).name, takenYear, termCode, gradeLetter, recordCategory, recognizedTrackId,
+      earnedCredits: gradeLetter === "F" ? 0 : course.get(code).credits, liberalArea: course.get(code).liberalArea ?? null,
+    }));
+    assert.ok(records.every((r) => r.gradeLetter !== "F"), a.loginId);
+    const points = computePoints(
+      dummy.points.filter((p) => p[0] === a.loginId).map(([, , earnedYear, termCode, earnedPoints]) => ({ earnedYear, termCode, earnedPoints, categoryName: "A" })),
+      { admissionYear: a.admissionYear, currentOrdinal: null },
+    );
+    const result = computeGraduation({
+      requirements, records, plannedCourses: [], points,
+      tracks: [{ id: a.primaryTrack, name: a.primaryTrack }, { id: a.secondaryTrack, name: a.secondaryTrack }],
+    });
+    const missing = result.requirements.filter((r) => r.required != null && r.actual < r.required).map((r) => r.key);
+    assert.deepEqual(missing, [], a.loginId);
+    assert.equal(result.eligibleActual, true, a.loginId);
+  }
+});
+
+test("졸업생 보충 과목도 학기당 18학점을 넘지 않음", () => {
+  const credits = new Map(data.courses.map((c) => [c.code, c.credits]));
+  const load = new Map();
+  for (const [loginId, code, year, term] of dummy.records) {
+    if (roleOf[loginId] !== "ALUMNI") continue;
+    const key = `${loginId}-${year}-${term}`;
+    load.set(key, (load.get(key) ?? 0) + credits.get(code));
+  }
+  for (const [key, value] of load) assert.ok(value <= 18, `${key}: ${value}학점`);
 });
