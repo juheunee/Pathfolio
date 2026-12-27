@@ -51,9 +51,9 @@ CREATE USER pathfolio IDENTIFIED BY "<앱 계정 비밀번호>" DEFAULT TABLESPA
 GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE VIEW, CREATE PROCEDURE, CREATE TRIGGER TO pathfolio;
 ```
 
-### 2-3. 스키마와 시연 데이터(작업 PC)
+### 2-3. 스키마와 시연 데이터
 
-무료 Render에는 셸이 없어 PC에서 ADB로 직접 실행한다. 시드는 DB의 모든 데이터를 지우고 다시 넣으므로 처음 한 번만 실행한다.
+2-4의 Start Command가 서버를 시작하기 전에 스키마와 시연 데이터를 넣으므로 따로 할 일은 없다. 무료 Render에는 셸이 없어, 직접 넣어야 할 때(예: `DEMO_PASSWORD`를 바꾼 뒤)만 PC에서 아래 명령을 실행한다. 시드는 DB의 모든 데이터를 지우고 다시 넣는다.
 
 ```powershell
 node --env-file=server/.env.render server/db/migrate.js
@@ -74,7 +74,7 @@ node --env-file=server/.env.render server/db/seed.js
 | Branch | `main` |
 | Root Directory | 비워 둠 |
 | Build Command | `npx --yes pnpm@12 install --frozen-lockfile --filter server` |
-| Start Command | `node server/db/migrate.js && node server/src/index.js`(새 마이그레이션 적용 후 서버 시작) |
+| Start Command | `node server/db/migrate.js && node server/db/seed.js --if-changed && node server/src/index.js`(새 마이그레이션, 바뀐 시드 적용 후 서버 시작) |
 | Instance Type | Free |
 | Health Check Path | `/api/v1/health` |
 
@@ -122,7 +122,10 @@ main에 병합되면 화면은 Vercel이, API 서버는 GitHub Actions의 `deplo
 - 새 마이그레이션은 Render가 서버를 시작하기 전에 적용한다. 이미 적용한 파일은 건너뛴다.
 - 마이그레이션이 실패하면 새 서버를 시작하지 않아 배포가 실패로 끝나고 이전 버전이 계속 응답한다.
 - 이전 버전이 잠시 새 스키마로 동작하므로 마이그레이션은 칸, 테이블 추가처럼 기존 코드가 깨지지 않는 변경으로 작성한다.
-- 시드는 사용자 데이터를 지우므로 자동으로 실행하지 않는다.
+- 시드 파일(`server/db`의 `.js`, `.json`. `migrate.js`, `community-fixture.js` 제외)이 바뀐 배포에서는 **DB의 모든 데이터를 지우고** 새 시드로 다시 채운다. 사이트에서 만든 로드맵, 글도 지워지고 로그인이 풀린다. 주석만 바꿔도 바뀐 것으로 본다.
+- 시드 파일이 그대로면 배포하거나 서버가 잠들었다 깨어나도 데이터를 유지한다. 마지막으로 넣은 시드의 지문은 `schema_migrations`의 `seed:` 행에 있다.
+- 시드는 한 트랜잭션이라 중간에 실패하면 기존 데이터가 그대로 남고, 배포가 실패로 끝나 이전 버전이 계속 응답한다.
+- 사이트에서 만든 데이터를 지켜야 하는 기간(심사, 시연)에는 Start Command에서 `node server/db/seed.js --if-changed && ` 부분을 뺀다. 그동안 바뀐 시드는 다시 넣은 뒤 첫 배포에서 반영된다.
 - 자동 배포가 안 되면 Render에서 Manual Deploy, Deploy latest commit을 실행한다.
 
 ## 6. 문제 해결
@@ -130,6 +133,7 @@ main에 병합되면 화면은 Vercel이, API 서버는 GitHub Actions의 `deplo
 - 서버 로그: Render 서비스 화면의 Logs
 - `[DB 연결 오류]`: ADB가 정지됐는지(7일 동안 쓰지 않으면 정지, 콘솔에서 Start), Access control list에 Render IP 대역이 있는지, 접속 문자열이 전부 들어갔는지 확인
 - 배포 기록에 `마이그레이션 완료` 없이 `ORA-` 오류: 마이그레이션 실패. Oracle은 DDL을 문장마다 확정하므로 앞 문장이 남아 있을 수 있어, 적용된 문장을 확인해 DB를 정리한 뒤 다시 배포
+- 배포 기록에 `마이그레이션 완료` 뒤 `시드 완료`나 `시드 변경 없음`이 없이 오류: 시드 실패. 기존 데이터는 그대로이므로 원인을 고쳐 다시 배포
 - `deploy-api` 작업 실패: `RENDER_DEPLOY_HOOK_URL` 등록 여부와 주소 확인
 - PC에서 migrate가 접속하지 못함: 인터넷이 바뀌면 PC IP도 바뀌므로 Access control list에 현재 IP를 다시 추가
 - 첫 접속이 느림: 무료 서비스는 15분 동안 요청이 없으면 잠들고 다시 켜지는 데 약 1분. 시연 직전에 미리 접속
