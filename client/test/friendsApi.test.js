@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeRelation, comparison, friendError, issueInvite, listFriends, previewInvite, secondsLeft, sendRequest, sharing, validCode } from '../src/friendsApi.js';
+import { changeRelation, comparison, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, validCode } from '../src/friendsApi.js';
 
 const auth = { token: 'test' };
 const code = 'aZ_-'.repeat(5) + '01';
@@ -77,4 +77,21 @@ test('코드 원문을 포함할 수 있는 서버 메시지는 화면에 전달
   for (const status of [400, 404, 409, 429, 500, 0]) {
     assert.ok(!friendError({ status, message: code }, true).includes(code));
   }
+});
+
+test('포커스 복귀 시 목록 한 번으로 공유 철회를 반영하고 이탈하면 구독을 해제한다', async t => {
+  const target = Object.assign(new EventTarget(), { document: new EventTarget() });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const items = ['1', '2'].map(id => ({ id, timetableSharing: { canView: false } }));
+  const calls = fixture(t, [[200, { items, nextCursor: null }]]);
+  let page;
+  const unsubscribe = refreshOnFocus(target, () => { page = listFriends(auth, 'friends'); });
+  target.dispatchEvent(new Event('focus'));
+  target.document.dispatchEvent(new Event('visibilitychange'));
+  t.mock.timers.tick(100);
+  assert.deepEqual((await page).items, items);
+  unsubscribe();
+  target.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(100);
+  assert.equal(calls.length, 1);
 });
