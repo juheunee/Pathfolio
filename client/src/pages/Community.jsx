@@ -6,6 +6,7 @@ import { Byline, date, Feedback, Tags, TrackOptions, useRead } from '../componen
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
+import Friends from './Friends.jsx';
 import './community.css';
 
 export default function Community({ profile, token, onUnauthenticated }) {
@@ -14,7 +15,8 @@ export default function Community({ profile, token, onUnauthenticated }) {
   const { pathname, search } = useLocation();
   const back = '/community' + search;
   const tracks = useRead(/^\/community\/?$|\/(write|edit)\/?$/.test(pathname) ? '/tracks' : null, auth);
-  const { restrictedUntil: until, warning } = useRead('/community/status', auth).data ?? {};
+  const friends = /^\/community\/friends\/?$/.test(pathname);
+  const { restrictedUntil: until, warning } = useRead(friends ? null : '/community/status', auth).data ?? {};
   const props = { profile, auth, tracks, back, restricted: !!until };
   return <div className="community">
     {until && <p role="status" className="cm-restricted">
@@ -25,6 +27,7 @@ export default function Community({ profile, token, onUnauthenticated }) {
       커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글을 작성할 수 없습니다.</p>}
     <Routes>
       <Route index element={<Feed {...props} position={position} />} />
+      <Route path="friends" element={<Friends key={profile.id} auth={auth} />} />
       <Route path="write" element={<CommunityForm {...props} />} />
       <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} restricted={!!until} />} />
       <Route path="posts/:postId/edit" element={<CommunityForm key={pathname} {...props} />} />
@@ -138,7 +141,10 @@ function Feed({ auth, profile, tracks, position, restricted }) {
       <div><div className="cm-section">커뮤니티 {trackLabel(profile, selected) && <span className="badge">{trackLabel(profile, selected)}</span>}</div>
         <h1 tabIndex={-1}>{all ? '전체 게시글' : name ?? (tracks.data ? '트랙 확인 필요' : '트랙 게시판')}</h1>
       </div>
-      {!restricted && <Link className="button" to={write}>글쓰기</Link>}
+      <div className="friend-actions">
+        <Link className="button secondary" to="/community/friends" state={{ boardSearch: search }}>친구 관리</Link>
+        {!restricted && <Link className="button" to={write}>글쓰기</Link>}
+      </div>
       <p>수강 정보부터 프로젝트와 진로 고민까지 함께 나눠보세요.</p>
     </header>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
