@@ -28,7 +28,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
   await t.test('직접 접근한 탭만 선택하고 코드 발급 전에는 코드를 표시하지 않는다', () => {
     const received = page('/community/friends?view=received');
     assert.match(received, /aria-pressed="true">받은 요청/);
-    assert.match(received, /친구 공개 로드맵/);
+    assert.match(received, /비공개 로드맵은 볼 수 없어요.*시간표는 별도로/);
     const add = page('/community/friends?view=add');
     assert.match(add, /초대 코드 발급/);
     assert.doesNotMatch(add, /코드 복사|친구 요청<\/button>/);
@@ -49,7 +49,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
     } });
     assert.match(out, /role="switch" aria-checked="true" aria-label="사용자 12에게 내 시간표 공유"/);
     assert.match(out, /조회 불가/);
-    assert.doesNotMatch(out, /비교 가능/);
+    assert.doesNotMatch(out, /비교 가능|상태 확인/);
     assert.match(out, /친구 삭제/);
   });
 });

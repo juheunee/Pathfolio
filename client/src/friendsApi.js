@@ -51,3 +51,19 @@ export function friendError(error, invite = false) {
   if (!error.status) return '서버에 연결하지 못했어요. 연결 상태를 확인해 주세요.';
   return '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
+
+export function refreshOnFocus(target, refresh) {
+  const { document } = target;
+  let timer;
+  function schedule() {
+    clearTimeout(timer);
+    if (!document.hidden) timer = setTimeout(refresh, 60);
+  }
+  target.addEventListener('focus', schedule);
+  document.addEventListener('visibilitychange', schedule);
+  return () => {
+    clearTimeout(timer);
+    target.removeEventListener('focus', schedule);
+    document.removeEventListener('visibilitychange', schedule);
+  };
+}

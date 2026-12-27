@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import FriendInvite from '../components/FriendInvite.jsx';
-import { changeRelation, comparison, friendError, listFriends, sharing } from '../friendsApi.js';
+import { changeRelation, comparison, friendError, listFriends, refreshOnFocus, sharing } from '../friendsApi.js';
 import './friends.css';
 
 const views = { friends: '내 친구', received: '받은 요청', sent: '보낸 요청', add: '친구 추가' };
@@ -52,7 +52,6 @@ export function FriendRow({ item, disabled, act }) {
       <button className="friend-switch" role="switch" aria-checked={state.sharingWithFriend}
         aria-label={user.label + '에게 내 시간표 공유'} disabled={disabled}
         onClick={() => act(item, state.sharingWithFriend ? 'OFF' : 'ON')}>내 시간표 공유<span /></button>
-      <button className="cm-link" disabled={disabled} onClick={() => act(item, 'CHECK')}>상태 확인</button>
       <button className="cm-link cm-danger" disabled={disabled} onClick={() => act(item, 'REMOVE')}>친구 삭제</button>
     </div>
   </li>;
@@ -120,6 +119,13 @@ export default function Friends({ auth }) {
     if (view !== 'add') load(view);
   }, [view, load]);
 
+  useEffect(() => {
+    if (view === 'add') return;
+    return refreshOnFocus(window, () => {
+      if (!actionController.current) load(view);
+    });
+  }, [view, load]);
+
   function invalidate() {
     Object.values(controllers.current).forEach(c => c.abort());
     setLists({});
@@ -148,18 +154,13 @@ export default function Friends({ auth }) {
     const options = { ...auth, signal: controller.signal };
     setBusy(true);
     try {
-      if (['ON', 'OFF', 'CHECK'].includes(action)) {
-        const enabled = action === 'CHECK' ? undefined : action === 'ON';
-        const latest = await sharing(options, id, enabled);
+      if (action === 'ON' || action === 'OFF') {
+        const latest = await sharing(options, id, action === 'ON');
         if (controller.signal.aborted) return;
         setLists(prev => !prev.friends ? prev : { ...prev, friends: { ...prev.friends,
           items: prev.friends.items.map(row => row.id === id ? { ...row, timetableSharing: latest } : row),
         } });
-        const changed = ['sharingWithFriend', 'sharedByFriend', 'canView', 'canCompare']
-          .some(key => latest[key] !== item.timetableSharing[key]);
-        setNotice(action === 'CHECK'
-          ? changed ? '다른 곳에서 변경된 공유 상태를 반영했어요.' : '최신 공유 상태를 확인했어요.'
-          : latest.sharingWithFriend ? '시간표를 공유했어요.' : '시간표 공유를 중지했어요.');
+        setNotice(latest.sharingWithFriend ? '시간표를 공유했어요.' : '시간표 공유를 중지했어요.');
       } else {
         await changeRelation(options, id, action);
         if (controller.signal.aborted) return;
@@ -201,7 +202,7 @@ export default function Friends({ auth }) {
     {view === 'add' ? <FriendInvite auth={auth} openList={openList} invalidate={invalidate} />
       : <section className="panel friend-stack" aria-label={views[view]}>
         {view === 'friends' && <p>2026학년도 2학기 시연 시간표 · 공유는 친구별로 설정해요.</p>}
-        {view === 'received' && <p>수락하면 서로 친구 공개 로드맵을 볼 수 있어요. 시간표는 별도로 공유해야 해요.</p>}
+        {view === 'received' && <p>수락해도 비공개 로드맵은 볼 수 없어요. 시간표는 별도로 공유해야 해요.</p>}
         {current.items.length > 0 && <ul className="friend-list">
           {current.items.map(item => <Row key={item.id} item={item} disabled={busy || current.loading} act={act} />)}
         </ul>}
