@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { friendError, listFriends } from '../friendsApi.js';
 import { loadTimetable } from '../timetableApi.js';
-import { commonGaps, days, duration, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
+import { commonGaps, comparisonView, days, duration, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
 import WeekGrid from '../components/WeekGrid.jsx';
 import './timetable.css';
 
@@ -86,13 +86,11 @@ function Summary({ result, courses, selected, choose }) {
   </aside>;
 }
 
-function Board({ mine, friend, access }) {
+function Board({ mine, friend, access, result, view, setView }) {
   const paired = Boolean(mine && friend && access?.canCompare === true);
   const sameTerm = paired && mine.academicYear === friend.academicYear && mine.termCode === friend.termCode;
-  const [mode, setMode] = useState(sameTerm ? 'overlay' : friend ? 'friend' : 'mine');
-  const [chosen, setChosen] = useState(null);
+  const { mode, chosen } = view;
   const wrap = useRef(null);
-  const result = useMemo(() => commonGaps(mine, friend, access), [mine, friend, access]);
   const comparing = mode === 'overlay' || mode === 'side';
   const courses = comparing ? sharedCourses(mine.items, friend.items) : [];
   const visible = [
@@ -105,7 +103,7 @@ function Board({ mine, friend, access }) {
   const selected = chosen ?? result?.longest;
 
   function choose(slot) {
-    setChosen(slot);
+    setView({ ...view, chosen: slot });
     const cell = wrap.current.querySelector('[data-day="' + slot.day + '"]');
     const mark = [...cell.querySelectorAll('.tt-gap')].find(el => el.dataset.start === String(slot.start));
     mark?.scrollIntoView({ block: 'center', inline: 'center' });
@@ -114,7 +112,7 @@ function Board({ mine, friend, access }) {
   return <div className="tt-board" ref={wrap}>
     <div className="tt-tools">
       {paired ? <div className="tt-modes" role="group" aria-label="표시 방식">
-        {modes.map(name => <button key={name} aria-pressed={name === mode} onClick={() => setMode(name)}>{labels[name]}</button>)}
+        {modes.map(name => <button key={name} aria-pressed={name === mode} onClick={() => setView({ ...view, mode: name })}>{labels[name]}</button>)}
       </div> : <h2>{labels[mode]}</h2>}
       <div className="tt-key">
         {mode !== 'friend' && <span>내 수업</span>}
@@ -147,24 +145,26 @@ function Board({ mine, friend, access }) {
 export default function Timetable({ auth }) {
   const { friendshipId: id } = useParams();
   const { token, onUnauthenticated } = auth;
+  const [view, setView] = useState(null);
   const [data, setData] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    let controller, cached;
+    let controller;
     async function read() {
       controller?.abort();
       controller = new AbortController();
       const { signal } = controller;
       setData(null);
       try {
-        const next = await loadTimetable({ token, onUnauthenticated, signal }, id, cached);
+        const next = await loadTimetable({ token, onUnauthenticated, signal }, id);
         if (!signal.aborted) {
-          cached = next;
-          setData(next);
+          const result = commonGaps(next.mine, next.friend, next.access);
+          setView(previous => comparisonView(previous, next, result));
+          setData({ ...next, result });
         }
       } catch (e) {
         if (signal.aborted) return;
-        cached = null;
+        setView(null);
         setData(e.status === 404 || e.status === 403 ? { unavailable: true } : { error: friendError(e) });
       }
     }
@@ -191,7 +191,7 @@ export default function Timetable({ auth }) {
   return <div className="tt-page">
     <header>
       <div><Link className="cm-back" to={home}>← 친구 관리</Link>
-        <h1 tabIndex={-1}>주간 시간표 <small>2026학년도 2학기 · 서울 시간</small></h1></div>
+        <h1 tabIndex={-1}>주간 시간표 <small>2026학년도 2학기</small></h1></div>
       <FriendPicker auth={auth} id={id} access={access} />
     </header>
     {access && <div className="tt-status">
@@ -207,7 +207,7 @@ export default function Timetable({ auth }) {
       : access && !access.canView ? <p className="panel">친구가 시간표를 공유해야 볼 수 있어요. 서로 공유하면 비교할 수 있어요.</p>
       : <>
         {access && !access.canCompare && <p>내 시간표도 이 친구에게 공유하면 비교할 수 있어요.</p>}
-        <Board {...data} />
+        <Board {...data} view={view} setView={setView} />
       </>}
   </div>;
 }

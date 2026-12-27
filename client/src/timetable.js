@@ -117,3 +117,16 @@ export function lanes(blocks) {
   finish();
   return result;
 }
+
+// 계정과 친구가 바뀌면 상위 라우트의 key가 바뀌어 선택도 새로 시작한다.
+export function comparisonView(previous, { mine, friend, access }, result) {
+  if (!mine || !friend || !access?.canCompare || mine.academicYear !== friend.academicYear ||
+      mine.termCode !== friend.termCode) return { mode: friend ? 'friend' : 'mine' };
+  const { academicYear, termCode } = mine;
+  const initial = { academicYear, termCode, mode: 'overlay' };
+  if (previous?.academicYear !== academicYear || previous.termCode !== termCode) return initial;
+  const gap = previous.chosen;
+  const chosen = gap && result?.gaps.find(slot =>
+    slot.day === gap.day && slot.start === gap.start && slot.end === gap.end);
+  return { ...initial, mode: previous.mode, chosen };
+}

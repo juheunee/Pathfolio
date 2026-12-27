@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commonGaps, gapsForDay, lanes, mergeIntervals, minutes, overlayBlocks, sessions, sharedCourses } from '../src/timetable.js';
+import { commonGaps, comparisonView, gapsForDay, lanes, mergeIntervals, minutes, overlayBlocks, sessions, sharedCourses } from '../src/timetable.js';
 import { loadTimetable } from '../src/timetableApi.js';
 
 const access = { canCompare: true, canView: true };
@@ -92,9 +92,9 @@ test('같은 분반의 같은 회차만 함께 표시하고 동시간 다른 수
   assert.deepEqual(overlayBlocks(a, b).map(x => x.owner), ['나', '친구']);
 });
 
-test('권한 조회 실패 시 보관 중인 친구 시간표를 반환하지 않는다', async t => {
+test('권한 조회 실패 시 친구 시간표를 반환하지 않는다', async t => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 }));
-  await assert.rejects(loadTimetable({}, '81', { mine: table(), friend: table(), access }), { status: 404 });
+  await assert.rejects(loadTimetable({}, '81'), { status: 404 });
 });
 
 test('관계 ID로 조회하고 포커스 재확인 시 철회된 시간표를 재사용하지 않는다', async t => {
@@ -104,15 +104,39 @@ test('관계 ID로 조회하고 포커스 재확인 시 철회된 시간표를 �
     urls.push(url);
     return Response.json(url.endsWith('sharing') ? state : table());
   });
-  const initial = await loadTimetable({}, '81');
+  await loadTimetable({}, '81');
   assert.deepEqual(urls, ['/api/v1/friends/81/timetable-sharing', '/api/v1/friends/81/timetable', '/api/v1/me/timetable']);
-  await loadTimetable({}, '81', initial);
-  assert.equal(urls.length, 4);
+  await loadTimetable({}, '81');
+  assert.equal(urls.length, 6);
   state = { canCompare: false, canView: true };
-  const single = await loadTimetable({}, '81', initial);
+  const single = await loadTimetable({}, '81');
   assert.ok(single.friend && !single.mine);
   state = { canCompare: false, canView: false };
-  assert.deepEqual(await loadTimetable({}, '81', single), { access: state });
-  assert.equal(urls.length, 7);
+  assert.deepEqual(await loadTimetable({}, '81'), { access: state });
+  assert.equal(urls.length, 9);
   assert.deepEqual(await loadTimetable({}, '../bad'), { unavailable: true });
+});
+
+test('복귀 후 같은 학기와 요일·시작·종료가 같은 공강만 최신 결과에서 복원한다', () => {
+  const pair = { mine: table(), friend: table(), access };
+  const result = commonGaps(pair.mine, pair.friend, access);
+  const chosen = result.gaps[1];
+  for (const mode of ['side', 'overlay']) {
+    const view = { ...comparisonView(null, pair, result), mode, chosen: { ...chosen } };
+    const restored = comparisonView(view, pair, result);
+    assert.equal(restored.mode, mode);
+    assert.equal(restored.chosen, chosen);
+    for (const key of ['day', 'start', 'end']) {
+      const changed = { ...chosen, [key]: chosen[key] + 1 };
+      assert.equal(comparisonView(view, pair, { gaps: [changed] }).chosen, undefined);
+    }
+    assert.equal(comparisonView(view, pair, null).chosen, undefined);
+    assert.deepEqual(comparisonView(view, { access: { canView: false } }), { mode: 'mine' });
+    assert.deepEqual(comparisonView(view, { friend: table(), access: { canCompare: false } }), { mode: 'friend' });
+    for (const change of [{ academicYear: 2027 }, { termCode: '1' }]) {
+      const next = comparisonView({ ...view, ...change }, pair, result);
+      assert.equal(next.mode, 'overlay');
+      assert.equal(next.chosen, undefined);
+    }
+  }
 });
