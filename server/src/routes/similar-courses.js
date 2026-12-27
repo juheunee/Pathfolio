@@ -1,0 +1,90 @@
+// 유사 이수 학생 과목 추천(RECO-02). /api/v1/me 아래에 연결. 계산 규칙은 similar-courses.js
+import { Router } from "express";
+import { withConnection } from "../db.js";
+import { requireAuth } from "../auth.js";
+import { loadTrackRules } from "../graduation-store.js";
+import { groupCourses, similarCourses } from "../similar-courses.js";
+
+export const similarCoursesRouter = Router();
+similarCoursesRouter.use(requireAuth);
+
+const NOTICE = "이수 과목이 비슷한 학생들의 기록으로 계산한 참고용 추천입니다. 수강 전 개설 여부와 선수과목을 확인하세요.";
+
+// GET /api/v1/me/similar-courses: 이수 과목이 비슷한 학생들이 많이 들었지만 나는 아직 안 들은 과목
+similarCoursesRouter.get("/similar-courses", async (req, res) => {
+  const result = await withConnection(async (conn) => {
+    const [me] = (
+      await conn.execute(
+        `SELECT department_id AS "departmentId", actual_primary_track_id AS "primaryTrackId",
+                actual_secondary_track_id AS "secondaryTrackId"
+           FROM accounts WHERE id = :id`,
+        { id: req.accountId },
+      )
+    ).rows;
+    const mine = new Set(
+      (await conn.execute(`SELECT DISTINCT course_id AS "courseId" FROM academic_records WHERE account_id = :id`, { id: req.accountId })).rows.map(
+        (r) => r.courseId,
+      ),
+    );
+    // 비교 대상: 같은 학부의 재학생·졸업생(관리자, 비활성 계정, 본인 제외). 신원은 조회하지 않고 번호는 묶는 용도로만 사용
+    const rows = (
+      await conn.execute(
+        `SELECT DISTINCT r.account_id AS "accountId", r.course_id AS "courseId", a.is_sample AS "isSample"
+           FROM academic_records r JOIN accounts a ON a.id = r.account_id
+          WHERE a.role IN ('STUDENT', 'ALUMNI') AND a.status = 'ACTIVE' AND a.id <> :id
+            AND (:dept IS NULL OR a.department_id = :dept)`,
+        { id: req.accountId, dept: me?.departmentId ?? null },
+      )
+    ).rows;
+    const calc = similarCourses(mine, groupCourses(rows));
+
+    // 추천 과목 정보와 내 실제 트랙에서 무엇으로 인정되는지(가장 최근 교육과정 기준)
+    const courseIds = calc.items.map((i) => i.courseId);
+    const trackIds = [me?.primaryTrackId, me?.secondaryTrackId].filter((id) => id != null);
+    const courses = courseIds.length
+      ? (
+          await conn.execute(
+            `SELECT id AS "id", code AS "code", name AS "name", credits AS "credits" FROM courses
+              WHERE id IN (${courseIds.map((_, i) => ":c" + i).join(", ")})`,
+            Object.fromEntries(courseIds.map((id, i) => ["c" + i, id])),
+          )
+        ).rows
+      : [];
+    const tracks = trackIds.length
+      ? (
+          await conn.execute(
+            `SELECT id AS "id", name AS "name" FROM tracks WHERE id IN (${trackIds.map((_, i) => ":t" + i).join(", ")})`,
+            Object.fromEntries(trackIds.map((id, i) => ["t" + i, id])),
+          )
+        ).rows
+      : [];
+    const rules = trackIds.length && courseIds.length ? await loadTrackRules(conn, trackIds, courseIds) : [];
+
+    return {
+      reason: calc.reason,
+      peerCount: calc.peerCount,
+      minPeers: calc.minPeers,
+      minMyCourses: calc.minMyCourses,
+      myCourseCount: mine.size,
+      // 비교에 쓴 기록이 모두 시연용 가상 데이터인지
+      isSample: rows.length > 0 && rows.every((r) => r.isSample),
+      notice: NOTICE,
+      items: calc.items.map((item) => {
+        const course = courses.find((c) => c.id === item.courseId);
+        return {
+          course: { id: String(course.id), code: course.code, name: course.name, credits: course.credits },
+          count: item.count,
+          ratio: item.ratio,
+          recognitions: rules
+            .filter((r) => r.courseId === item.courseId)
+            .map((r) => ({
+              track: { id: String(r.trackId), name: tracks.find((t) => t.id === r.trackId)?.name ?? null },
+              category: r.category,
+              recommendedYear: r.recommendedYear ?? null,
+            })),
+        };
+      }),
+    };
+  });
+  res.json(result);
+});
