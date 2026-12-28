@@ -315,10 +315,8 @@ test("가져온 카드의 인정 트랙: 통째 복사본은 유지, 카드 1장
 });
 
 test("C+ 이하로 이수한 과목 카드는 재수강 카드로 가져오고, 이수 기록 없는 계정은 일반 카드로 가져옴", async () => {
-  // 시드 졸업생 PUBLIC 로드맵의 알고리즘(V020010) 카드, demo-enrolled 는 이 과목을 C+ 로 이수
-  const [alumni] = (await api(owner, "GET", "/public/roadmaps?authorType=ALUMNI")).body.items;
-  const detail = (await api(owner, "GET", `/shared/roadmaps/${alumni.id}`)).body;
-  const algorithm = detail.terms.flatMap((t) => t.items).find((i) => i.courseCode === "V020010");
+  // 시드 졸업생 공개 로드맵의 알고리즘(V020010) 카드, demo-enrolled 는 이 과목을 C+ 로 이수
+  const { item: algorithm } = await alumniCard(owner, "V020010");
 
   const mine = await createShared("PRIVATE");
   const retake = await importCard(owner, mine.id, { sourceItemId: algorithm.id, termId: mine.terms[0].id }, randomUUID());
@@ -348,16 +346,25 @@ test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는
   }
   assert.equal((await importCard(stranger, target.id, { sourceItemId: "999999", termId: firstTerm }, randomUUID())).status, 404);
 
-  // 시드 졸업생 PUBLIC 로드맵의 고급모바일프로그래밍(2학기에만 개설)을 1학기 칸에 넣으면 422, 기록 없음
-  const [alumni] = (await api(stranger, "GET", "/public/roadmaps?authorType=ALUMNI")).body.items;
+  // 시드 졸업생 공개 로드맵의 고급모바일프로그래밍(2학기에만 개설)을 1학기 칸에 넣으면 422, 기록 없음
+  const { roadmap: alumni, item: mobile } = await alumniCard(stranger, "V021006");
   const before = alumni.importCount;
-  const detail = (await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body;
-  const mobile = detail.terms.flatMap((t) => t.items).find((i) => i.courseCode === "V021006");
   const blocked = await importCard(stranger, target.id, { sourceItemId: mobile.id, termId: firstTerm }, randomUUID());
   assert.equal(blocked.status, 422);
   assert.equal(blocked.body.error.code, "COURSE_NOT_OFFERED");
   assert.equal((await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body.importCount, before);
 });
+
+// 공개 목록의 졸업생 로드맵 중 그 과목 카드가 있는 첫 로드맵(목록 순서는 시드 공개 범위에 따라 바뀔 수 있음)
+async function alumniCard(token, courseCode) {
+  const list = (await api(token, "GET", "/public/roadmaps?authorType=ALUMNI&limit=50")).body.items;
+  for (const roadmap of list) {
+    const detail = (await api(token, "GET", `/shared/roadmaps/${roadmap.id}`)).body;
+    const item = detail.terms.flatMap((t) => t.items).find((i) => i.courseCode === courseCode);
+    if (item) return { roadmap, item };
+  }
+  throw new Error(`공개 졸업생 로드맵에 ${courseCode} 카드가 없음. db:seed 필요`);
+}
 
 const recommend = (token, id, body) => api(token, "PATCH", `/admin/roadmaps/${id}`, body);
 
