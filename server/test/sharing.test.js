@@ -175,7 +175,7 @@ test("공개 목록 커서: 쪽을 넘기는 사이 새 공개 로드맵이 생�
   const first = (await api(friend, "GET", "/public/roadmaps?limit=2")).body;
   assert.equal(first.nextCursor, first.items[1].id);
   await createShared("PUBLIC", { showName: true }); // 첫 쪽을 본 뒤 맨 앞에 새 로드맵 추가
-  const rest = await listAll(friend, `&cursor=${first.nextCursor}`);
+  const rest = await listAll(friend, "", first.nextCursor);
   assert.deepEqual([...first.items, ...rest].map((r) => r.id), all);
 
   // 가져오기 수순은 모든 쪽을 이어 붙이면 전체 목록과 같음
@@ -356,9 +356,10 @@ test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는
 });
 
 // 공개 목록 전체를 쪽을 넘겨 모음(한 번에 최대 50개라 가상 공개 로드맵이 50개를 넘으면 한 쪽으로는 다 안 나옴)
-async function listAll(token, params = "") {
+// startCursor 를 주면 그 다음부터. cursor 는 주소에 한 번만 넣음(두 번 넣으면 400)
+async function listAll(token, params = "", startCursor = "") {
   const items = [];
-  let cursor = "";
+  let cursor = startCursor;
   do {
     const page = (await api(token, "GET", `/public/roadmaps?limit=50${params}${cursor && `&cursor=${cursor}`}`)).body;
     items.push(...page.items);
