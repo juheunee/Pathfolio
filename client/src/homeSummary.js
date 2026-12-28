@@ -22,6 +22,13 @@ export function graduationSummary(simulation) {
   };
 }
 
+// 진행률 막대의 취득, 남은 계획 비율(%). 필요 학점을 넘으면 100%까지만
+export function creditBar({ actual, withPlan, required }) {
+  if (!required || actual == null || withPlan == null) return null;
+  const percent = credits => Math.min(100, Math.round((credits / required) * 100));
+  return { earned: percent(actual), planned: Math.max(0, percent(withPlan) - percent(actual)) };
+}
+
 // 카드별로 따로 불러와 하나가 실패해도 나머지는 표시
 export async function loadEnrolledHome(auth) {
   const settle = p => p.then(data => ({ data }), error => ({ error }));
