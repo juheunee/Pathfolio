@@ -8,9 +8,10 @@ import { alumniCasesLink, careerGoals, graduationSummary, loadAlumniHome, loadEn
 import { goalKinds } from '../roadmapPlans.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import './home.css';
+import FreshmanSteps from '../components/FreshmanSteps.jsx';
 
 const modeContent = {
-  FRESHMAN: { title: '트랙을 살펴보고 첫 계획을 준비하세요', detail: '아직 실제 트랙을 선택하지 않았다면 내 로드맵에서 계획을 시작할 수 있습니다.' },
+  FRESHMAN: { title: '트랙을 살펴보고 첫 계획을 준비하세요', detail: '나에게 맞는 트랙을 찾고 조합을 비교한 뒤 로드맵을 만들어 보세요.' },
   ENROLLED: { title: '학기 계획을 이어가세요', detail: '본인 학적과 트랙을 확인하고 내 로드맵으로 이동하세요.' },
   JOB_SEEKER: { title: '졸업 후 진로 계획을 이어가세요', detail: '졸업 후 5년 목표를 정리하고, 공개하면 후배들의 진로 사례가 돼요.' },
 };
@@ -122,7 +123,7 @@ export default function Dashboard({ profile, token, onUnauthenticated }) {
     <ProfileStrip profile={profile} />
     {content ? <section className="callout split">
       <div><h2>{content.title}</h2><p>{content.detail}</p></div>
-      <Link to="/roadmaps" className="button">내 로드맵 →</Link>
+      {profile.effectiveMode === 'FRESHMAN' ? <FreshmanSteps /> : <Link to="/roadmaps" className="button">내 로드맵 →</Link>}
     </section> : <section className="panel" role="status">
       <h2>표시 모드를 확인할 수 없습니다</h2>
       <p>계정의 effectiveMode 값이 필요합니다. 관리자에게 문의해 주세요.</p>
