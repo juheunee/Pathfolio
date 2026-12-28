@@ -1,10 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canAdd, coursePlacement, courseQuery } from '../src/courseApi.js';
+import { canAdd, changeFilter, coursePlacement, courseQuery } from '../src/courseApi.js';
 
 test('검색어 공백 정리, 0학점과 커서 보존, 미지원 조건 제외', () => {
   assert.deepEqual(Object.fromEntries(courseQuery({ query: ' 한글 ', credits: '0', trackId: '', earned: true }, '9')),
     { query: '한글', limit: '20', credits: '0', cursor: '9' });
+});
+
+test('교양 구분과 트랙은 함께 고르지 않고, 영역은 선택필수교양에서만 유지', () => {
+  const major = { trackId: '1', category: 'MAJOR_REQUIRED' };
+  assert.deepEqual(changeFilter(major, 'category', 'LIBERAL_REQUIRED'), { trackId: '', category: 'LIBERAL_REQUIRED', liberalArea: '' });
+  assert.equal(changeFilter(major, 'category', 'MAJOR_ELECTIVE').trackId, '1');
+  assert.equal(changeFilter(major, 'trackId', '2').category, 'MAJOR_REQUIRED');
+
+  const area = { category: 'LIBERAL_DISTRIBUTION', liberalArea: '융합적 상상력' };
+  assert.equal(courseQuery(area).get('liberalArea'), '융합적 상상력');
+  assert.equal(changeFilter(area, 'termCode', '1').liberalArea, '융합적 상상력');
+  assert.equal(changeFilter(area, 'trackId', '').category, 'LIBERAL_DISTRIBUTION');
+  assert.deepEqual(changeFilter(area, 'trackId', '2'), { trackId: '2', category: '', liberalArea: '' });
+  assert.equal(changeFilter(area, 'category', 'LIBERAL_GENERAL').liberalArea, '');
 });
 
 test('경고만 허용하고 차단 또는 불완전한 판정은 저장하지 않는다', () => {

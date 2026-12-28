@@ -3,9 +3,9 @@ import { useCourseHistory } from '../components/CourseStatus.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { getMyRoadmaps, getRoadmap, getTracks } from '../api.js';
-import { searchCourses } from '../courseApi.js';
+import { changeFilter, searchCourses } from '../courseApi.js';
 import { buildBoard } from '../roadmapBoard.js';
-import { CATEGORY_LABELS, TERM_LABELS } from '../trackInfo.js';
+import { CATEGORY_LABELS, LIBERAL_AREAS, LIBERAL_LABELS, TERM_LABELS } from '../trackInfo.js';
 import PageTitle from '../components/PageTitle.jsx';
 import CourseDetail, { CourseInfo } from '../components/CourseDetail.jsx';
 
@@ -23,25 +23,37 @@ function useLoad(load, dependencies) {
     <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p> };
 }
 
+const options = labels => Object.entries(labels).map(([id, name]) => <option key={id} value={id}>{name}</option>);
+
 function Filters({ filters, change, tracks, compose }) {
-  function select(key, label, options) {
+  function select(key, label, children) {
     return <label className="field">{label}
-      <select value={filters[key] || ''} onChange={e => change({ ...filters, [key]: e.target.value })}>
+      <select value={filters[key] || ''} onChange={e => change(changeFilter(filters, key, e.target.value))}>
         <option value="">전체</option>
-        {Object.entries(options).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        {children}
       </select>
     </label>;
   }
   return <div className="course-fields">
     <label className="field">과목명 또는 과목 코드
-      <input type="search" maxLength={50} placeholder="예시 · 컴퓨터, CTE0001" value={filters.query || ''}
+      <input type="search" maxLength={50} placeholder="예: 컴퓨터, CTE0001" value={filters.query || ''}
         onCompositionStart={() => compose(true)} onCompositionEnd={() => compose(false)}
         onChange={e => change({ ...filters, query: e.target.value })} />
     </label>
-    {select('trackId', '트랙', Object.fromEntries(tracks.map(t => [t.id, t.name])))}
-    {select('category', '인정 구분', CATEGORY_LABELS)}
-    {select('credits', '학점', Array.from({ length: 31 }, (_, i) => i + '학점'))}
-    {select('termCode', '개설 학기', TERM_LABELS)}
+    {select('trackId', '트랙', options(Object.fromEntries(tracks.map(t => [t.id, t.name]))))}
+    {select('category', '이수 구분', <>
+      <optgroup label="전공">{options(CATEGORY_LABELS)}</optgroup>
+      <optgroup label="교양">{options(LIBERAL_LABELS)}</optgroup>
+    </>)}
+    {filters.category === 'LIBERAL_DISTRIBUTION' &&
+      select('liberalArea', '영역', LIBERAL_AREAS.map(area => <option key={area}>{area}</option>))}
+    {select('credits', '학점', options({ 1: '1학점', 2: '2학점', 3: '3학점' }))}
+    {select('termCode', '개설 학기', <>
+      {options({ 1: TERM_LABELS[1], 2: TERM_LABELS[2] })}
+      <optgroup label="개설 자료 없음" disabled>
+        {options({ SUMMER: TERM_LABELS.SUMMER, WINTER: TERM_LABELS.WINTER, SANGSANG: TERM_LABELS.SANGSANG })}
+      </optgroup>
+    </>)}
     <button className="button secondary" onClick={() => change({})}>초기화</button>
   </div>;
 }
