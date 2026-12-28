@@ -59,6 +59,25 @@ export function verdictBadge(simulation, basis) {
   return { label: '판단 보류', tone: 'hold' };
 }
 
+// 배지 아래 한 줄(UI 점검 9번). 배지가 판정을, 이 줄은 "그래서 무엇을 하면 되는지"를 말해 같은 말을 두 번 하지 않음
+// inProgressCredits: 지금 수강 중인 학점(학업 진행률 응답). 계획 반영 학점에는 수강 중 과목도 들어 있어 따로 밝힘
+export function verdictHeadline(simulation, basis, inProgressCredits = 0) {
+  if (!basis) return '입학년도에 맞는 기준이 없어 판단을 보류합니다';
+  if (!simulation) return '학점 진행 현황';
+  const total = simulation.requirements?.find(r => r.key === 'TOTAL_CREDITS');
+  const missing = simulation.missingCredits?.length ?? 0;
+  if (simulation.eligibleActual === true) return '지금까지 들은 과목만으로 계산 대상 요건을 모두 채웠어요';
+  if (simulation.eligibleWithPlan === true) {
+    const planned = total && total.withPlan != null && total.actual != null ? total.withPlan - total.actual : null;
+    if (!(planned > 0)) return '로드맵의 남은 계획대로 들으면 돼요';
+    return inProgressCredits > 0
+      ? `수강 중인 ${inProgressCredits}학점을 포함해 ${planned}학점을 들으면 돼요`
+      : `앞으로 ${planned}학점을 들으면 돼요`;
+  }
+  if (simulation.eligibleWithPlan === false) return `계획을 반영해도 부족한 요건이 ${missing}개 있어요`;
+  return '판단에 필요한 정보가 부족해요';
+}
+
 // 컴퓨터공학부 트랙 코드(시드 tracks 의 department 가 '컴퓨터공학부'인 트랙)
 const CSE_TRACK_CODES = new Set(['MOBILE', 'WEB', 'BIGDATA', 'DCVR']);
 

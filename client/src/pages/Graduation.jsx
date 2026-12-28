@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { yearText } from '../trackInfo.js';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
-import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge } from '../graduation.js';
+import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge, verdictHeadline } from '../graduation.js';
 import { unchosenTrackItems } from '../remainingRequirements.js';
 import './graduation.css';
 
@@ -96,13 +96,8 @@ function Report({ id, trackCodes, ...props }) {
         </div>
         {s && <p className="grad-verdict"><span className="grad-badge" data-tone={badge.tone}>{badge.label}</span>
           <small>학점·교양·비교과 계산 기준{extras.length > 0 && ' · 캡스톤디자인·산학협력은 아래에서 따로 확인'}</small></p>}
-        <h2>{!basis ? '입학년도에 맞는 기준이 없어 판단을 보류합니다'
-          : !s ? '학점 진행 현황'
-          : s.eligibleActual ? '현재 계산 대상 요건을 충족했어요'
-          : s.eligibleWithPlan ? '계획대로 이수하면 요건 충족이 예상돼요'
-          : s.eligibleWithPlan === false ? '계획을 반영해도 부족한 요건이 있어요' : '판단에 필요한 정보가 부족해요'}</h2>
-        {basis && s && <p>현재 {verdict(s.eligibleActual)}　→　계획 반영 후 {verdict(s.eligibleWithPlan)}
-          {s.missingCredits.length > 0 && <> · <a href="#shortfalls">부족 요건 {s.missingCredits.length}개 보기</a></>}</p>}
+        <h2>{verdictHeadline(s, basis, p?.inProgressCredits ?? 0)}</h2>
+        {basis && s?.missingCredits.length > 0 && <p><a href="#shortfalls">부족 요건 {s.missingCredits.length}개 보기</a></p>}
         {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. <Link to={root + '/edit'}>로드맵에서 고르기</Link></p>}
         {basis && summary && <Credits summary={summary} progress={p} />}
       </section>
@@ -123,7 +118,6 @@ function Report({ id, trackCodes, ...props }) {
   </>;
 }
 
-const verdict = value => value === true ? '충족' : value === false ? '미충족' : '판단 보류';
 
 function Credits({ summary, progress }) {
   const { actual, required, withPlan, remaining, segments } = summary;
