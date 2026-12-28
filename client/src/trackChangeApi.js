@@ -37,6 +37,31 @@ export function eligibilityText(value) {
   return value === true ? '충족' : value === false ? '부족' : '판단 보류';
 }
 
+// 결과 맨 위 결론 한 줄(UI 점검 7번). 서버가 준 값만 문장으로 옮김
+// 예: "빅데이터트랙으로 바꾸면 웹공학트랙에서 인정받던 24학점이 일반선택으로 바뀌고, 빅데이터트랙은 21학점이 더 필요해요(남은 정규학기 2학기)."
+export function trackChangeSummary({ currentTracks, newTracks, convertedCredits, newTrackStatus, remainingTerms }) {
+  const newIds = new Set(newTracks.map(t => t.trackId));
+  const currentIds = new Set(currentTracks.map(t => t.trackId));
+  const added = newTracks.filter(t => !currentIds.has(t.trackId)).map(t => t.name);
+  const removed = currentTracks.filter(t => !newIds.has(t.trackId)).map(t => t.name);
+  const lead = added.length ? `${added.join('·')}으로 바꾸면 ` : '트랙을 바꾸면 ';
+  const convert = convertedCredits > 0
+    ? `${removed.join('·') || '빠지는 트랙'}에서 인정받던 ${convertedCredits}학점이 일반선택으로 바뀌고, `
+    : '일반선택으로 바뀌는 학점은 없고, ';
+  // 트랙별 부족 학점은 구분(전공기초·전필·전선)별 부족분의 합. 합계의 shortBy 만 쓰면 전필을 넘게 들은 학점이
+  // 전선 부족분을 가려 실제보다 적게 나옴(전필 초과분은 전선으로 인정되지 않음, 학업이수가이드 24쪽)
+  const shortOf = t => {
+    const byCategory = (t.byCategory ?? []).reduce((sum, c) => sum + (c.shortBy ?? 0), 0);
+    return Math.max(byCategory, t.shortBy ?? 0);
+  };
+  const short = newTrackStatus.map(t => ({ name: t.name, shortBy: shortOf(t) })).filter(t => t.shortBy > 0);
+  const need = short.length
+    ? `${short.map(t => `${t.name}은 ${t.shortBy}학점`).join(', ')}이 더 필요해요`
+    : '바꾼 조합의 트랙 학점은 모두 채워요';
+  const terms = short.length && remainingTerms != null ? `(남은 정규학기 ${remainingTerms}학기)` : '';
+  return `${lead}${convert}${need}${terms}.`;
+}
+
 // 트랙 목록을 학부별로 묶음(select 의 optgroup)
 export function groupByDepartment(tracks) {
   const groups = new Map();

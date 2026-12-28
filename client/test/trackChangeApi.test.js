@@ -32,3 +32,31 @@ test('졸업 판정 문구와 학부별 트랙 묶음', () => {
   ]);
   assert.deepEqual(groups.map(g => [g.name, g.items.map(t => t.id)]), [['컴퓨터공학부', ['1', '2']], ['사회과학부', ['3']]]);
 });
+
+test('트랙 변경 결론 한 줄', async () => {
+  const { trackChangeSummary } = await import('../src/trackChangeApi.js');
+  const base = {
+    currentTracks: [{ trackId: '1', name: '모바일소프트웨어트랙' }, { trackId: '2', name: '웹공학트랙' }],
+    newTracks: [{ trackId: '1', name: '모바일소프트웨어트랙' }, { trackId: '4', name: '빅데이터트랙' }],
+    remainingTerms: 3,
+  };
+  assert.equal(trackChangeSummary({ ...base, convertedCredits: 24, newTrackStatus: [{ name: '모바일소프트웨어트랙', shortBy: 0 }, { name: '빅데이터트랙', shortBy: 21 }] }),
+    '빅데이터트랙으로 바꾸면 웹공학트랙에서 인정받던 24학점이 일반선택으로 바뀌고, 빅데이터트랙은 21학점이 더 필요해요(남은 정규학기 3학기).');
+  assert.equal(trackChangeSummary({ ...base, convertedCredits: 0, newTrackStatus: [{ name: '빅데이터트랙', shortBy: 0 }] }),
+    '빅데이터트랙으로 바꾸면 일반선택으로 바뀌는 학점은 없고, 바꾼 조합의 트랙 학점은 모두 채워요.');
+});
+
+test('트랙 변경 결론: 합계는 채웠어도 구분별로 부족하면 구분별 부족분의 합으로', async () => {
+  const { trackChangeSummary } = await import('../src/trackChangeApi.js');
+  const base = {
+    currentTracks: [{ trackId: '1', name: '모바일소프트웨어트랙' }, { trackId: '2', name: '웹공학트랙' }],
+    newTracks: [{ trackId: '4', name: '빅데이터트랙' }, { trackId: '2', name: '웹공학트랙' }],
+    convertedCredits: 27, remainingTerms: 2,
+  };
+  // 웹공학: 합계 3 부족이지만 전필 3 초과 + 전선 6 부족 → 실제 6학점
+  const web = { name: '웹공학트랙', shortBy: 3, byCategory: [{ category: 'MAJOR_BASIC', shortBy: 0 }, { category: 'MAJOR_REQUIRED', shortBy: 0 }, { category: 'MAJOR_ELECTIVE', shortBy: 6 }] };
+  assert.match(trackChangeSummary({ ...base, newTrackStatus: [web] }), /웹공학트랙은 6학점이 더 필요해요/);
+  // 합계는 0 이지만 전필이 부족하면 "모두 채워요"가 아님
+  const filled = { name: '웹공학트랙', shortBy: 0, byCategory: [{ category: 'MAJOR_REQUIRED', shortBy: 3 }, { category: 'MAJOR_ELECTIVE', shortBy: 0 }] };
+  assert.match(trackChangeSummary({ ...base, newTrackStatus: [filled] }), /웹공학트랙은 3학점이 더 필요해요/);
+});
