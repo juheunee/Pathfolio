@@ -74,3 +74,15 @@ test('캡스톤·산학협력 안내는 컴퓨터공학부 트랙이 있는 로�
   // 산학협력은 졸업 시점 기준이라 학번으로 정하지 않음
   assert.equal(mixed[1].applies, '졸업 시점 기준 · 확인 필요');
 });
+
+test('배지 아래 한 줄은 판정을 되풀이하지 않고 할 일을 말한다', async () => {
+  const { verdictHeadline } = await import('../src/graduation.js');
+  const basis = { admissionYear: 2024 };
+  const total = (actual, withPlan) => [{ key: 'TOTAL_CREDITS', actual, withPlan, required: 130 }];
+  assert.equal(verdictHeadline({ eligibleWithPlan: true, requirements: total(85, 130), missingCredits: [] }, basis), '로드맵에 담은 45학점을 계획대로 들으면 돼요');
+  assert.equal(verdictHeadline({ eligibleActual: true, eligibleWithPlan: true, requirements: total(133, 133), missingCredits: [] }, basis), '지금까지 들은 과목만으로 계산 대상 요건을 모두 채웠어요');
+  assert.equal(verdictHeadline({ eligibleWithPlan: false, requirements: total(60, 100), missingCredits: [{}, {}] }, basis), '계획을 반영해도 부족한 요건이 2개 있어요');
+  assert.equal(verdictHeadline(null, null), '입학년도에 맞는 기준이 없어 판단을 보류합니다');
+  // 배지 문구("계획대로면 졸업 가능")와 같은 말을 쓰지 않음
+  assert.doesNotMatch(verdictHeadline({ eligibleWithPlan: true, requirements: total(85, 130), missingCredits: [] }, basis), /졸업 가능|충족이 예상/);
+});
