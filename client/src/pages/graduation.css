@@ -47,4 +47,23 @@
 .grad-extra li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr auto; gap: .3rem 1rem; padding: .65rem 0; border-top: 1px solid var(--border); font-size: .92rem; }
 .grad-extra li small { color: #714000; font-weight: 700; }
 .grad-extra p { font-size: .9rem; color: var(--muted); }
+.grad-move summary small, .grad-move > .split p, .grad-move .callout p, .grad-move li small { font-size: .9rem; color: var(--muted); font-weight: 400; }
+.grad-move summary small { margin-left: .4rem; }
+.graduation .panel.grad-move > .grad-pair { margin-top: 1.5rem; }
+.grad-move-live { scroll-margin: 1rem; }
+.grad-move > .split .button { flex: none; }
+.grad-move h3 { font-size: 1rem; }
+.grad-move ul { list-style: none; padding: 0; margin: .4rem 0 0; }
+.grad-move section li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .5rem; border-top: 1px solid var(--border); }
+.grad-move section li[data-moved] { background: var(--light); }
+.grad-move section li small { display: block; }
+.grad-move section li .badge { margin-left: .4rem; }
+.grad-move section li .button { flex: none; padding: .35rem .7rem; font-size: .88rem; }
+.grad-move-result { display: grid; gap: .8rem; padding: 1rem 1.2rem; border: 1px solid var(--border); border-left: 4px solid var(--blue); border-radius: 9px; }
+.grad-move-result h3 { font-size: 1.15rem; }
+.grad-move-result .grad-verdict { margin: 0; }
+.grad-auto { padding: .9rem 1rem; background: #fff3df; border: 1px solid #e9b765; border-radius: 9px; color: #5c3300; }
+.grad-auto strong { font-size: 1.02rem; }
+.grad-auto li { padding: .15rem 0; }
+.grad-auto p { margin-top: .5rem; font-size: .9rem; }
 @media (max-width: 950px) { .grad-pair { grid-template-columns: minmax(0,1fr); } .grad-extra li { grid-template-columns: minmax(0,1fr); } }
