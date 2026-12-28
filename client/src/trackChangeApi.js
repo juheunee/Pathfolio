@@ -48,7 +48,13 @@ export function trackChangeSummary({ currentTracks, newTracks, convertedCredits,
   const convert = convertedCredits > 0
     ? `${removed.join('·') || '빠지는 트랙'}에서 인정받던 ${convertedCredits}학점이 일반선택으로 바뀌고, `
     : '일반선택으로 바뀌는 학점은 없고, ';
-  const short = newTrackStatus.filter(t => (t.shortBy ?? 0) > 0);
+  // 트랙별 부족 학점은 구분(전공기초·전필·전선)별 부족분의 합. 합계의 shortBy 만 쓰면 전필을 넘게 들은 학점이
+  // 전선 부족분을 가려 실제보다 적게 나옴(전필 초과분은 전선으로 인정되지 않음, 학업이수가이드 24쪽)
+  const shortOf = t => {
+    const byCategory = (t.byCategory ?? []).reduce((sum, c) => sum + (c.shortBy ?? 0), 0);
+    return Math.max(byCategory, t.shortBy ?? 0);
+  };
+  const short = newTrackStatus.map(t => ({ name: t.name, shortBy: shortOf(t) })).filter(t => t.shortBy > 0);
   const need = short.length
     ? `${short.map(t => `${t.name}은 ${t.shortBy}학점`).join(', ')}이 더 필요해요`
     : '바꾼 조합의 트랙 학점은 모두 채워요';
