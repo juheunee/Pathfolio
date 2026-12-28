@@ -327,7 +327,7 @@ try {
   }
 
   // 11) 공개, 가져오기 시연용 로드맵(가상): 졸업생 PUBLIC(이름 공개), 재학생 ANONYMOUS, 재학생 FRIENDS
-  //     카드는 [학년, 학기, 과목 코드] 또는 [학년, 학기, null, 교외활동 제목], 마일스톤은 [졸업 후 연차, 종류, 제목]
+  //     카드는 [학년, 학기, 과목 코드] 또는 [학년, 학기, null, 교외활동 제목], 마일스톤은 [졸업 후 연차, 종류, 제목, 메모(생략 가능)]
   //     재학생은 대표 로드맵이 졸업 요건을 모두 채우는 계획, 비교용 로드맵은 아직 부족한 계획
   const takenItems = (loginId, admissionYear) =>
     records.filter((r) => r[0] === loginId).map(([, code, year, termCode]) => [year - admissionYear + 1, termCode, code]);
@@ -336,7 +336,13 @@ try {
       owner: "demo-alumni", title: "모바일 앱 개발자 취업 로드맵", tracks: ["MOBILE", "WEB"], job: "모바일 앱 개발자",
       visibility: "PUBLIC", showName: true, isRepresentative: true,
       items: [...takenItems("demo-alumni", 2022), [3, "1", null, "앱 개발 동아리 활동"], [4, "2", null, "모바일 앱 공모전 출품"]],
-      milestones: [[1, "EMPLOYMENT", "모바일 앱 개발자 취업"], [2, "CERTIFICATE", "정보처리기사 취득"]],
+      milestones: [
+        [1, "EMPLOYMENT", "모바일 앱 개발자 취업", "안드로이드 앱을 직접 운영하는 회사 위주로 지원"],
+        [2, "CERTIFICATE", "정보처리기사", "상반기 필기, 하반기 실기 응시"],
+        [3, "OTHER", "개인 앱 스토어 출시", "공모전에 냈던 앱을 다듬어 출시"],
+        [4, "JOB_CHANGE", "모바일 서비스 기업 이직", "출시한 앱과 실무 경험을 포트폴리오로 정리"],
+        [5, "OTHER", "모바일 개발 파트 리드", "일정 관리와 코드 리뷰까지 맡기"],
+      ],
     },
     {
       owner: "demo-enrolled", title: "웹 백엔드 준비 계획", tracks: ["WEB", "MOBILE"], job: "웹 백엔드 개발자",
@@ -346,7 +352,13 @@ try {
         ...["V024006", "V024008", "V021005", "V020020", "V022005"].map((code) => [4, "1", code]),
         ...["V024009", "V021009", "V022009", "GEN0762", "GEN0908"].map((code) => [4, "2", code]),
         [4, "1", null, "백엔드 인턴십 지원"]],
-      milestones: [[1, "EMPLOYMENT", "웹 백엔드 개발자 취업"]],
+      milestones: [
+        [1, "EMPLOYMENT", "웹 백엔드 개발자 취업", "인턴십 경험을 살려 지원"],
+        [2, "OTHER", "사내 API 성능 개선 프로젝트 참여"],
+        [3, "OTHER", "오픈소스 프로젝트 기여", "실무에서 쓰는 라이브러리부터 시작"],
+        [4, "JOB_CHANGE", "클라우드 기반 서비스 기업 이직"],
+        [5, "OTHER", "백엔드 개발 파트 리드"],
+      ],
     },
     {
       owner: "demo-enrolled", title: "모바일, 웹 기본 계획", tracks: ["MOBILE", "WEB"], job: null,
@@ -359,6 +371,8 @@ try {
   const allRoadmaps = [...dummy.roadmaps, ...demoRoadmaps];
   const roadmapIds = [];
   for (const r of allRoadmaps) {
+    // 관리자 화면과 같은 조건: 전체 공개, 익명 공개만 추천
+    if (r.recommendationNote && !["PUBLIC", "ANONYMOUS"].includes(r.visibility)) throw new Error(`공개하지 않은 로드맵은 추천할 수 없음: ${r.owner}`);
     roadmapIds.push(await insert("roadmaps", {
       owner_id: account[r.owner],
       title: r.title,
@@ -368,6 +382,8 @@ try {
       is_representative: r.isRepresentative,
       visibility: r.visibility,
       show_name: r.showName,
+      is_recommended: Boolean(r.recommendationNote),
+      recommendation_note: r.recommendationNote ?? null,
     }));
   }
   await insertMany("roadmap_terms", roadmapIds.flatMap((roadmapId) =>
@@ -384,8 +400,8 @@ try {
     custom_title: code ? null : customTitle,
     sort_order: i,
   }))));
-  await insertMany("milestones", allRoadmaps.flatMap((r, n) => r.milestones.map(([year, kind, title], i) => (
-    { roadmap_id: roadmapIds[n], year_after_graduation: year, kind, title, sort_order: i }))));
+  await insertMany("milestones", allRoadmaps.flatMap((r, n) => r.milestones.map(([year, kind, title, memo], i) => (
+    { roadmap_id: roadmapIds[n], year_after_graduation: year, kind, title, memo: memo ?? null, sort_order: i }))));
 
   // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
   await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });

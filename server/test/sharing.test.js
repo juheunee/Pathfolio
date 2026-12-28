@@ -461,3 +461,14 @@ test("관리자가 작성한 로드맵: 과목 카드 추가, 공개, 추천까�
   assert.equal(copy.status, 201);
   assert.equal((await api(owner, "GET", `/shared/roadmaps/${copy.body.id}`)).body.isRecommended, false);
 });
+
+test("시드에서 지정한 추천 로드맵 3개가 추천 이유, 5년 차 목표와 함께 공개 목록에 나옴", async () => {
+  const { status, body } = await api(friend, "GET", "/public/roadmaps?recommended=true&authorType=ALUMNI&limit=50");
+  assert.equal(status, 200);
+  const seeded = body.items.filter((r) => r.recommendationNote);
+  assert.ok(seeded.length >= 3, String(seeded.length));
+  for (const r of seeded.slice(0, 3)) {
+    const { milestones } = (await api(friend, "GET", `/shared/roadmaps/${r.id}`)).body;
+    assert.ok(milestones.some((m) => m.yearAfterGraduation === 5), r.title);
+  }
+});

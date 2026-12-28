@@ -74,6 +74,35 @@ const MILESTONES_BY_JOB = {
   "공공기관 행정직": [[1, "EXAM", "NCS 직업기초능력평가 응시", 4], [1, "CERTIFICATE", "한국사능력검정시험 1급", 4], [1, "CERTIFICATE", "컴퓨터활용능력 1급", 3]],
   "공기업 사무직": [[1, "EXAM", "NCS 직업기초능력평가 응시", 4], [1, "CERTIFICATE", "한국사능력검정시험 1급", 3]],
 };
+
+// 직무별 3~5년 차 목표 후보(가상): [연차, 종류, 제목, 가중치]. 졸업생 절반 정도에만 넣음
+const LATER_GOALS_BY_JOB = {
+  "모바일 앱 개발자": [[3, "OTHER", "앱 성능 개선 프로젝트 주도", 1], [4, "OTHER", "신규 앱 서비스 개발 리드", 3], [4, "JOB_CHANGE", "모바일 서비스 기업 이직", 1], [5, "OTHER", "모바일 개발 파트 리드", 3], [5, "OTHER", "개발자 콘퍼런스 발표", 1]],
+  "웹 백엔드 개발자": [[3, "OTHER", "대용량 트래픽 처리 프로젝트 참여", 1], [4, "OTHER", "신규 서비스 백엔드 개발 리드", 3], [4, "JOB_CHANGE", "클라우드 기반 서비스 기업 이직", 1], [5, "OTHER", "백엔드 개발 파트 리드", 3], [5, "OTHER", "개발자 콘퍼런스 발표", 1]],
+  "프론트엔드 개발자": [[3, "OTHER", "웹 접근성 개선 프로젝트 주도", 1], [4, "OTHER", "신규 서비스 화면 개발 리드", 2], [4, "OTHER", "공용 UI 컴포넌트 구축", 1], [5, "OTHER", "프론트엔드 개발 파트 리드", 1]],
+  "데이터 분석가": [[3, "OTHER", "사내 지표 대시보드 구축", 1], [4, "OTHER", "데이터 분석 프로젝트 리드", 3], [4, "JOB_CHANGE", "데이터 전문 기업 이직", 1], [5, "OTHER", "데이터 분석 파트 리드", 3], [5, "OTHER", "분석 사례 콘퍼런스 발표", 1]],
+  "데이터 엔지니어": [[3, "OTHER", "데이터 수집 자동화 프로젝트 주도", 1], [4, "OTHER", "데이터 웨어하우스 구축 리드", 1], [5, "OTHER", "데이터 플랫폼 파트 리드", 1]],
+  "비즈니스 데이터 분석가": [[3, "OTHER", "매출 예측 모델 실무 적용", 1], [4, "OTHER", "사업 지표 관리 체계 구축", 1], [5, "OTHER", "비즈니스 분석 파트 리드", 2], [5, "OTHER", "데이터 기반 사업 전략 담당", 1]],
+  "가상현실 콘텐츠 개발자": [[3, "OTHER", "VR 콘텐츠 정식 출시 참여", 1], [4, "OTHER", "신규 VR 콘텐츠 개발 리드", 1], [5, "OTHER", "실감형 콘텐츠 프로젝트 총괄", 2], [5, "OTHER", "콘텐츠 스튜디오 창업", 1]],
+  "게임 클라이언트 개발자": [[3, "OTHER", "출시 게임 업데이트 개발 담당", 1], [4, "OTHER", "신규 게임 개발 리드", 1], [5, "OTHER", "게임 클라이언트 파트 리드", 1]],
+  "전자회로 설계 엔지니어": [[3, "OTHER", "양산 제품 회로 설계 참여", 1], [4, "OTHER", "신제품 회로 설계 리드", 1], [4, "OTHER", "회로 검증 절차 개선 담당", 1], [5, "OTHER", "회로 설계 파트 리드", 1]],
+  "임베디드 소프트웨어 개발자": [[3, "OTHER", "제품 펌웨어 개발 담당", 1], [4, "OTHER", "신제품 펌웨어 개발 리드", 1], [5, "OTHER", "임베디드 개발 파트 리드", 1]],
+  "UX/UI 디자이너": [[3, "OTHER", "사용자 조사 기반 서비스 개편 참여", 1], [4, "OTHER", "디자인 시스템 구축", 3], [4, "OTHER", "신규 서비스 UX 디자인 리드", 1], [5, "OTHER", "UX 디자인 파트 리드", 2], [5, "OTHER", "프리랜서 디자이너 독립", 1]],
+  "서비스 기획자": [[3, "OTHER", "신규 기능 기획 담당", 1], [4, "OTHER", "신규 서비스 출시 기획 리드", 1], [5, "OTHER", "서비스 기획 파트 리드", 1]],
+  "시각 디자이너": [[3, "OTHER", "브랜드 캠페인 디자인 담당", 1], [3, "OTHER", "제품 패키지 디자인 프로젝트 참여", 1], [4, "OTHER", "브랜드 디자인 가이드 구축", 1], [5, "OTHER", "아트 디렉터 역할 담당", 2], [5, "OTHER", "개인 디자인 스튜디오 창업", 1]],
+  "브랜드 디자이너": [[3, "OTHER", "브랜드 캠페인 디자인 담당", 1], [4, "OTHER", "신규 브랜드 출시 디자인 리드", 1], [5, "OTHER", "브랜드 디자인 파트 리드", 1]],
+  "경영기획 담당자": [[3, "OTHER", "연간 사업계획 수립 참여", 1], [4, "OTHER", "신사업 기획 프로젝트 리드", 1], [5, "OTHER", "경영기획 파트 리드", 1]],
+  "공공기관 행정직": [[3, "OTHER", "민원 업무 개선 과제 참여", 1], [4, "OTHER", "정책 사업 담당", 1], [5, "OTHER", "정책 기획 부서 이동", 1], [5, "OTHER", "주민 참여 사업 총괄", 1]],
+  "공기업 사무직": [[3, "OTHER", "경영평가 대응 업무 참여", 1], [4, "OTHER", "지역 협력 사업 담당", 1], [5, "OTHER", "사업 관리 부서 이동", 1]],
+};
+
+// 처음부터 추천 로드맵으로 지정할 졸업생과 추천 이유. 전체 공개 로드맵만, 이유는 로드맵에 실제로 담긴 과목·활동·목표 기준
+const RECOMMENDATION_NOTES = {
+  "alumni-001": "2학년 모바일 기초에서 안드로이드, iOS, 캡스톤디자인까지 단계적으로 이어지고, 졸업 후 앱 출시 목표까지 연결한 계획입니다.",
+  "alumni-006": "2학년 프로젝트, 3학년 스튜디오, 4학년 캡스톤디자인 순서로 실습을 쌓고, 3학년에 교내 공모전 출품을 넣은 계획입니다.",
+  "alumni-008": "데이터 분석 과목과 웹 개발 과목을 함께 이수해 서로 다른 학부의 트랙을 조합한 계획입니다.",
+};
+
 // 기본 50명 로드맵의 자격증 마일스톤 제목(직무 대표 자격증, 없으면 기존 문구)
 const certificateOf = (job) => MILESTONES_BY_JOB[job]?.find((m) => m[1] === "CERTIFICATE")?.[2] ?? "직무 관련 자격증 취득";
 
@@ -391,5 +420,22 @@ export function buildDummyStudents(data) {
   // 보충분 로드맵도 섞어서 기본 50명 로드맵 뒤에 붙임
   const supplement = roadmaps.splice(baseRoadmaps);
   roadmaps.push(...shuffle(supplement));
+
+  // 졸업생 절반 정도에 3~5년 차 목표 추가. 새 시드라 위에서 만든 계정, 성적, 1~2년 차 목표는 그대로
+  rnd = random(20262799);
+  const alumniIds = new Set(accounts.filter((a) => a.role === "ALUMNI").map((a) => a.loginId));
+  for (const r of roadmaps.filter((x) => alumniIds.has(x.owner))) {
+    const pickGoal = (year) => weightedPick(LATER_GOALS_BY_JOB[r.job].filter((g) => g[0] === year), 1).map(([y, kind, title]) => [y, kind, title]);
+    // 2년 차에 대학원에 진학하면 다음 해 이직 대신 직무 목표
+    const jobChange = r.milestones.findIndex(([year, kind]) => year === 3 && kind === "JOB_CHANGE");
+    if (jobChange >= 0 && r.milestones.some(([, kind]) => kind === "GRAD_SCHOOL")) r.milestones.splice(jobChange, 1, ...pickGoal(3));
+    r.recommendationNote = RECOMMENDATION_NOTES[r.owner] ?? null;
+    // 추천 로드맵은 5년 계획의 본보기라 항상 채움
+    if (!r.recommendationNote && rnd() >= 0.5) continue;
+    if (!r.milestones.some(([year]) => year === 3) && (rnd() < 0.6 || r.recommendationNote)) r.milestones.push(...pickGoal(3));
+    const until = r.recommendationNote ? 1 : rnd();
+    if (until >= 0.2) r.milestones.push(...pickGoal(4));
+    if (until < 0.2 || until >= 0.4) r.milestones.push(...pickGoal(5));
+  }
   return { accounts, records, points, roadmaps };
 }
