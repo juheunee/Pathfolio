@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { createRoadmap, getTrackComparison, getTracks, isRoadmapId } from '../api.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
@@ -80,9 +80,7 @@ export default function TrackCompare({ token, onUnauthenticated }) {
   </label>;
 
   return <>
-    <PageTitle title="트랙 조합 비교">
-      <Link to="/explore/departments" className="button secondary">학과 둘러보기</Link>
-    </PageTitle>
+    <PageTitle title="트랙 조합 비교" />
     {tracks.status === 'error' && <p role="alert" className="form-error">트랙 목록을 불러오지 못했습니다. {tracks.message}</p>}
     <section className="panel compare-pickers">
       {select('first', first, '1트랙', second)}

@@ -200,7 +200,6 @@ export default function Friends({ auth, viewerId }) {
       <div><Link className="cm-back" to={{ pathname: '/community', search: state?.boardSearch }}>← 커뮤니티</Link>
         <h1 tabIndex={-1}>친구 관리</h1></div>
       <div className="friend-actions">
-        <Link className="button secondary" to="/community/friends/timetable">내 시간표</Link>
         <button className="button" disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
       </div>
     </header>

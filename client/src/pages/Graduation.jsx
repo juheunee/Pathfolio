@@ -47,9 +47,7 @@ export default function Graduation(props) {
   }, [requested, map, setParams]);
 
   return <div className="graduation">
-    <PageTitle title="졸업 시뮬레이션">
-      <Link className="button secondary" to="/academic">학업 현황</Link>
-    </PageTitle>
+    <PageTitle title="졸업 시뮬레이션" />
     <Feedback result={maps} name="내 로드맵" />
     {items && (!map || !isRoadmapId(map.id) ? <section className="panel">
       {requested !== null ? <><h2>이 로드맵을 열 수 없습니다</h2>

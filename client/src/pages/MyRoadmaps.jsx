@@ -36,7 +36,6 @@ export default function MyRoadmaps({ token, onUnauthenticated }) {
   return <>
     <PageTitle title="내 로드맵">
       <Link className="button" to="/tracks/compare">트랙 비교로 로드맵 만들기</Link>
-      <Link className="button secondary" to="/retake">재수강 시뮬레이션</Link>
     </PageTitle>
     {notice && <p role="status" tabIndex={-1} ref={noticeRef} className="callout">{notice}</p>}
     {state.status === 'loading' && <p role="status">로드맵을 확인하는 중입니다.</p>}

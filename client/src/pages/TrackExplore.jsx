@@ -31,10 +31,7 @@ export default function TrackExplore({ token, onUnauthenticated }) {
     : [];
 
   return <>
-    <PageTitle title="학과 둘러보기">
-      <Link to="/recommend" className="button">나에게 맞는 트랙 찾기</Link>
-      <Link to="/tracks/compare" className="button secondary">트랙 조합 비교</Link>
-    </PageTitle>
+    <PageTitle title="학과 둘러보기" />
     <p className="callout">트랙은 2학년 진학 때 2개를 고릅니다. <strong>1트랙은 입학한 단과대학의 트랙</strong>에서, 2트랙은 대학 전체에서 고를 수 있어요(상상력인재학부는 둘 다 자유). 트랙 카드를 눌러 과목 구성을 확인해 보세요.</p>
     {state.status === 'loading' && <p role="status">트랙 목록을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">

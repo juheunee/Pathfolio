@@ -181,9 +181,7 @@ export default function Retake({ token, onUnauthenticated }) {
   }, [auth, request]);
 
   return <>
-    <PageTitle title="재수강 시뮬레이션">
-      <Link className="button secondary" to="/roadmaps">내 로드맵</Link>
-    </PageTitle>
+    <PageTitle title="재수강 시뮬레이션" />
     <p className="sample-notice">공식 이수 기록 기준 예상 계산입니다. 학교 공식 판정이 아니며 성적은 바뀌지 않습니다.</p>
     {options.status === 'loading' && <p role="status">재수강 정보를 불러오는 중입니다.</p>}
     {options.status === 'error' && <section className="panel" role="alert">
