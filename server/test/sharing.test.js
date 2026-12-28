@@ -170,13 +170,13 @@ test("공개 목록: PUBLIC, ANONYMOUS만 노출, 작성자 유형 필터", asyn
 
 test("공개 목록 커서: 쪽을 넘기는 사이 새 공개 로드맵이 생겨도 겹치거나 빠지지 않음", async () => {
   for (let i = 0; i < 3; i++) await createShared("ANONYMOUS");
-  const all = (await api(friend, "GET", "/public/roadmaps?limit=50")).body.items.map((r) => r.id);
+  const all = (await listAll(friend)).map((r) => r.id);
 
   const first = (await api(friend, "GET", "/public/roadmaps?limit=2")).body;
   assert.equal(first.nextCursor, first.items[1].id);
   await createShared("PUBLIC", { showName: true }); // 첫 쪽을 본 뒤 맨 앞에 새 로드맵 추가
-  const rest = (await api(friend, "GET", `/public/roadmaps?limit=50&cursor=${first.nextCursor}`)).body;
-  assert.deepEqual([...first.items, ...rest.items].map((r) => r.id), all);
+  const rest = await listAll(friend, `&cursor=${first.nextCursor}`);
+  assert.deepEqual([...first.items, ...rest].map((r) => r.id), all);
 
   // 가져오기 수순은 모든 쪽을 이어 붙이면 전체 목록과 같음
   const pages = [];
@@ -186,7 +186,7 @@ test("공개 목록 커서: 쪽을 넘기는 사이 새 공개 로드맵이 생�
     pages.push(...page.items);
     cursor = page.nextCursor;
   } while (cursor);
-  const sorted = (await api(friend, "GET", "/public/roadmaps?sort=IMPORTS&limit=50")).body.items;
+  const sorted = await listAll(friend, "&sort=IMPORTS");
   assert.deepEqual(pages.map((r) => r.id), sorted.map((r) => r.id));
   assert.match((await api(friend, "GET", "/public/roadmaps?sort=IMPORTS&limit=1")).body.nextCursor, /^\d+_\d+$/);
 
@@ -355,6 +355,18 @@ test("카드 가져오기 거절: 키 없음 400, 내 카드 400, 볼 수 없는
   assert.equal((await api(stranger, "GET", `/shared/roadmaps/${alumni.id}`)).body.importCount, before);
 });
 
+// 공개 목록 전체를 쪽을 넘겨 모음(한 번에 최대 50개라 가상 공개 로드맵이 50개를 넘으면 한 쪽으로는 다 안 나옴)
+async function listAll(token, params = "") {
+  const items = [];
+  let cursor = "";
+  do {
+    const page = (await api(token, "GET", `/public/roadmaps?limit=50${params}${cursor && `&cursor=${cursor}`}`)).body;
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return items;
+}
+
 // 공개 목록의 졸업생 로드맵 중 그 과목 카드가 있는 첫 로드맵(목록 순서는 시드 공개 범위에 따라 바뀔 수 있음)
 async function alumniCard(token, courseCode) {
   const list = (await api(token, "GET", "/public/roadmaps?authorType=ALUMNI&limit=50")).body.items;
@@ -415,7 +427,7 @@ test("추천 지정: 공개 로드맵만 가능, 학생 추천 목록에 이유�
 
   // 추천순: 추천이 먼저, 각각 최신순. 추천과 일반의 경계를 넘겨도 쪽이 이어짐
   const newer = await createShared("ANONYMOUS");
-  const all = (await api(friend, "GET", "/public/roadmaps?limit=50")).body.items;
+  const all = await listAll(friend);
   const expected = [...all.filter((r) => r.isRecommended), ...all.filter((r) => !r.isRecommended)].map((r) => r.id);
   assert.ok(expected.indexOf(roadmap.id) < expected.indexOf(newer.id));
   const pages = [];
