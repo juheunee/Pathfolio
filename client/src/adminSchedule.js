@@ -1,3 +1,4 @@
+import { semestersText } from './academicEvents.js';
 import { apiRequest } from './api.js';
 
 export const eventCategories = {
@@ -6,28 +7,37 @@ export const eventCategories = {
 export const eventTerms = { 1: '1학기', 2: '2학기', SUMMER: '여름 계절학기', WINTER: '겨울 계절학기', SANGSANG: '상상더학기' };
 
 export const emptyForm = {
-  title: '', category: 'REGISTRATION', startDate: '', endDate: '', targetGrade: '', targetYear: '',
+  title: '', category: 'REGISTRATION', startDate: '', endDate: '', targetGrade: '',
+  targetSemesterFrom: '', targetSemesterTo: '', targetYear: '',
   targetTermCode: '', description: '', sourceNote: '', isSample: false,
 };
 
+// 대상 학년 선택칸에서 학년 대신 재학 학기 범위를 고르는 값
+export const BY_SEMESTER = 'SEMESTER';
+
 // 응답의 null 칸을 입력칸 값('')으로
-export const toForm = event => Object.fromEntries(Object.keys(emptyForm).map(key =>
-  [key, event[key] ?? emptyForm[key]]));
+export const toForm = event => ({
+  ...Object.fromEntries(Object.keys(emptyForm).map(key => [key, event[key] ?? emptyForm[key]])),
+  ...(event.targetSemesterFrom != null && { targetGrade: BY_SEMESTER }),
+});
 
 // 입력칸 값을 요청 본문으로. 빈 칸은 null, 숫자 칸은 숫자
 export function toBody(form) {
   const text = value => value.trim() || null;
   const number = value => (value === '' ? null : Number(value));
+  const bySemester = form.targetGrade === BY_SEMESTER;
   return {
     title: form.title.trim(), category: form.category, startDate: form.startDate, endDate: form.endDate,
-    targetGrade: number(form.targetGrade), targetYear: number(form.targetYear),
+    targetGrade: bySemester ? null : number(form.targetGrade),
+    targetSemesterFrom: bySemester ? number(form.targetSemesterFrom) : null,
+    targetSemesterTo: bySemester ? number(form.targetSemesterTo) : null, targetYear: number(form.targetYear),
     targetTermCode: form.targetTermCode || null, description: text(form.description),
     sourceNote: text(form.sourceNote), isSample: form.isSample,
   };
 }
 
-export const targetText = ({ targetGrade, targetYear, targetTermCode }) => [
-  targetGrade ? targetGrade + '학년' : '전 학년',
+export const targetText = ({ targetYear, targetTermCode, ...event }) => [
+  event.targetSemesterFrom != null ? semestersText(event) : event.targetGrade ? event.targetGrade + '학년' : '전 학년',
   targetYear ? targetYear + '년 ' + eventTerms[targetTermCode] : '학기 무관',
 ].join(' · ');
 

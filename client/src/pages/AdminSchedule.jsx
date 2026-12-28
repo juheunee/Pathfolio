@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import EventImport from '../components/EventImport.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import './adminSchedule.css';
-import { deleteEvent, emptyForm, eventCategories, eventTerms, listEvents, saveEvent, targetText, toForm } from '../adminSchedule.js';
+import { BY_SEMESTER, deleteEvent, emptyForm, eventCategories, eventTerms, listEvents, saveEvent, targetText, toForm } from '../adminSchedule.js';
 
 // S-20 학사일정 관리: 목록, 단건 등록, CSV 일괄 등록, 수정, 삭제
 export default function AdminSchedule({ token, onUnauthenticated }) {
@@ -77,6 +77,7 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
           <label className="field">대상 학년<select value={form.targetGrade} onChange={set('targetGrade')}>
             <option value="">전 학년</option>
             {[1, 2, 3, 4].map(g => <option key={g} value={g}>{g}학년</option>)}
+            <option value={BY_SEMESTER}>재학 학기로 지정</option>
           </select></label>
           <label className="field">대상 학기 연도<input type="number" min={2000} max={2100} placeholder="예: 2027"
             value={form.targetYear} onChange={set('targetYear')} /></label>
@@ -85,6 +86,13 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
             {Object.entries(eventTerms).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select></label>
         </div>
+        {form.targetGrade === BY_SEMESTER && <div className="schedule-row">
+          {[['targetSemesterFrom', '시작 재학 학기'], ['targetSemesterTo', '끝 재학 학기']].map(([key, label]) =>
+            <label className="field" key={key}>{label}<select required value={form[key]} onChange={set(key)}>
+              <option value="">선택</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map(n => <option key={n} value={n}>{n}학기 ({Math.ceil(n / 2)}학년 {n % 2 || 2}학기)</option>)}
+            </select></label>)}
+        </div>}
         <p className="sample-notice">대상 학기는 로드맵의 어느 학기 칸에 보일지 정합니다. 연도와 학기를 함께 고르거나 둘 다 비워 두세요.</p>
         <label className="field">설명<textarea rows={2} maxLength={1000} value={form.description} onChange={set('description')} /></label>
         <label className="field">출처<input maxLength={1000} placeholder="예: 학사 공지 URL" value={form.sourceNote} onChange={set('sourceNote')} /></label>
