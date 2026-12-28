@@ -79,10 +79,16 @@ test('배지 아래 한 줄은 판정을 되풀이하지 않고 할 일을 말�
   const { verdictHeadline } = await import('../src/graduation.js');
   const basis = { admissionYear: 2024 };
   const total = (actual, withPlan) => [{ key: 'TOTAL_CREDITS', actual, withPlan, required: 130 }];
-  assert.equal(verdictHeadline({ eligibleWithPlan: true, requirements: total(85, 130), missingCredits: [] }, basis), '로드맵에 담은 45학점을 계획대로 들으면 돼요');
+  assert.equal(verdictHeadline({ eligibleWithPlan: true, requirements: total(85, 130), missingCredits: [] }, basis), '앞으로 45학점을 들으면 돼요');
   assert.equal(verdictHeadline({ eligibleActual: true, eligibleWithPlan: true, requirements: total(133, 133), missingCredits: [] }, basis), '지금까지 들은 과목만으로 계산 대상 요건을 모두 채웠어요');
   assert.equal(verdictHeadline({ eligibleWithPlan: false, requirements: total(60, 100), missingCredits: [{}, {}] }, basis), '계획을 반영해도 부족한 요건이 2개 있어요');
   assert.equal(verdictHeadline(null, null), '입학년도에 맞는 기준이 없어 판단을 보류합니다');
   // 배지 문구("계획대로면 졸업 가능")와 같은 말을 쓰지 않음
   assert.doesNotMatch(verdictHeadline({ eligibleWithPlan: true, requirements: total(85, 130), missingCredits: [] }, basis), /졸업 가능|충족이 예상/);
+});
+
+test('배지 아래 한 줄: 수강 중 학점이 있으면 포함한다고 밝힘', async () => {
+  const { verdictHeadline } = await import('../src/graduation.js');
+  const s = { eligibleWithPlan: true, requirements: [{ key: 'TOTAL_CREDITS', actual: 85, withPlan: 130, required: 130 }], missingCredits: [] };
+  assert.equal(verdictHeadline(s, { admissionYear: 2024 }, 15), '수강 중인 15학점을 포함해 45학점을 들으면 돼요');
 });

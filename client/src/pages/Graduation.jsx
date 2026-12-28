@@ -96,7 +96,7 @@ function Report({ id, trackCodes, ...props }) {
         </div>
         {s && <p className="grad-verdict"><span className="grad-badge" data-tone={badge.tone}>{badge.label}</span>
           <small>학점·교양·비교과 계산 기준{extras.length > 0 && ' · 캡스톤디자인·산학협력은 아래에서 따로 확인'}</small></p>}
-        <h2>{verdictHeadline(s, basis)}</h2>
+        <h2>{verdictHeadline(s, basis, p?.inProgressCredits ?? 0)}</h2>
         {basis && s?.missingCredits.length > 0 && <p><a href="#shortfalls">부족 요건 {s.missingCredits.length}개 보기</a></p>}
         {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. <Link to={root + '/edit'}>로드맵에서 고르기</Link></p>}
         {basis && summary && <Credits summary={summary} progress={p} />}
