@@ -1003,7 +1003,8 @@ GET /me/friends?view=received&limit=20 예시
 {
   "trackId": "1", "relatedTrackId": "2", "category": "ACADEMIC",
   "title": "운영체제 수강 전에 무엇을 복습할까요?",
-  "content": "다음 학기 수강을 고민하고 있습니다."
+  "content": "다음 학기 수강을 고민하고 있습니다.",
+  "courseIds": ["372"]
 }
 ```
 
@@ -1016,12 +1017,17 @@ GET /me/friends?view=received&limit=20 예시
   "relatedTrack": { "id": "2", "name": "웹공학트랙" },
   "category": "ACADEMIC", "title": "운영체제 수강 전에 무엇을 복습할까요?",
   "content": "다음 학기 수강을 고민하고 있습니다.", "commentCount": 0,
+  "courseTags": [{ "id": "372", "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3 }],
   "author": { "displayName": "나" }, "isMine": true, "canEdit": true, "canDelete": true,
   "createdAt": "2026-12-23T07:00:00.000Z", "updatedAt": "2026-12-23T07:00:00.000Z"
 }
 ```
 
-- `PATCH /posts/{postId}`에는 title, content, category, relatedTrackId 중 하나 이상을 보낸다. 예를 들어 `{"category":"PROJECT","relatedTrackId":null}`은 관련 트랙을 해제한다. 게시 대상 트랙과 작성자는 바꿀 수 없다.
+- `PATCH /posts/{postId}`에는 title, content, category, relatedTrackId, courseIds 중 하나 이상을 보낸다. 예를 들어 `{"category":"PROJECT","relatedTrackId":null}`은 관련 트랙을 해제한다. 게시 대상 트랙과 작성자는 바꿀 수 없다.
+- 선택 필드 `courseIds`는 `GET /api/v1/courses`의 실제 ID를 선택 순서대로 최대 5개 받는다. 예시 ID는 환경마다 다르다. 타 트랙과 교양도 허용한다. 댓글에는 사용할 수 없고 이수 인증이나 계획 추가 효과도 없다.
+- POST 생략 시 태그 없이 작성한다. PATCH 생략 시 유지하고 `{"courseIds":[]}`로 모두 지우거나 배열로 순서까지 교체한다. 글과 태그 변경은 함께 커밋한다.
+- 목록·상세·작성·수정 응답의 `courseTags`는 선택 순서의 배열이며 기존 글 등 연결이 없으면 `[]`다. 개설 학기와 개인 이수 기록은 교과목 검색에서 확인한다.
+- ID는 1~10자리 양의 정수 또는 그 문자열이다. 배열 형식 오류, 중복(숫자와 같은 값의 문자열 포함), 5개 초과, 없는 과목은 400 INVALID_REQUEST다. 타인 수정과 작성 제한은 403이다. 숨김·삭제 글은 목록에서 제외하고 상세 및 수정은 404다. 작성 제한 검사가 수정 대상 확인에 앞선다.
 - `DELETE /posts/{postId}`는 204와 빈 본문을 반환한다. 댓글은 보존하되 글과 함께 비공개 처리한다.
 
 ### 댓글과 권한
@@ -1087,4 +1093,4 @@ GET /me/friends?view=received&limit=20 예시
 - 작성 제한은 최근 1년 동안 숨긴 횟수로 서버가 정한다. 1회 경고, 2회 3일, 3회 7일, 4회부터 30일이다. 숨김을 해제하면 횟수와 제한을 다시 계산한다.
 - 200과 `{ "id": "7", "status": "HIDDEN" }`을 준다. `currentStatus`가 실제와 다르면 409 `STATE_CONFLICT`다.
 
-D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시는 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.
+과목 태그 선택 화면과 로드맵 연결은 후속 작업이다.

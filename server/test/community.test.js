@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import oracledb from "oracledb";
 import { app } from "../src/app.js";
 import { initPool, closePool, inTransaction, query } from "../src/db.js";
 
@@ -192,4 +193,85 @@ test("토큰과 역할, 존재하지 않는 ID, 길이·공백·열거값·임�
   for (const body of [{ content: " " }, { content: "가".repeat(1001) }, { content: "댓글", authorId: "1" }]) {
     await call(b, "POST", path + "/comments", 400, body);
   }
+});
+
+test("교과목 3개, 교양 포함, 본문만 수정, 교체와 순서 변경, 전체 해제", async () => {
+  const [x, y, z] = (await get(b, "/courses?category=MAJOR_ELECTIVE&limit=3")).items;
+  const [lib] = (await get(b, "/courses?category=LIBERAL_GENERAL&limit=1")).items;
+  const tags = (courses) => courses.map(({ id, code, name, credits }) => ({ id, code, name, credits }));
+  const p = await post({ courseIds: [y.id, lib.id, x.id] });
+  const path = posts + "/" + p.id;
+  assert.deepEqual(p.courseTags, tags([y, lib, x]));
+  assert.deepEqual((await call(a, "PATCH", path, 200, { content: "본문 변경" })).courseTags, p.courseTags);
+  await call(b, "PATCH", path, 403, { courseIds: [] });
+  await call(a, "PATCH", path, 200, { courseIds: [x.id, z.id, lib.id] });
+  assert.deepEqual((await get(b, path)).courseTags, tags([x, z, lib]));
+  assert.deepEqual(await query("SELECT course_id FROM community_post_courses WHERE post_id=:1 ORDER BY sort_order",
+    [Number(p.id)]), [x, z, lib].map((c) => ({ COURSE_ID: Number(c.id) })));
+  await call(a, "PATCH", path, 200, { courseIds: [] });
+  assert.deepEqual((await get(b, path)).courseTags, []);
+});
+
+test("5개 허용, 비배열·잘못된 ID·중복·초과·미등록 과목 거부", async () => {
+  const ids = (await get(a, "/courses?limit=6")).items.map((c) => c.id);
+  const p = await post({ courseIds: ids.slice(0, 5) });
+  assert.equal(p.courseTags.length, 5);
+  for (const courseIds of [null, ids[0], [null], ["0"], ["1a"], [ids[0], Number(ids[0])], ids, ["9999999999"]]) {
+    await call(a, "POST", posts, 400, draft({ courseIds }));
+    await call(a, "PATCH", posts + "/" + p.id, 400, { courseIds, title: "실패" });
+  }
+  assert.deepEqual(await get(a, posts + "/" + p.id), p);
+  await call(a, "POST", posts + "/" + p.id + "/comments", 400, { content: "댓글", courseIds: [] });
+});
+
+test("태그 유무와 무관한 커서·댓글 수, 페이지당 태그 SELECT 한 번, 삭제 후 과목 보존", async (t) => {
+  const title = randomUUID();
+  const courseIds = (await get(a, "/courses?limit=3")).items.map((c) => c.id);
+  const last = await post({ title, courseIds });
+  const middle = await post({ title });
+  const first = await post({ title, courseIds });
+  const path = posts + "/" + first.id;
+  await call(b, "POST", path + "/comments", 201, { content: "댓글" });
+  await call(a, "PATCH", path, 200, { courseIds: courseIds.slice().reverse() });
+  const url = posts + "?category=ACADEMIC&trackId=" + primary + "&limit=2&query=" + title;
+  const spy = t.mock.method(oracledb.Connection.prototype, "execute");
+  const page = await get(b, url);
+  const selects = spy.mock.calls.filter((c) => /FROM community_post_courses/i.test(c.arguments[0]));
+  spy.mock.restore();
+  assert.equal(selects.length, 1);
+  assert.deepEqual(page.items.map((i) => i.id), [first.id, middle.id]);
+  assert.deepEqual(page.items[0].courseTags, first.courseTags.slice().reverse());
+  assert.equal(page.items[0].commentCount, 1);
+  assert.deepEqual(page.items[1].courseTags, []);
+  assert.deepEqual((await get(b, url + "&cursor=" + page.nextCursor)).items.map((i) => i.id), [last.id]);
+  await call(a, "DELETE", path, 204);
+  await get(b, path, 404);
+  await call(a, "PATCH", path, 404, { courseIds: [] });
+  assert.deepEqual((await get(b, url)).items.map((i) => i.id), [middle.id, last.id]);
+  assert.deepEqual((await get(a, "/courses?limit=3")).items.map((c) => c.id), courseIds);
+});
+
+test("태그 두 번째 행에서 실제 PK 위반이 나면 글 생성과 기존 태그 교체 모두 롤백", async (t) => {
+  const title = randomUUID();
+  const courseIds = (await get(a, "/courses?limit=2")).items.map((c) => c.id);
+  const p = await post({ courseIds: [courseIds[1]] });
+  const original = oracledb.Connection.prototype.executeMany;
+  let failures = 0;
+  t.mock.method(oracledb.Connection.prototype, "executeMany", async function (statement, rows, ...args) {
+    if (/INSERT INTO community_post_courses/i.test(statement)) {
+      rows[1][1] = rows[0][1];
+      try {
+        return await original.call(this, statement, rows, ...args);
+      } catch (err) {
+        if (err.errorNum === 1) failures++;
+        throw err;
+      }
+    }
+    return original.call(this, statement, rows, ...args);
+  });
+  await call(a, "POST", posts, 500, draft({ title, courseIds }));
+  await call(a, "PATCH", posts + "/" + p.id, 500, { courseIds, title });
+  assert.equal(failures, 2);
+  assert.deepEqual(await query("SELECT id FROM community_posts WHERE title=:1", [title]), []);
+  assert.deepEqual(await get(a, posts + "/" + p.id), p);
 });
