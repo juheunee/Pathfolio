@@ -9,14 +9,17 @@ const sections = [
   ["GEN0736", "01", [[1, 540, 615], [4, 540, 615]]],
   ["GEN0738", "01", [[2, 600, 650], [2, 660, 710], [5, 600, 650]]],
   ["GEN0738", "02", [[2, 780, 830], [2, 840, 890], [5, 780, 830]]],
-  ["V020016", "01", [[3, 810, 885], [4, 810, 885]]],
   ["V024005", "01", [[1, 900, 975], [3, 900, 975]]],
+  ["V021006", "01", [[2, 810, 885], [4, 810, 885]]],
+  ["V020017", "01", [[2, 900, 975], [4, 900, 975]]],
+  ["V020019", "01", [[1, 810, 885], [3, 810, 885]]],
   ["GEN0924", "01", [[1, 810, 885], [3, 810, 885]]],
   ["CTE0002", "01", [[2, 600, 650], [5, 600, 650], [5, 660, 710]]],
   ["GEN0739", "01", [[1, 630, 705], [4, 630, 705]]],
 ];
+// demo 계정의 과목은 seed.js 의 2026-2 수강 중 기록과 같아야 함
 const students = [
-  ["demo-enrolled", 3, ["GEN0736-01", "GEN0738-01", "V020016-01", "V024005-01"]],
+  ["demo-enrolled", 3, ["GEN0736-01", "GEN0738-01", "V024005-01", "V021006-01", "V020017-01", "V020019-01"]],
   ["demo-freshman", 1, ["GEN0736-01", "GEN0738-02", "GEN0924-01", "CTE0002-01"]],
   ["sample-001", 1, ["GEN0736-01", "GEN0738-01", "GEN0924-01", "GEN0739-01"]],
 ];
@@ -72,10 +75,10 @@ export async function seedTimetables(conn) {
       const result = await conn.execute(
         `INSERT INTO timetable_enrollments (timetable_id, course_id, section_id, academic_year, term_code)
          SELECT :timetableId, :courseId, :sectionId, :year, :termCode FROM dual WHERE NOT EXISTS (
-           SELECT 1 FROM academic_records WHERE account_id = :accountId AND course_id = :courseId)`,
+           SELECT 1 FROM academic_records WHERE account_id = :accountId AND course_id = :courseId AND grade_letter IS NOT NULL)`,
         { timetableId, courseId, sectionId, ...term, accountId: student.id },
       );
-      if (!result.rowsAffected) throw new Error(`기존 원장과 시연 수업 중복: ${key}`);
+      if (!result.rowsAffected) throw new Error(`이미 성적이 나온 과목과 시연 수업 중복: ${key}`);
     }
   }
 }

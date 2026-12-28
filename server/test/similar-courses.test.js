@@ -2,12 +2,13 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../src/app.js";
+import { signToken } from "../src/auth.js";
 import { initPool, closePool, query } from "../src/db.js";
 
 let server;
 let baseUrl;
-let enrolled; // 시드: 29과목 이수, 모바일·웹공학
-let freshman; // 시드: 2과목 이수
+let enrolled; // 시드: 29과목 이수, 6과목 수강 중, 모바일·웹공학
+let freshman; // 시드: 2과목 이수, 4과목 수강 중
 
 async function api(token, path) {
   const res = await fetch(baseUrl + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
@@ -76,8 +77,18 @@ test("재학생: 비슷한 학생 10명 기준 안 듣고 계획에도 없는 �
   assert.ok(recognized.every((r) => r.track.name && ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"].includes(r.category)));
 });
 
-test("이수 과목이 5개 미만이면 계산하지 않음", async () => {
+test("신입생: 수강 중인 과목도 들은 과목으로 세어 추천하고, 트랙이 없으면 인정 구분은 빈 목록", async () => {
   const { status, body } = await api(freshman, "/me/similar-courses");
+  assert.equal(status, 200);
+  assert.equal(body.reason, null);
+  assert.equal(body.myCourseCount, 6);
+  assert.ok(body.items.length > 0 && body.items.every((i) => i.recognitions.length === 0));
+});
+
+test("이수 과목이 5개 미만이면 계산하지 않음", async () => {
+  // 로그인할 수 없는 가상 1학년(2과목 이수)이라 서버가 서명한 토큰 사용
+  const [sample] = await query(`SELECT id AS "id" FROM accounts WHERE login_id = 'sample-001'`);
+  const { status, body } = await api(signToken(sample.id), "/me/similar-courses");
   assert.equal(status, 200);
   assert.equal(body.reason, "FEW_COURSES");
   assert.deepEqual(body.items, []);
