@@ -53,6 +53,7 @@
 | GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
 | PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
 | DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
+| GET | `/api/v1/friends/{id}/roadmaps` | 친구 공개 로드맵 목록 | 수락된 친구 |
 | GET | `/api/v1/me/timetable` | 현재 시연 학기 내 시간표 | 학생·졸업생 |
 | GET, PATCH | `/api/v1/friends/{id}/timetable-sharing` | 관계별 시간표 공유 조회·내 방향 변경 | 수락된 친구 |
 | GET | `/api/v1/friends/{id}/timetable` | 상대가 공유한 현재 학기 시간표 | 공유받은 친구 |
@@ -453,7 +454,7 @@ POST 요청(종류별로 대상 칸 하나만):
     { "key": "TRACK_MAJOR_ELECTIVE:1", "label": "모바일소프트웨어트랙 전공선택", "required": 21, "actual": 3, "withPlan": 6, "trackId": "1" }
   ],
   "generalElective": { "actual": 0, "withPlan": 0, "reference": 21 },
-  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "자기이해·진로탐색", "rawPoints": 260 }],
+  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "상담 및 검사", "rawPoints": 260 }],
                        "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
   "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
   "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
@@ -879,6 +880,36 @@ GET /me/friends?view=received&limit=20 예시
 |404|NOT_FOUND|만료·미등록 코드, 비활성 대상, 없는 관계, 당사자·처리 방향 불일치|
 |409|ALREADY_EXISTS / STATE_CONFLICT|이미 보낸 요청·친구 또는 반대 요청·이미 처리된 상태|
 |429|RATE_LIMITED|미리보기와 전송 합산 계정별 첫 시도부터 60초에 30회 초과(프로세스 단위)|
+
+## 친구별 공개 로드맵 · EXTRA-03-8A
+
+`GET /api/v1/friends/{id}/roadmaps?limit=20&cursor=82` · Bearer 토큰 필수 · `Cache-Control: no-store`
+
+- `GET /api/v1/me/friends`의 `items[].id`(관계 ID)를 사용한다. `items[].user.id`는 상대 계정 ID다.
+- 페이지마다 활성 학생·졸업생인 두 당사자의 수락 관계를 확인한다. 요청 방향과 시간표 공유 여부는 무관하다.
+- 상대 소유의 FRIENDS만 반환한다. PRIVATE는 본인 전용이고 PUBLIC·ANONYMOUS는 기존 공개 목록에서 탐색한다. 작성자 정보는 포함하지 않는다.
+- 생성 최신순(공개 목록 RECENT와 동일한 ID 내림차순). 선택 쿼리 `limit`은 1~50, 기본 20이다. 첫 요청은 `cursor`를 생략한다. 이후 직전 응답의 `nextCursor`(마지막 로드맵 ID, 1~10자리 양의 정수 문자열)보다 작은 ID부터 조회한다. null이면 종료한다.
+
+```json
+{
+  "items": [{
+    "id": "81",
+    "title": "백엔드 준비",
+    "visibility": "FRIENDS",
+    "primaryTrack": { "id": "1", "code": "MOBILE", "name": "모바일소프트웨어트랙" },
+    "secondaryTrack": { "id": "2", "code": "WEB", "name": "웹공학트랙" },
+    "job": { "id": "3", "name": "웹 백엔드 개발자" },
+    "updatedAt": "2026-12-28T00:00:00.000Z"
+  }],
+  "nextCursor": null
+}
+```
+
+직무 미설정 시 `job`은 null이다. 상세는 `GET /api/v1/shared/roadmaps/{로드맵 ID}`에서 권한을 다시 검사한다.
+
+- 유효한 관계에서 결과가 없으면 200 `{"items":[],"nextCursor":null}`.
+- 400 `INVALID_REQUEST`는 잘못된 limit·cursor 또는 추가 쿼리, 401 `UNAUTHENTICATED`는 인증 실패·본인 비활성, 403 `FORBIDDEN`은 관리자 요청이다.
+- 잘못된 관계 ID, 없는 관계, 제3자, 대기·거절·삭제 관계, 상대 비활성은 모두 404 `{"error":{"code":"NOT_FOUND","message":"찾을 수 없습니다."}}`로 처리한다. 재수락 시 새 관계 ID가 필요하다.
 
 ## 친구 시간표 · EXTRA-03-3
 

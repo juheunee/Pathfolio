@@ -1,6 +1,6 @@
 import { conflict, notFound } from "./errors.js";
-import { newIdBind } from "./roadmap-store.js";
-import { sharingColumns, sharingState } from "./timetable-store.js";
+import { newIdBind, toRoadmapPreview } from "./roadmap-store.js";
+import { accepted, sharingColumns, sharingState } from "./timetable-store.js";
 
 const eligible = "a.status = 'ACTIVE' AND a.role IN ('STUDENT', 'ALUMNI')";
 const pair = `((f.requester_id = :viewer AND f.addressee_id = :target)
@@ -106,4 +106,25 @@ export async function changeFriendship(conn, viewer, id, action) {
   );
   if (!result.rowsAffected) throw notFound();
   return { id: String(id), status: action };
+}
+
+// 관계가 없으면 0행, 유효한 친구의 빈 페이지는 로드맵 ID가 NULL인 한 행이다.
+export async function listFriendRoadmaps(conn, viewer, friendId, { cursor, limit }) {
+  const { rows } = await conn.execute(
+    `SELECT r.id AS "id", r.title AS "title", r.visibility AS "visibility", r.updated_at AS "updatedAt",
+            p.id AS "primaryId", p.code AS "primaryCode", p.name AS "primaryName",
+            s.id AS "secondaryId", s.code AS "secondaryCode", s.name AS "secondaryName",
+            j.id AS "jobId", j.name AS "jobName"
+       FROM (SELECT a.id ${accepted}) peer
+       LEFT JOIN roadmaps r ON r.owner_id = peer.id AND r.visibility = 'FRIENDS'
+         AND (:cursorId IS NULL OR r.id < :cursorId)
+       LEFT JOIN tracks p ON p.id = r.primary_track_id
+       LEFT JOIN tracks s ON s.id = r.secondary_track_id
+       LEFT JOIN jobs j ON j.id = r.job_id
+      ORDER BY r.id DESC FETCH FIRST :fetchRows ROWS ONLY`,
+    { viewer, friendId, cursorId: cursor ?? null, fetchRows: limit + 1 },
+  );
+  if (!rows.length) throw notFound();
+  const items = rows[0].id == null ? [] : rows.slice(0, limit).map(toRoadmapPreview);
+  return { items, nextCursor: rows.length > limit ? items.at(-1).id : null };
 }

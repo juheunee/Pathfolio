@@ -76,12 +76,14 @@ const schema = z.object({
     .array(
       z.object({
         category: text,
-        sourceUrl: url,
+        sourceNote: z.string().trim().max(1000).nullish(),
         isSample: z.boolean().default(false),
         programs: z.array(
           z.object({
             title: text,
-            points: z.number().int().min(0).nullish(),
+            // 한 프로그램은 학기당 200pt 까지(학업이수가이드 36쪽)
+            points: z.number().int().min(1).max(200),
+            offeredTerm: z.enum(["1", "2"]),
             sourceUrl: url,
             isSample: z.boolean().default(false),
           }),
@@ -125,6 +127,7 @@ export function loadAcademicData() {
   const trackCodes = collect(data.tracks.map((t) => t.code), "트랙");
   const courseCodes = collect(data.courses.map((c) => c.code), "과목");
   collect(data.extracurricular.map((c) => c.category), "비교과 카테고리");
+  collect(data.extracurricular.flatMap((c) => c.programs.map((p) => p.title)), "비교과 프로그램");
   collect(data.academicPrograms.map((p) => p.name), "학사제도");
 
   // DB 의 (트랙, 과목, 교육과정 연도) 중복 금지 제약과 같은 기준

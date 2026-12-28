@@ -15,7 +15,7 @@ export function sharingState(row, viewer) {
 }
 
 // 관계 ID에서 상대 계정을 결정한다. 공유 상태와 실제 시간표에 같은 조건을 사용한다.
-const accepted = `FROM friendships f JOIN accounts a
+export const accepted = `FROM friendships f JOIN accounts a
   ON a.id = CASE WHEN f.requester_id = :viewer THEN f.addressee_id ELSE f.requester_id END
   WHERE f.id = :friendId AND f.status = 'ACCEPTED' AND :viewer IN (f.requester_id, f.addressee_id)
     AND a.status = 'ACTIVE' AND a.role IN ('STUDENT','ALUMNI')`;

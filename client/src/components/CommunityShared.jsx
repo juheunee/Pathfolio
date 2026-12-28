@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { watchPublicList } from '../publicListRefresh.js';
 import { categories, loadLatest, writeCommunity } from '../communityApi.js';
 
 export function useRead(path, { token, onUnauthenticated }) {
@@ -9,12 +10,16 @@ export function useRead(path, { token, onUnauthenticated }) {
       setResult({});
       return;
     }
+    const read = signal => loadLatest(path, { token, onUnauthenticated }, signal,
+      value => setResult({ value, path, attempt, token }));
+    if (path.startsWith('/public/roadmaps?')) {
+      return watchPublicList(window, () => setResult({}), read);
+    }
     const controller = new AbortController();
-    loadLatest(path, { token, onUnauthenticated }, controller.signal,
-      value => setResult({ ...value, path, attempt }));
+    read(controller.signal);
     return () => controller.abort();
   }, [path, token, onUnauthenticated, attempt]);
-  return { ...(result.path === path && result.attempt === attempt && result), retry: () => setAttempt(n => n + 1) };
+  return { ...(result.token === token && result.path === path && result.attempt === attempt && result.value), retry: () => setAttempt(n => n + 1) };
 }
 
 export function useWrite({ token, onUnauthenticated }) {

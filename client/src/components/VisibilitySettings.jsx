@@ -6,7 +6,7 @@ import SharingDialog from './SharingDialog.jsx';
 
 const descriptions = {
   PRIVATE: '나만 볼 수 있습니다.',
-  FRIENDS: '수락된 친구만 볼 수 있습니다. 친구 관리는 아직 지원하지 않습니다.',
+  FRIENDS: '수락한 친구만 볼 수 있습니다. 친구를 삭제하면 이 로드맵을 볼 수 없습니다.',
   ANONYMOUS: '모든 로그인 사용자에게 이름과 이메일을 숨기고 공유합니다.',
   PUBLIC: '모든 로그인 사용자에게 아래에서 선택한 작성자 정보를 공개합니다.',
 };

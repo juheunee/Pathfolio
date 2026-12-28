@@ -92,8 +92,19 @@ test("C+ 이하 성적은 전체의 15% 이하이고 한 사람에 3과목까지
   }
 });
 
+test("비교과 활동은 그 학기에 운영하는 프로그램이고 한 사람이 같은 프로그램을 두 번 이수하지 않음", () => {
+  const programs = new Map(data.extracurricular.flatMap((c) => c.programs).map((p) => [p.title, p]));
+  for (const [loginId, title, , termCode, earnedPoints] of dummy.points) {
+    const p = programs.get(title);
+    assert.deepEqual([p?.offeredTerm, p?.points], [termCode, earnedPoints], `${loginId} ${title}`);
+  }
+  assert.equal(new Set(dummy.points.map(([loginId, title]) => `${loginId} ${title}`)).size, dummy.points.length);
+});
+
 test("3명은 한 학기 200pt를 넘겨 남은 몫이 다음 학기로 이월", () => {
-  const over = dummy.accounts.filter((a) => dummy.points.some((p) => p[0] === a.loginId && p[4] > 200));
+  const termSum = ([loginId, , year, termCode]) =>
+    dummy.points.filter((p) => p[0] === loginId && p[2] === year && p[3] === termCode).reduce((sum, p) => sum + p[4], 0);
+  const over = dummy.accounts.filter((a) => dummy.points.some((p) => p[0] === a.loginId && termSum(p) > 200));
   assert.equal(over.length, 3);
   for (const a of over) {
     const records = dummy.points

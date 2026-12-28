@@ -20,7 +20,7 @@ pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기�
 - 공식 자료가 아닌 시연용 값은 `"isSample": true` 로 표시한다. 없으면 `false`(공식)로 본다.
 - 코드(트랙 `code`, 과목 `code`)는 다른 칸이 이름 대신 가리키는 값이다. 바꾸면 그 코드를 쓰는 곳을 모두 같이 바꾼다.
 - `seed.js` 의 시연 계정 이수 내역(9번)도 과목, 트랙 코드를 쓴다. 코드를 지우거나 바꾸면 그 부분도 고친다.
-- 가상 50명(`dummy-students.js`)은 트랙 규칙을 그대로 읽어 만든다. 트랙을 새로 넣으면 그 파일의 `JOB_BY_TRACK` 에 희망 직무를 더하고, 과목 `CTE0001`, `CTE0002`, `REQ0311`~`REQ0313`, `REQ0421`~`REQ0423` 을 지우면 그 파일도 고친다.
+- 가상 90명(`dummy-students.js`)은 트랙 규칙을 그대로 읽어 만든다. 트랙을 새로 넣으면 그 파일의 `JOB_BY_TRACK` 에 희망 직무를 더하고, 과목 `CTE0001`, `CTE0002`, `REQ0311`~`REQ0313`, `REQ0421`~`REQ0423` 을 지우면 그 파일도 고친다.
 - JSON 은 마지막 항목 뒤에 쉼표를 두면 오류가 나고, 숫자(`credits` 등)에 따옴표를 붙이면 검사에서 걸린다.
 - `_안내` 칸은 설명용이며 시드가 읽지 않는다.
 
@@ -93,7 +93,11 @@ pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기�
 
 ### `extracurricular` (비교과)
 
-`{ "category": "카테고리 이름", "sourceUrl": null, "isSample": true, "programs": [ { "title": "프로그램 이름", "points": null, "sourceUrl": null, "isSample": true } ] }`
+`{ "category": "영역 이름", "sourceNote": "2026-2 학업이수가이드 35쪽", "programs": [ { "title": "프로그램 이름", "points": 30, "offeredTerm": "1", "isSample": true } ] }`
+
+- 영역 7개는 학업이수가이드 35쪽의 공식 구분이고, 프로그램 이름, 포인트, 운영 학기는 지어낸 값(`isSample: true`)이다. 실제 프로그램과 배점은 학교 스마트자기관리시스템에서만 확인할 수 있다.
+- `points`는 1~200(한 프로그램은 학기당 200pt까지, 36쪽), `offeredTerm`은 `1`이나 `2`다. 방학 활동도 앞 정규학기 실적에 들어가므로(35쪽) 계절학기는 쓰지 않는다.
+- 시연 계정(`seed.js` 13번)과 가상 90명의 비교과 활동이 프로그램 이름을 가리킨다. 이름이나 포인트를 바꾸면 `seed.js`의 시연 계정 활동도 확인한다.
 
 ### `academicPrograms` (학사제도)
 

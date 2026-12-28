@@ -142,6 +142,7 @@ export function buildDummyStudents(data) {
     return [primary, sameDept.length > 0 && trackRnd() < 0.55 ? pick(sameDept, trackRnd) : pick(otherDept, trackRnd)];
   };
 
+  const programs = data.extracurricular.flatMap((c) => c.programs);
   const accounts = [];
   const records = [];
   const points = [];
@@ -302,14 +303,24 @@ export function buildDummyStudents(data) {
     }
     for (const title of shuffle([...EXTERNAL_TITLES]).slice(0, 2)) items.push([1 + Math.floor(rnd() * 4), rnd() < 0.5 ? "1" : "2", null, title]);
 
-    // 비교과 포인트: 확정 학기마다 0~200pt(10 단위), 이월 계정은 2번째 학기에 200pt 초과, 3번째 학기는 이월분이 들어갈 여유(100pt)
+    // 비교과 활동: 확정 학기마다 목표 포인트를 넘지 않게 그 학기에 운영하는 프로그램을 담음. 한 사람은 같은 프로그램을 한 번만 이수
+    // 목표 포인트는 0~200pt(10 단위), 이월 계정은 2번째 학기에 200pt 초과, 3번째 학기는 이월분이 들어갈 여유(100pt)
+    const joined = new Set();
     for (const [k, [y, t]] of doneTerms.entries()) {
       let earned = Math.round(rnd() * 20) * 10;
       if (!extra && CARRYOVER_POINTS[i] && k === 1) earned = CARRYOVER_POINTS[i];
       if (!extra && CARRYOVER_POINTS[i] && k === 2) earned = 100;
       // 졸업생은 800pt 를 채운 상태: 학기마다 100~200pt(난수 값은 그대로 쓰고 범위만 바꿈)
       else if (isAlumni && !(CARRYOVER_POINTS[i] && !extra && k === 1)) earned = 100 + Math.round(earned / 20) * 10;
-      points.push([loginId, Math.floor(rnd() * data.extracurricular.length), y, t, earned]);
+      // 학기마다 별도 난수를 써서 프로그램이 늘거나 줄어도 공개 범위, 마일스톤은 그대로 유지
+      const activityRnd = random(Math.floor(rnd() * 2 ** 32));
+      const open = programs.filter((p) => p.offeredTerm === t && !joined.has(p.title));
+      for (const [, p] of open.map((p) => [activityRnd(), p]).sort((a, b) => a[0] - b[0])) {
+        if (p.points > earned) continue;
+        earned -= p.points;
+        joined.add(p.title);
+        points.push([loginId, p.title, y, t, p.points]);
+      }
     }
 
     // 공개 범위: 졸업생 PUBLIC 6, ANONYMOUS 2, FRIENDS 2 / 재학생 ANONYMOUS 10, PUBLIC 5, 나머지 FRIENDS, PRIVATE
