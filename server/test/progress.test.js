@@ -257,3 +257,53 @@ test("입학년도를 알 수 없는 계정(관리자)은 비교과 필요 포�
   assert.equal(body.recognized.required, null);
   assert.equal(body.recognized.guide, null);
 });
+
+test("인정 트랙 바꿔 보기: 옮긴 과목의 요건만 달라지고 저장하지 않음", async () => {
+  const { body: mine } = await api(enrolled, "GET", "/me/roadmaps");
+  const { id } = mine.items.find((r) => r.title === "웹 백엔드 준비 계획");
+  const read = async () => [
+    (await api(enrolled, "GET", `/roadmaps/${id}/graduation-simulation`)).body,
+    (await api(enrolled, "GET", "/me/academic-records")).body,
+  ];
+  const saved = await read();
+  const simulate = (moves) => api(enrolled, "POST", `/roadmaps/${id}/recognition-simulation`, { moves });
+
+  const now = await simulate([]);
+  assert.equal(now.status, 200);
+  assert.equal(now.body.courses.length, 11);
+  assert.deepEqual([now.body.changes, now.body.reassigned], [[], []]);
+
+  // 안드로이드프로그래밍(V021004)은 모바일 전공필수, 웹공학 전공선택
+  const android = now.body.courses.find((c) => c.code === "V021004");
+  assert.deepEqual([android.from, android.to], [
+    { trackId: track.MOBILE, category: "MAJOR_REQUIRED" }, { trackId: track.WEB, category: "MAJOR_ELECTIVE" },
+  ]);
+  const { status, body } = await simulate([{ courseId: android.courseId, trackId: track.WEB }]);
+  assert.equal(status, 200);
+  assert.deepEqual([body.before.eligibleWithPlan, body.after.eligibleWithPlan], [true, false]);
+  const required = req({ requirements: body.changes }, `TRACK_MAJOR_REQUIRED:${track.MOBILE}`);
+  assert.deepEqual([required.required, required.before, required.after], [15, { actual: 6, withPlan: 15 }, { actual: 3, withPlan: 12 }]);
+  assert.equal(req({ requirements: body.changes }, "TOTAL_CREDITS"), undefined);
+  assert.deepEqual(await read(), saved);
+});
+
+test("인정 트랙 바꿔 보기: 남의 로드맵은 404, 옮길 수 없는 과목과 중복은 400, 실제 트랙과 다른 조합과 졸업생은 후보 없음", async () => {
+  const roadmap = await newRoadmap("MOBILE", "WEB");
+  const simulate = (token, id, moves) => api(token, "POST", `/roadmaps/${id}/recognition-simulation`, { moves });
+  assert.equal((await simulate(freshman, roadmap.id, [])).status, 404);
+
+  const move = (code, to) => ({ courseId: course[code], trackId: track[to] });
+  for (const [name, moves] of [
+    ["이수하지 않은 과목", [move("V020016", "WEB")]],
+    ["한 트랙만 인정하는 과목", [move("CTE0001", "WEB")]],
+    ["이미 인정받은 트랙", [move("V021004", "MOBILE")]],
+    ["조합에 없는 트랙", [move("V021004", "BIGDATA")]],
+    ["같은 과목 두 번", [move("V021004", "WEB"), move("V021004", "WEB")]],
+  ]) assert.equal((await simulate(enrolled, roadmap.id, moves)).status, 400, name);
+
+  const other = await newRoadmap("MOBILE", "BIGDATA");
+  assert.deepEqual((await simulate(enrolled, other.id, [])).body.courses, []);
+  const alumni = await login("demo-alumni");
+  const { body: mine } = await api(alumni, "GET", "/me/roadmaps");
+  assert.deepEqual((await simulate(alumni, mine.items[0].id, [])).body.courses, []);
+});

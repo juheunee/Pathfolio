@@ -67,6 +67,7 @@
 | POST | `/api/v1/roadmaps/{id}/plan-check` | 교과 카드 배치 전 확인(저장 안 함) | 필요 |
 | GET | `/api/v1/roadmaps/{id}/progress` | 로드맵별 진행률: 학점(실제·계획), 비교과 포인트, 로드맵 진행률 | 필요 |
 | GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
+| POST | `/api/v1/roadmaps/{id}/recognition-simulation` | 인정 트랙 바꿔 보기: 이수한 과목의 인정 트랙을 옮겼다고 가정한 졸업 요건 비교(저장 안 함) | 필요 |
 | GET | `/api/v1/me/retake-options` | 재수강 대상(C+ 이하) 과목, 지금 평점, 재수강 한도 | 필요 |
 | POST | `/api/v1/me/retake-simulation` | 예상 성적으로 바꾼 평점·취득학점, 한도 경고(저장 안 함) | 필요 |
 | GET | `/api/v1/me/similar-courses` | 이수 과목이 비슷한 학생들이 많이 들은 미이수 과목(RECO-02) | 필요 |
@@ -475,6 +476,35 @@ POST 요청(종류별로 대상 칸 하나만):
 - `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, recommendedYear, isIppOnly }`. `recommendedYear` 는 그 트랙 기준 권장 학년(1~4, 없으면 null). `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
 - `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
 - 남의 로드맵은 404.
+
+### POST /api/v1/roadmaps/{id}/recognition-simulation
+
+이수한 전공과목의 인정 트랙을 옮겼다고 가정해 지금과 바꾼 뒤를 비교한다. 성적 원장, 로드맵, 기존 졸업 판정은 바꾸지 않는다. 근거: 학업이수가이드 2026-2 40쪽(선택 트랙 간 상호 전공과목 변경신청).
+
+```json
+{ "moves": [{ "courseId": "31", "trackId": "2" }] }
+```
+
+`moves` 를 비우거나 생략하면 옮길 수 있는 과목과 지금 판정만 돌려준다(최대 100개, 같은 과목은 한 번).
+
+```json
+{
+  "roadmapId": "12", "tracks": [{ "id": "2", "name": "웹공학트랙" }, { "id": "1", "name": "모바일소프트웨어트랙" }],
+  "courses": [{ "courseId": "31", "code": "V021004", "name": "안드로이드프로그래밍", "credits": 3, "status": "EARNED",
+                "from": { "trackId": "1", "category": "MAJOR_REQUIRED" }, "to": { "trackId": "2", "category": "MAJOR_ELECTIVE" } }],
+  "before": { "eligibleActual": false, "eligibleWithPlan": true }, "after": { "eligibleActual": false, "eligibleWithPlan": false },
+  "changes": [{ "key": "TRACK_MAJOR_REQUIRED:1", "label": "모바일소프트웨어트랙 전공필수", "required": 15, "trackId": "1",
+                "before": { "actual": 6, "withPlan": 15 }, "after": { "actual": 3, "withPlan": 12 } }],
+  "reassigned": [{ "itemId": "301", "code": "V020017", "name": "네트워크프로그래밍", "credits": 3, "fromTrackId": "2", "toTrackId": "1" }],
+  "basis": { "admissionYear": 2024 }, "notice": "학교 공식 판정 아님. 실제 인정 트랙은 바뀌지 않음"
+}
+```
+
+- `courses[]`: 취득했거나 수강 중(`status: "IN_PROGRESS"`)인 전공 중 로드맵의 두 트랙이 모두 인정하는 과목. `from` 은 성적표의 인정 트랙과 이수구분, `to` 는 옮길 트랙과 그 트랙 기준 이수구분. 옮긴 뒤 이수구분이 옮긴 트랙 기준이라는 것은 계산상 가정이며 최종 구분은 학교에서 확인한다.
+- 졸업생이거나 로드맵 조합이 학적의 실제 1·2트랙과 다르면 `courses` 는 빈 배열(학교 신청이 실제 두 트랙 사이에서만 됨).
+- `changes[]`: 값이 달라지는 요건만. 수강 중 과목은 `withPlan` 만 바뀐다. 총 취득학점은 달라지지 않는다.
+- `reassigned[]`: 직접 옮기지 않았지만 자동 배정이 달라진 계획 과목. 인정 트랙을 고르지 않은 카드는 부족한 트랙에 자동 배정하므로 과목을 옮기면 함께 바뀔 수 있고, 화면은 이를 눈에 띄게 알린다.
+- 400: `courses` 에 없는 과목이나 `to` 가 아닌 트랙, 같은 과목 중복, 형식 오류. 404: 내 로드맵이 아님.
 
 ### POST /api/v1/me/track-change-simulation
 

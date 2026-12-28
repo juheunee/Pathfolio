@@ -1,6 +1,8 @@
 // 졸업 계산 입력을 DB 에서 읽음(진행률, 졸업 시뮬레이션, 이수 원장 조회 공용). 계산 자체는 graduation.js
-import { notFound, unprocessable } from "./errors.js";
-import { TRACK_CHANGE_TERMS, buildRequirements, compareTrackChange, computeGraduation, computePoints, summarizeRecords } from "./graduation.js";
+import { badRequest, notFound, unprocessable } from "./errors.js";
+import {
+  TRACK_CHANGE_TERMS, buildRequirements, compareRecognition, compareTrackChange, computeGraduation, computePoints, movableCourses, summarizeRecords,
+} from "./graduation.js";
 
 function inList(prefix, ids) {
   return {
@@ -178,8 +180,8 @@ async function loadRequiredCourses(conn, trackIds) {
   return requiredCourses;
 }
 
-// 로드맵 한 개의 졸업 계산 전체. 본인 로드맵이 아니면 404
-export async function evaluateRoadmap(conn, roadmapId, accountId) {
+// 로드맵 한 개의 졸업 계산 입력. 본인 로드맵이 아니면 404
+async function loadRoadmapInput(conn, roadmapId, accountId) {
   const [roadmap] = (
     await conn.execute(
       `SELECT r.id AS "id", r.primary_track_id AS "primaryId", p.name AS "primaryName",
@@ -207,19 +209,59 @@ export async function evaluateRoadmap(conn, roadmapId, accountId) {
   const requiredCourses = await loadRequiredCourses(conn, trackIds);
 
   const points = pointsFor(account, extracurricular, requirements.points);
-  const result = computeGraduation({ requirements, tracks, records, plannedCourses, requiredCourses, points });
+  return {
+    roadmap: { id: String(roadmap.id), tracks: tracks.map((t) => ({ id: String(t.id), name: t.name })) },
+    items,
+    input: { requirements, tracks, records, plannedCourses, requiredCourses, points },
+    basis: basisOf(account, reqRows),
+  };
+}
+
+// 로드맵 한 개의 졸업 계산 전체. 본인 로드맵이 아니면 404
+export async function evaluateRoadmap(conn, roadmapId, accountId) {
+  const { roadmap, items, input, basis } = await loadRoadmapInput(conn, roadmapId, accountId);
+  const result = computeGraduation(input);
 
   // 로드맵 진행률: 완료 체크했거나, 교과 카드면 공식 이수 원장에서 취득이 확인된 카드
   const earned = new Set(result.official.filter((c) => c.status === "EARNED").map((c) => c.courseId));
   const completed = items.filter((i) => i.isCompleted || (i.kind === "COURSE" && earned.has(i.courseId))).length;
 
   return {
-    roadmap: { id: String(roadmap.id), tracks: tracks.map((t) => ({ id: String(t.id), name: t.name })) },
+    roadmap,
     result,
-    points,
+    points: input.points,
     completion: { totalItems: items.length, completedItems: completed, rate: items.length ? Math.round((completed / items.length) * 100) : 0 },
-    basis: basisOf(account, reqRows),
+    basis,
   };
+}
+
+// 인정 트랙 바꿔 보기(RESULT-01). moves: [{ courseId, trackId }], 비어 있으면 옮길 수 있는 과목과 지금 판정만
+// 학교 신청은 재학생의 실제 1·2트랙 사이에서만 되므로 로드맵 조합이 실제 트랙과 다르거나 졸업생이면 옮길 수 있는 과목 없음
+// 원장과 로드맵은 바꾸지 않음
+export async function simulateRecognition(conn, roadmapId, accountId, moves) {
+  const { roadmap, input, basis } = await loadRoadmapInput(conn, roadmapId, accountId);
+  const [me] = (
+    await conn.execute(
+      `SELECT role AS "role", actual_primary_track_id AS "primaryId", actual_secondary_track_id AS "secondaryId"
+         FROM accounts WHERE id = :accountId`,
+      { accountId },
+    )
+  ).rows;
+  const sameTracks = input.tracks.every((t) => t.id === me.primaryId || t.id === me.secondaryId);
+  const rules = me.role === "STUDENT" && sameTracks
+    ? await loadTrackRules(conn, input.tracks.map((t) => t.id), [...new Set(input.records.map((r) => r.courseId))])
+    : [];
+  const courses = movableCourses({ ...input, rules });
+  const moved = moves.map(({ courseId, trackId }, i) => {
+    const course = courses.find((c) => c.courseId === courseId && c.to.trackId === trackId);
+    if (!course) {
+      throw badRequest("인정 트랙을 바꿔 볼 수 없는 과목입니다.", [
+        { field: `moves.${i}`, message: "본인이 이수했거나 수강 중이고 로드맵의 두 트랙이 모두 인정하는 과목을 다른 트랙으로만 옮길 수 있습니다." },
+      ]);
+    }
+    return course;
+  });
+  return { roadmap, courses, result: compareRecognition(input, moved), basis };
 }
 
 // 졸업 요건 근거(진행률, 졸업 시뮬레이션, 트랙 변경 공용). 맞는 요건이 없으면 null
