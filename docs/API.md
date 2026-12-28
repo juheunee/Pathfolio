@@ -665,7 +665,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 ## 8-1. 인기 희망 직무, 선배 마일스톤 추천
 
-학생·졸업생의 **대표 로드맵 중 희망 직무가 있고 누구나 볼 수 있는 것(전체 공개 `PUBLIC`, 익명 공개 `ANONYMOUS`)**만 집계한다. 친구 공개(`FRIENDS`)와 비공개(`PRIVATE`)는 보는 사람과 친구인지와 상관없이 집계하지 않는다(친구에게만 보이는 목표 문구가 모든 학생의 추천에 나오지 않게). 개인을 알아볼 수 없게 이름·로그인 ID·로드맵 ID는 보내지 않고, 표본이 기준보다 적으면 표본 수(`sampleSize`, `alumniCount`)도 빼고 `minSample`, `isHidden: true`, 빈 `items` 만 보낸다. 가상 데이터가 섞이면 `isSample: true`.
+**활성 계정(`status = 'ACTIVE'`)인** 학생·졸업생의 **대표 로드맵 중 희망 직무가 있고 누구나 볼 수 있는 것(전체 공개 `PUBLIC`, 익명 공개 `ANONYMOUS`)**만 집계한다. 친구 공개(`FRIENDS`)와 비공개(`PRIVATE`)는 보는 사람과 친구인지와 상관없이 집계하지 않는다(친구에게만 보이는 목표 문구가 모든 학생의 추천에 나오지 않게). 개인을 알아볼 수 없게 이름·로그인 ID·로드맵 ID는 보내지 않고, 표본이 기준보다 적으면 표본 수(`sampleSize`, `alumniCount`)도 빼고 `minSample`, `isHidden: true`, 빈 `items` 만 보낸다. 가상 데이터가 섞이면 `isSample: true`.
 
 ### GET /api/v1/explore/popular-jobs
 

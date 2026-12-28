@@ -16,8 +16,10 @@ const jobsQuery = z.object({ trackId: idField.optional(), otherTrackId: idField.
   .refine((q) => !q.otherTrackId || q.otherTrackId !== q.trackId, { message: "서로 다른 두 트랙을 골라 주세요.", path: ["otherTrackId"] });
 const milestoneQuery = z.object({ jobId: idField }).strict();
 
-// 집계 대상: 학생·졸업생의 대표 로드맵 중 희망 직무가 있고 전체 공개·익명 공개인 것
-const TARGET = `a.role IN ('STUDENT', 'ALUMNI') AND r.is_representative AND r.visibility IN ('PUBLIC', 'ANONYMOUS') AND r.job_id IS NOT NULL`;
+// 집계 대상: 활성 계정인 학생·졸업생의 대표 로드맵 중 희망 직무가 있고 전체 공개·익명 공개인 것
+// 비활성 계정(탈퇴·정지 등)의 로드맵은 공개 목록에도 나오지 않으므로 집계에서도 뺌
+const TARGET = `a.role IN ('STUDENT', 'ALUMNI') AND a.status = 'ACTIVE' AND r.is_representative
+  AND r.visibility IN ('PUBLIC', 'ANONYMOUS') AND r.job_id IS NOT NULL`;
 // 트랙 조건: 없으면 전체, 하나면 1·2트랙 어느 쪽이든, 둘이면 순서와 관계없이 그 조합
 const TRACK_FILTER = `(:trackId IS NULL
   OR (:otherTrackId IS NULL AND :trackId IN (r.primary_track_id, r.secondary_track_id))

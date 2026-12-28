@@ -87,6 +87,13 @@ test("선배 마일스톤: 숫자는 졸업생 수를 넘지 않고, 표본이 �
       assert.deepEqual(body.items, []);
       continue;
     }
+    // 졸업생 수는 활성 계정의 전체·익명 공개 대표 로드맵 수와 같음(비활성 계정, 친구 공개 제외)
+    const [{ n }] = await query(
+      `SELECT COUNT(*) AS "n" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id
+        WHERE a.role = 'ALUMNI' AND a.status = 'ACTIVE' AND r.is_representative AND r.visibility IN ('PUBLIC', 'ANONYMOUS') AND r.job_id = :jobId`,
+      { jobId: jobs[name] },
+    );
+    assert.equal(body.alumniCount, n, name);
     assert.ok(body.items.length > 0 && body.items.length <= 5, name);
     for (const m of body.items) {
       assert.ok(m.count >= 2, `${name} ${m.title}: 한 명만 넣은 목표는 제외`);
