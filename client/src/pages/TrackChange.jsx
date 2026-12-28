@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getMyRoadmaps, getTracks } from '../api.js';
 import { CATEGORY_LABELS } from '../trackInfo.js';
-import { eligibilityText, groupByDepartment, sameCombination, simulateTrackChange, trackChangeError } from '../trackChangeApi.js';
+import { eligibilityText, trackChangeSummary, groupByDepartment, sameCombination, simulateTrackChange, trackChangeError } from '../trackChangeApi.js';
 import './trackChange.css';
 
 // S-22 트랙 변경 시뮬레이션(EXPL-04). 지금 실제 1·2트랙을 바꾸면 무엇이 달라지는지 계산만 하고 저장하지 않는다
@@ -32,6 +32,7 @@ function Result({ data }) {
   return <>
     <section className="panel" aria-live="polite">
       <h2>{currentTracks.map(t => t.name).join(' + ')} → {newTracks.map(t => t.name).join(' + ')}</h2>
+      <p className="tc-summary">{trackChangeSummary(data)}</p>
       <p className="tc-basis">{withPlan ? '고른 로드맵의 계획 과목까지 넣은 값' : '확정 성적과 수강 중 과목만 넣은 값'}
         {' · '}8학기까지 남은 정규학기 {remainingTerms}학기</p>
       <div className="metrics tc-metrics">
