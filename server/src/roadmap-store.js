@@ -72,19 +72,23 @@ const ROADMAP_SELECT = `
     LEFT JOIN jobs j ON j.id = r.job_id
    WHERE r.owner_id = :accountId`;
 
-const toSummary = (r) => ({
+export const toRoadmapPreview = (r) => ({
   id: String(r.id),
   title: r.title,
   primaryTrack: { id: String(r.primaryId), code: r.primaryCode, name: r.primaryName },
   secondaryTrack: { id: String(r.secondaryId), code: r.secondaryCode, name: r.secondaryName },
   job: r.jobId == null ? null : { id: String(r.jobId), name: r.jobName },
-  isRepresentative: r.isRepresentative,
   visibility: r.visibility,
+  updatedAt: r.updatedAt,
+});
+
+const toSummary = (r) => ({
+  ...toRoadmapPreview(r),
+  isRepresentative: r.isRepresentative,
   showName: r.showName,
   showEmail: r.showEmail,
   copiedFromId: str(r.copiedFromId),
   createdAt: r.createdAt,
-  updatedAt: r.updatedAt,
 });
 
 export async function listRoadmaps(conn, accountId) {
