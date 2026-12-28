@@ -106,6 +106,9 @@ export default function TrackCompare({ token, onUnauthenticated }) {
         <strong>웹공학·디지털콘텐츠·가상현실은 웹프로그래밍기초(CTE0002)</strong>를 B0 이상 받아야 고를 수 있어요(학업이수가이드 37쪽).
       </p>}
 
+      {/* 희망 직무는 긴 과목 목록 아래에 두면 안 보여서 조합 요약 바로 아래로(UI 점검 13번) */}
+      <PopularJobs title="이 조합 학생·졸업생이 많이 고른 희망 직무" trackId={result.first.track.id} otherTrackId={result.second.track.id}
+        fallbackTracks={[result.first.track, result.second.track]} token={token} onUnauthenticated={onUnauthenticated} />
       <div className="compare-grid">
         {[result.first, result.second].map((side, i) => <section key={side.track.id} className="panel">
           <h2>{i === 0 ? '1트랙' : '2트랙'} · {side.track.name}</h2>
@@ -130,8 +133,6 @@ export default function TrackCompare({ token, onUnauthenticated }) {
         </>}
         <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점 · 학교 공식 판정이 아니라 참고용입니다.</p>
       </section>
-      <PopularJobs title="이 조합 학생·졸업생이 많이 고른 희망 직무" trackId={result.first.track.id} otherTrackId={result.second.track.id}
-        fallbackTracks={[result.first.track, result.second.track]} token={token} onUnauthenticated={onUnauthenticated} />
     </>}
   </>;
 }
