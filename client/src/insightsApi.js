@@ -25,6 +25,5 @@ export function addSuggestion(auth, roadmapId, m) {
   return savePlan(auth, roadmapId, 'milestones', null, { yearAfterGraduation: m.yearAfterGraduation, kind: m.kind, title: m.title });
 }
 
-// 표본 부족 안내 문구. counter 는 '개' 또는 '명'
-export const hiddenText = (size, min, label, counter) =>
-  `아직 ${label}이 ${size}${counter === '명' ? '명이라' : '개라'}(${min}${counter} 이상일 때 표시) 자료가 부족해요.`;
+// 표본 부족 안내 문구. 개인을 알아볼 수 없게 실제 수는 보여 주지 않음. counter 는 '개' 또는 '명'
+export const hiddenText = (min, label, counter) => `아직 ${label}이 ${min}${counter}보다 적어 자료가 부족해요.`;

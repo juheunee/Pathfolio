@@ -39,7 +39,7 @@ export default function MilestoneSuggestions({ roadmapId, job, goals, refresh, t
     <h2 id="milestone-suggestions-title">'{job.name}' 선배들의 졸업 후 목표</h2>
     {state.status === 'loading' && <p role="status">불러오는 중…</p>}
     {state.status === 'error' && <p role="alert" className="form-error">불러오지 못했어요 · {state.message}</p>}
-    {data && (data.isHidden ? <p className="empty">{hiddenText(data.alumniCount, data.minSample, '같은 희망 직무 졸업생', '명')}</p>
+    {data && (data.isHidden ? <p className="empty">{hiddenText(data.minSample, '공개한 같은 희망 직무 졸업생', '명')}</p>
       : items.length === 0 ? <p className="empty">선배들이 많이 넣은 목표가 이미 내 로드맵에 모두 있어요.</p>
       : <ul className="insight-goals">{items.map(m => <li key={m.kind + m.title}>
         <span className="badge">{goalKinds[m.kind] ?? m.kind}</span>

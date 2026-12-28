@@ -2,7 +2,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../src/app.js";
-import { initPool, closePool } from "../src/db.js";
+import { initPool, closePool, inTransaction, query } from "../src/db.js";
+import { signToken } from "../src/auth.js";
 
 let server;
 let baseUrl;
@@ -81,12 +82,14 @@ test("선배 마일스톤: 숫자는 졸업생 수를 넘지 않고, 표본이 �
     assert.equal(status, 200, name);
     assert.equal(body.job.name, name);
     if (body.isHidden) {
-      assert.ok(body.alumniCount < body.minSample, name);
+      // 자료 부족이면 졸업생 수도 보내지 않음
+      assert.equal("alumniCount" in body, false, name);
       assert.deepEqual(body.items, []);
       continue;
     }
     assert.ok(body.items.length > 0 && body.items.length <= 5, name);
     for (const m of body.items) {
+      assert.ok(m.count >= 2, `${name} ${m.title}: 한 명만 넣은 목표는 제외`);
       assert.ok(m.count <= body.alumniCount && m.yearAfterGraduation >= 1 && m.yearAfterGraduation <= 5, `${name} ${m.title}`);
       assert.equal(m.ratio, Math.round((m.count / body.alumniCount) * 100));
     }
@@ -100,4 +103,80 @@ test("응답에 로그인 ID, 이름, 로드맵 ID 같은 개인 정보 칸이 �
   assert.deepEqual(Object.keys(ms).sort(), ["alumniCount", "isHidden", "isSample", "items", "job", "minSample", "notice"]);
   const text = JSON.stringify([jobsBody, ms]);
   assert.ok(!/sample-\d|alumni-\d|demo-/.test(text));
+});
+
+test("인기 직무: 자료 부족이면 표본 수 없이 기준만", async () => {
+  // 공개한 로드맵이 5개 미만인 조합을 하나 찾아 확인(가상 데이터는 대부분 조합이 5개 미만)
+  const ids = Object.values(tracks);
+  for (const a of ids) {
+    for (const b of ids) {
+      if (a >= b) continue;
+      const body = (await get(`/explore/popular-jobs?trackId=${a}&otherTrackId=${b}`)).body;
+      if (!body.isHidden) continue;
+      assert.deepEqual(Object.keys(body).sort(), ["isHidden", "isSample", "items", "minSample", "notice"]);
+      return;
+    }
+  }
+  assert.fail("자료 부족 조합이 없음");
+});
+
+test("선배 마일스톤: 친구 공개 로드맵의 목표는 친구 관계와 상관없이 집계하지 않음, 작성자 기준으로 한 번만 셈", async () => {
+  const TITLE = "통합테스트 공개범위 확인용 목표";
+  // 졸업생 공개(전체·익명) 대표 로드맵이 3개 이상이고 친구 공개 졸업생 대표 로드맵도 있는 직무
+  const [target] = await query(
+    `SELECT r.job_id AS "jobId" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id
+      WHERE a.role = 'ALUMNI' AND r.is_representative AND r.job_id IS NOT NULL
+      GROUP BY r.job_id
+     HAVING COUNT(CASE WHEN r.visibility IN ('PUBLIC', 'ANONYMOUS') THEN 1 END) >= 3 AND COUNT(CASE WHEN r.visibility = 'FRIENDS' THEN 1 END) >= 1
+      ORDER BY r.job_id FETCH FIRST 1 ROWS ONLY`,
+  );
+  assert.ok(target, "조건에 맞는 직무가 없음. db:seed 필요");
+  const pick = (visibility) => query(
+    `SELECT r.id AS "roadmapId", r.owner_id AS "ownerId" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id
+      WHERE a.role = 'ALUMNI' AND r.is_representative AND r.job_id = :jobId AND r.visibility IN (${visibility})
+      ORDER BY r.id`,
+    { jobId: target.jobId },
+  );
+  const [publicA, publicB] = await pick("'PUBLIC', 'ANONYMOUS'");
+  const [friendsOnly] = await pick("'FRIENDS'");
+  // 친구 관계가 없는 가상 재학생 한 명을 보는 사람으로(다른 테스트와 겹치지 않게)
+  const [viewer] = await query(
+    `SELECT a.id AS "id" FROM accounts a WHERE a.role = 'STUDENT' AND a.login_id LIKE 'sample-%'
+        AND NOT EXISTS (SELECT 1 FROM friendships f WHERE a.id IN (f.requester_id, f.addressee_id))
+      ORDER BY a.login_id DESC FETCH FIRST 1 ROWS ONLY`,
+  );
+  const token = signToken(viewer.id);
+  const addGoal = (roadmapId, year) => inTransaction((conn) => conn.execute(
+    `INSERT INTO milestones (roadmap_id, year_after_graduation, kind, title, sort_order) VALUES (:roadmapId, :year, 'OTHER', :title, 99)`,
+    { roadmapId, year, title: TITLE },
+  ));
+  const setFriend = (status) => inTransaction(async (conn) => {
+    await conn.execute(`DELETE FROM friendships WHERE (requester_id = :a AND addressee_id = :b) OR (requester_id = :b AND addressee_id = :a)`,
+      { a: viewer.id, b: friendsOnly.ownerId });
+    if (status) await conn.execute(`INSERT INTO friendships (requester_id, addressee_id, status) VALUES (:a, :b, :status)`,
+      { a: viewer.id, b: friendsOnly.ownerId, status });
+  });
+  const found = async () => (await get(`/explore/milestone-suggestions?jobId=${target.jobId}`, token)).body.items.find((m) => m.title === TITLE);
+  const clean = () => inTransaction((conn) => conn.execute(`DELETE FROM milestones WHERE title = :title`, { title: TITLE }));
+  await clean();
+  try {
+    // 공개 1명 + 친구 공개 1명: 친구 공개를 세지 않으면 1명이라 나오지 않음
+    await addGoal(publicA.roadmapId, 1);
+    await addGoal(friendsOnly.roadmapId, 1);
+    assert.equal(await found(), undefined, "비친구");
+    await setFriend("ACCEPTED");
+    assert.equal(await found(), undefined, "수락된 친구");
+    await setFriend(null);
+    assert.equal(await found(), undefined, "친구 삭제 후");
+    // 같은 공개 졸업생이 2년 차에도 넣어도 1명
+    await addGoal(publicA.roadmapId, 2);
+    assert.equal(await found(), undefined, "작성자 한 명");
+    // 다른 공개 졸업생이 넣으면 2명으로 나오고, 친구 공개 1명은 여전히 세지 않음
+    await addGoal(publicB.roadmapId, 1);
+    await setFriend("ACCEPTED");
+    assert.equal((await found())?.count, 2);
+  } finally {
+    await setFriend(null);
+    await clean();
+  }
 });

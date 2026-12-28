@@ -11,3 +11,5 @@
 .insight-goals small { grid-area: meta; font-size: .85rem; }
 .insight-goals .button { grid-area: action; }
 @media (max-width: 950px) { .insight .insight-bars li { grid-template-columns: 1fr 3rem; } .insight-bar { grid-column: 1 / -1; } }
+
+.insight-fallback h3 { font-size: .95rem; margin: .8rem 0 .4rem; }
