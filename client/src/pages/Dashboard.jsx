@@ -4,13 +4,15 @@ import PageTitle from '../components/PageTitle.jsx';
 import ProfileStrip from '../components/ProfileStrip.jsx';
 import { UpcomingEvents } from '../components/AcademicEvents.jsx';
 import SimilarCourses from '../components/SimilarCourses.jsx';
-import { graduationSummary, loadEnrolledHome } from '../homeSummary.js';
+import { careerGoals, graduationSummary, loadAlumniHome, loadEnrolledHome, shareHint } from '../homeSummary.js';
+import { goalKinds } from '../roadmapPlans.js';
+import { visibilityLabels } from '../publicRoadmaps.js';
 import './home.css';
 
 const modeContent = {
   FRESHMAN: { title: '트랙을 살펴보고 첫 계획을 준비하세요', detail: '아직 실제 트랙을 선택하지 않았다면 내 로드맵에서 계획을 시작할 수 있습니다.' },
   ENROLLED: { title: '학기 계획을 이어가세요', detail: '본인 학적과 트랙을 확인하고 내 로드맵으로 이동하세요.' },
-  JOB_SEEKER: { title: '졸업 후 진로 계획을 이어가세요', detail: '5년 마일스톤과 공개 설정은 로드맵 편집 기능에서 연결될 예정입니다.' },
+  JOB_SEEKER: { title: '졸업 후 진로 계획을 이어가세요', detail: '졸업 후 5년 목표를 정리하고, 공개하면 후배들의 진로 사례가 돼요.' },
 };
 
 const failed = <p className="form-error">불러오지 못했어요.</p>;
@@ -63,6 +65,55 @@ function EnrolledCards({ profile, token, onUnauthenticated }) {
   </div>;
 }
 
+// 졸업생 홈 카드(UI 점검 10번): 대표 로드맵의 졸업 후 목표, 공개 범위와 다음 행동, 커뮤니티 사례. 졸업생에게 맞지 않는 학사일정은 빼고 학업 현황은 둠
+function AlumniCards({ token, onUnauthenticated }) {
+  const [home, setHome] = useState(null);
+  useEffect(() => {
+    let active = true;
+    loadAlumniHome({ token, onUnauthenticated }).then(data => { if (active) setHome(data); });
+    return () => { active = false; };
+  }, [token, onUnauthenticated]);
+  const roadmap = home?.roadmap;
+  const goals = home?.goals ?? [];
+
+  return <div className="dashboard-grid home-cards">
+    <section className="panel">
+      <h2>졸업 후 목표</h2>
+      {!home ? <p role="status">불러오는 중…</p> : home.error ? failed : !roadmap ? <>
+        <p>대표 로드맵이 없어요. 내 로드맵에서 하나를 대표로 정하면 여기에 목표가 보여요.</p>
+        <Link to="/roadmaps">내 로드맵 →</Link>
+      </> : <>
+        <p><b>{roadmap.title}</b>{roadmap.job && <> · {roadmap.job.name}</>}</p>
+        {goals.length ? <ol className="goal-list">{goals.map(g => <li key={g.id}>
+          <small>졸업 후 {g.yearAfterGraduation}년차 · {goalKinds[g.kind] ?? g.kind}</small> {g.title}
+        </li>)}</ol> : <p>아직 졸업 후 목표가 없어요. 1~5년차 목표를 넣어 보세요.</p>}
+        <Link to={'/roadmaps/' + roadmap.id + '/edit'}>목표 수정 →</Link>
+      </>}
+    </section>
+    <section className="panel">
+      <h2>후배에게 공개</h2>
+      {!home ? <p role="status">불러오는 중…</p> : home.error ? failed : !roadmap ? <p>대표 로드맵을 정하면 공개 범위를 바꿀 수 있어요.</p> : <>
+        <p><span className="badge">{visibilityLabels[roadmap.visibility] ?? roadmap.visibility}</span></p>
+        <p>{shareHint(roadmap.visibility)}</p>
+        <Link to={'/roadmaps/' + roadmap.id + '/edit'}>공개 설정 바꾸기 →</Link>
+      </>}
+    </section>
+    <section className="panel">
+      <h2>다른 선배들의 사례</h2>
+      <p>같은 트랙 선배들이 공개한 로드맵과 졸업 후 목표를 볼 수 있어요.</p>
+      <div className="actions">
+        <Link to="/community">커뮤니티 →</Link>
+        <Link to="/public/roadmaps">공개 로드맵 →</Link>
+      </div>
+    </section>
+    <section className="panel">
+      <h2>학업 현황</h2>
+      <p>과목별 이수 상태와 취득 학점, 비교과 인정 포인트를 확인하세요.</p>
+      <Link to="/academic">이수 내역 보기 →</Link>
+    </section>
+  </div>;
+}
+
 export default function Dashboard({ profile, token, onUnauthenticated }) {
   const content = modeContent[profile.effectiveMode];
   return <>
@@ -78,7 +129,9 @@ export default function Dashboard({ profile, token, onUnauthenticated }) {
     </section>}
     {profile.effectiveMode === 'ENROLLED' && token
       ? <EnrolledCards profile={profile} token={token} onUnauthenticated={onUnauthenticated} />
-      : <>
+      : profile.role === 'ALUMNI' && token
+        ? <AlumniCards token={token} onUnauthenticated={onUnauthenticated} />
+        : <>
         <UpcomingEvents grade={profile.gradeLevel} token={token} onUnauthenticated={onUnauthenticated} />
         <section className="panel">
           <h2>학업 현황</h2>
