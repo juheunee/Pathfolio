@@ -1,5 +1,5 @@
-.freshman-steps { flex-basis: 100%; list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.freshman-steps { flex-basis: 100%; list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .freshman-steps li { display: grid; gap: .3rem; }
-.freshman-steps .button { justify-content: flex-start; gap: .45rem; }
+.freshman-steps .button { justify-content: flex-start; gap: .45rem; white-space: nowrap; }
 .freshman-steps .step-no { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: .8rem; }
 .freshman-steps .button.secondary .step-no { background: var(--light); }
