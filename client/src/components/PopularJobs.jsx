@@ -36,7 +36,8 @@ export default function PopularJobs({ title, note, trackId, otherTrackId, fallba
     {data && !data.isHidden && <Bars items={data.items} />}
     {data?.isHidden && !fallback && <p className="empty">{hiddenText(data.minSample, '공개한 로드맵', '개')}</p>}
     {fallback && <>
-      <p className="empty">이 조합을 공개한 로드맵이 {data.minSample}개보다 적어, 트랙별로 많이 고른 희망 직무를 대신 보여 줘요.</p>
+      <p className="empty">이 조합을 공개한 로드맵이 {data.minSample}개보다 적어, 트랙별로 많이 고른 희망 직무를 대신 보여 줘요.
+        함께 고른 다른 트랙의 직무도 섞여 있을 수 있어요.</p>
       {fallback.map(({ track, data: d }) => <div key={track.id} className="insight-fallback">
         <h3>{track.name}</h3>
         {d.isHidden ? <p className="empty">{hiddenText(d.minSample, '공개한 로드맵', '개')}</p> : <Bars items={d.items} />}
