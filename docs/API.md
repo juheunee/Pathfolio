@@ -452,7 +452,7 @@ POST 요청(종류별로 대상 칸 하나만):
     { "key": "TRACK_MAJOR_ELECTIVE:1", "label": "모바일소프트웨어트랙 전공선택", "required": 21, "actual": 3, "withPlan": 6, "trackId": "1" }
   ],
   "generalElective": { "actual": 0, "withPlan": 0, "reference": 21 },
-  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "자기이해·진로탐색", "rawPoints": 260 }],
+  "extracurricular": { "required": 800, "recognized": 700, "raw": 700, "byCategory": [{ "category": "상담 및 검사", "rawPoints": 260 }],
                        "terms": [{ "ordinal": 2, "raw": 250, "recognized": 200 }] },
   "pointGuide": { "remainingPoints": 100, "remainingTerms": 3, "maxAchievable": 800, "achievable": true },
   "roadmapCompletion": { "totalItems": 2, "completedItems": 0, "rate": 0 },
