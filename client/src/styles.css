@@ -123,6 +123,7 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .track-card strong { color: var(--blue); font-size: 1.05rem; }
 .compare-pickers { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .panel.compare-pickers > .field:not(:first-child) { margin-top: 0; }
+.compare-pickers select { width: 100%; min-width: 0; box-sizing: border-box; }
 .field { display: grid; gap: .35rem; font-weight: 700; }
 .field select { font: inherit; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
 .compare-summary { justify-content: flex-start; }

@@ -69,6 +69,8 @@ export default function TrackDetail({ token, onUnauthenticated }) {
       </table></div>}
       <p className="sample-notice">출처: 2026-2 수강신청책자 강의정보 · 학교 공식 판정이 아니라 참고용입니다.</p>
     </section>
-    <PopularJobs title="이 트랙 학생·졸업생이 많이 고른 희망 직무" trackId={track.id} token={token} onUnauthenticated={onUnauthenticated} />
+    <PopularJobs title="이 트랙을 고른 학생·졸업생이 많이 고른 희망 직무" trackId={track.id}
+      note={`${track.name}을 1트랙이나 2트랙으로 고른 로드맵을 모두 세서, 함께 고른 다른 트랙의 직무도 섞여 있을 수 있어요.`}
+      token={token} onUnauthenticated={onUnauthenticated} />
   </>;
 }
