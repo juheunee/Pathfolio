@@ -90,3 +90,28 @@ export async function sharedRoadmap(id, auth) {
     milestones: map.milestones,
   };
 }
+
+export function watchSharedRoadmap(id, auth, target, { reset, show, fail }) {
+  const { document } = target;
+  let controller;
+  function recheck() {
+    controller?.abort();
+    reset();
+    if (document.hidden) return;
+    controller = new AbortController();
+    const { signal } = controller;
+    sharedRoadmap(id, { ...auth, signal }).then(data => {
+      if (!signal.aborted) show(data);
+    }).catch(error => {
+      if (!signal.aborted && error.status !== 401) fail(error);
+    });
+  }
+  recheck();
+  target.addEventListener('focus', recheck);
+  document.addEventListener('visibilitychange', recheck);
+  return () => {
+    controller?.abort();
+    target.removeEventListener('focus', recheck);
+    document.removeEventListener('visibilitychange', recheck);
+  };
+}
