@@ -2,8 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import oracledb from "oracledb";
 import { requireAuth } from "../auth.js";
+import { loadRestrictions } from "../community-restrictions.js";
 import { inTransaction, withConnection } from "../db.js";
-import { badRequest, forbidden, notFound, parseOrThrow } from "../errors.js";
+import { badRequest, conflict, forbidden, HttpError, notFound, parseOrThrow } from "../errors.js";
 import { atLeastOne, idField, newIdBind, toId } from "../roadmap-store.js";
 
 export const communityRouter = Router();
@@ -29,6 +30,12 @@ const filters = z.strictObject({
   cursor: idField.optional(),
 });
 
+const reportBody = z.strictObject({
+  postId: idField.optional(), commentId: idField.optional(),
+  reason: z.enum(["ABUSE", "SPAM", "PRIVACY", "OTHER"]), detail: text(300).optional(),
+}).refine((b) => (b.postId === undefined) !== (b.commentId === undefined), "신고할 글이나 댓글을 하나만 보내 주세요.")
+  .refine((b) => b.reason !== "OTHER" || b.detail, { path: ["detail"], message: "기타 사유는 내용을 입력해 주세요." });
+
 const visiblePost = "p.deleted_at IS NULL AND p.hidden_at IS NULL";
 const visibleComment = "c.deleted_at IS NULL AND c.hidden_at IS NULL";
 
@@ -40,6 +47,24 @@ function authorship(row, viewer) {
     createdAt: row.createdAt, updatedAt: row.updatedAt,
   };
 }
+
+const restrictionOf = async (accountId) =>
+  (await withConnection((conn) => loadRestrictions(conn, [accountId]))).get(accountId);
+
+const koreanTime = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Seoul" });
+
+// 글, 댓글의 작성과 수정 앞에 붙이는 검사. 기존 글을 고쳐 제한을 피하지 못하도록 수정도 막고 삭제, 조회, 신고는 허용
+async function requireWritable(req, res, next) {
+  const { restrictedUntil } = await restrictionOf(req.accountId);
+  if (restrictedUntil) throw new HttpError(403, "COMMUNITY_RESTRICTED", `${koreanTime.format(restrictedUntil)}까지 글을 작성할 수 없습니다.`);
+  next();
+}
+
+// GET /api/v1/community/status: 본인의 작성 제한 종료 시각과 최근 숨김에 대한 경고
+communityRouter.get("/status", async (req, res) => {
+  const { restrictedUntil, recentlyHidden, nextRestrictDays } = await restrictionOf(req.accountId);
+  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null });
+});
 
 async function checkTracks(conn, trackId, relatedTrackId) {
   if (trackId != null && trackId === relatedTrackId) throw badRequest("서로 다른 트랙을 선택해 주세요.");
@@ -119,7 +144,7 @@ communityRouter.get("/posts/:postId", async (req, res) => {
   res.json(await withConnection((conn) => detail(conn, toId(req.params.postId), req.accountId)));
 });
 
-communityRouter.post("/posts", async (req, res) => {
+communityRouter.post("/posts", requireWritable, async (req, res) => {
   const body = parseOrThrow(createPost, req.body);
   const post = await inTransaction(async (conn) => {
     await checkTracks(conn, body.trackId, body.relatedTrackId);
@@ -143,7 +168,7 @@ async function lockPost(conn, id, owner) {
   return post;
 }
 
-communityRouter.patch("/posts/:postId", async (req, res) => {
+communityRouter.patch("/posts/:postId", requireWritable, async (req, res) => {
   const id = toId(req.params.postId);
   const body = parseOrThrow(editPost, req.body);
   res.json(await inTransaction(async (conn) => {
@@ -191,7 +216,7 @@ async function readComment(conn, id) {
   return row;
 }
 
-communityRouter.post("/posts/:postId/comments", async (req, res) => {
+communityRouter.post("/posts/:postId/comments", requireWritable, async (req, res) => {
   const postId = toId(req.params.postId);
   const { content } = parseOrThrow(commentBody, req.body);
   const comment = await inTransaction(async (conn) => {
@@ -223,5 +248,30 @@ async function changeComment(req, res) {
   else res.json(result);
 }
 
-communityRouter.patch("/comments/:commentId", changeComment);
+communityRouter.patch("/comments/:commentId", requireWritable, changeComment);
 communityRouter.delete("/comments/:commentId", changeComment);
+
+// POST /api/v1/community/reports: 글 또는 댓글 신고. 신고 당시 내용을 함께 저장하고 숨김은 관리자가 결정
+communityRouter.post("/reports", async (req, res) => {
+  const { postId = null, commentId = null, reason, detail: note = null } = parseOrThrow(reportBody, req.body);
+  const id = await inTransaction(async (conn) => {
+    const parentId = postId ?? (await readComment(conn, commentId)).postId;
+    const post = await lockPost(conn, parentId);
+    const target = postId ? { ...(await detail(conn, postId, req.accountId)), authorId: post.authorId }
+      : await readComment(conn, commentId);
+    if (target.authorId === req.accountId) throw forbidden("본인이 쓴 글과 댓글은 신고할 수 없습니다.");
+    try {
+      const { outBinds } = await conn.execute(
+        `INSERT INTO community_reports (reporter_id, author_id, post_id, comment_id, reason, detail, reported_title, reported_content)
+         VALUES (:viewer, :authorId, :postId, :commentId, :reason, :note, :title, :content) RETURNING id INTO :newId`,
+        { viewer: req.accountId, authorId: target.authorId, postId, commentId, reason, note,
+          title: target.title ?? null, content: { type: oracledb.CLOB, val: target.content }, newId: newIdBind() });
+      return outBinds.newId[0];
+    } catch (err) {
+      // ORA-00001: 같은 사람의 같은 대상 신고
+      if (err.errorNum === 1) throw conflict("ALREADY_EXISTS", "이미 신고한 글이나 댓글입니다.");
+      throw err;
+    }
+  });
+  res.status(201).json({ id: String(id) });
+});

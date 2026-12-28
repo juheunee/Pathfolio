@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { isRoadmapId } from '../api.js';
 import { commentBody, lengthOf, mayDelete, mayEdit, posts } from '../communityApi.js';
 import { Byline, Feedback, Tags, useRead, useWrite } from '../components/CommunityShared.jsx';
+import ReportDialog from '../components/ReportDialog.jsx';
 
-export default function CommunityPost({ auth, back }) {
+export default function CommunityPost({ auth, back, restricted }) {
   const { postId } = useParams();
   const { search, state } = useLocation();
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export default function CommunityPost({ auth, back }) {
   const detail = useRead(path, auth);
   const replies = useRead(path && path + '/comments', auth);
   const remove = useWrite(auth);
+  const [reporting, setReporting] = useState(null);
   const post = detail.data;
   const missing = !path || [detail, replies, remove].some(result => result.error?.status === 404);
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -34,7 +36,8 @@ export default function CommunityPost({ auth, back }) {
         <div className="split">
           <Byline item={post} />
           <div className="actions">
-            {mayEdit(post) && !remove.busy && <Link className="cm-link" to={path + '/edit' + search} state={state}>수정</Link>}
+            {!post.isMine && <button className="cm-link" onClick={() => setReporting({ postId: post.id })}>신고</button>}
+            {mayEdit(post) && !restricted && !remove.busy && <Link className="cm-link" to={path + '/edit' + search} state={state}>수정</Link>}
             {mayDelete(post) && <button className="cm-link cm-danger" disabled={remove.busy} onClick={deletePost}>삭제</button>}
           </div>
         </div>
@@ -44,13 +47,15 @@ export default function CommunityPost({ auth, back }) {
       {post && <section className="cm-thread panel" aria-label="댓글">
         <h2>댓글 {replies.data?.items.length ?? post.commentCount}</h2>
         <Feedback result={replies} loading="댓글을 불러오는 중…" />
-        {replies.data && <Comments items={replies.data.items} auth={auth} path={path} refresh={refresh} />}
+        {replies.data && <Comments items={replies.data.items} auth={auth} path={path} refresh={refresh}
+          restricted={restricted} report={commentId => setReporting({ commentId })} />}
       </section>}
+      {reporting && <ReportDialog target={reporting} auth={auth} onClose={() => setReporting(null)} />}
     </>}
   </>;
 }
 
-function Comments({ items, auth, path, refresh }) {
+function Comments({ items, auth, path, refresh, restricted, report }) {
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const [edited, setEdited] = useState('');
@@ -88,12 +93,13 @@ function Comments({ items, auth, path, refresh }) {
     </form>;
   }
   return <>
-    {!items.length && <p>아직 댓글이 없어요. 첫 번째 답변을 남겨보세요.</p>}
+    {!items.length && <p>아직 댓글이 없어요.{!restricted && ' 첫 번째 답변을 남겨보세요.'}</p>}
     {items.map(item => <article key={item.id}>
       <div className="split">
         <Byline item={item} />
         {!editing && <div className="actions">
-          {mayEdit(item) && <button className="cm-link" disabled={action.busy} onClick={() => {
+          {!item.isMine && <button className="cm-link" onClick={() => report(item.id)}>신고</button>}
+          {mayEdit(item) && !restricted && <button className="cm-link" disabled={action.busy} onClick={() => {
             action.clear(); setEditing(item.id); setEdited(item.content);
           }}>수정</button>}
           {mayDelete(item) && <button className="cm-link cm-danger" disabled={action.busy} onClick={() => {
@@ -104,6 +110,6 @@ function Comments({ items, auth, path, refresh }) {
       {editing === item.id ? form(item.id, edited, setEdited) :
         <><p className="cm-body">{item.content}</p>{failure(item.id)}</>}
     </article>)}
-    {!editing && form(null, draft, setDraft)}
+    {!editing && !restricted && form(null, draft, setDraft)}
   </>;
 }

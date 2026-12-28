@@ -103,6 +103,60 @@ test("집계 응답에 이름, 로그인 ID, 이메일, 성적 칸이 없음", a
   for (const a of dummy.accounts) assert.ok(!text.includes(a.loginId) && !text.includes(a.displayName));
 });
 
+// 파일 응답: 상태, 형식, 원본 바이트
+async function getFile(query, token = admin) {
+  const res = await fetch(`${baseUrl}/admin/analytics/export?${query}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  return { status: res.status, type: res.headers.get("content-type"), bytes: Buffer.from(await res.arrayBuffer()) };
+}
+
+test("내보내기: 토큰 없으면 401, 학생이면 403", async () => {
+  assert.equal((await getFile("format=csv", null)).status, 401);
+  assert.equal((await getFile("format=csv", await login("demo-freshman"))).status, 403);
+});
+
+test("CSV 에는 선택한 조건과 화면 집계와 같은 숫자가 들어감", async () => {
+  const condition = `departmentId=${departments["사회과학부"]}`;
+  const { body } = await get(`/admin/analytics?${condition}`);
+  const { status, type, bytes } = await getFile(`format=csv&${condition}`);
+  assert.equal(status, 200);
+  assert.match(type, /^text\/csv/);
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]); // Excel 한글 표시용 BOM
+
+  const lines = bytes.toString("utf8").slice(1).trimEnd().split("\r\n");
+  assert.equal(lines[0], "구분,항목,세부,값");
+  for (const line of [
+    "조건,학부,,사회과학부", "조건,학년,,전체", "안내,시연용 가상 데이터,,포함",
+    `요약,대상 계정,,${body.accountCount}`, `요약,전체 로드맵,,${body.roadmapCount}`,
+    `트랙 조합,같은 학부 조합,,${body.combinations.sameDepartment}`, `공개 범위,친구 공개,,${body.visibility.FRIENDS}`,
+    ...body.tracks.flatMap((t) => [`트랙별,${t.name},1트랙,${t.primaryCount}`, `트랙별,${t.name},2트랙,${t.secondaryCount}`]),
+  ]) assert.ok(lines.includes(line), line);
+});
+
+test("Excel 은 xlsx 파일로 응답", async () => {
+  const { status, type, bytes } = await getFile("format=xlsx&gradeLevel=ALUMNI");
+  assert.equal(status, 200);
+  assert.match(type, /spreadsheetml\.sheet/);
+  assert.equal(bytes.subarray(0, 2).toString(), "PK"); // xlsx 는 zip 형식
+});
+
+test("내보낸 CSV 에 이름, 로그인 ID 가 없음", async () => {
+  const text = (await getFile("format=csv")).bytes.toString("utf8");
+  for (const a of dummy.accounts) assert.ok(!text.includes(a.loginId) && !text.includes(a.displayName));
+});
+
+test("대상이 5명 미만이면 파일을 만들지 않고 422", async () => {
+  for (const format of ["csv", "xlsx"]) {
+    const { status, bytes } = await getFile(`format=${format}&departmentId=${departments["기계전자공학부"]}&gradeLevel=2`);
+    assert.equal(status, 422);
+    assert.equal(JSON.parse(bytes).error.code, "TOO_FEW_ACCOUNTS");
+  }
+});
+
+test("파일 형식이 없거나 지원하지 않으면 400", async () => {
+  assert.equal((await getFile("")).status, 400);
+  assert.equal((await getFile("format=pdf")).status, 400);
+});
+
 test("잘못된 학부 ID나 학년은 400", async () => {
   assert.equal((await get("/admin/analytics?departmentId=abc")).status, 400);
   assert.equal((await get("/admin/analytics?gradeLevel=5")).status, 400);

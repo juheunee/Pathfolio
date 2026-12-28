@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import ProfileStrip from '../components/ProfileStrip.jsx';
 import { UpcomingEvents } from '../components/AcademicEvents.jsx';
+import SimilarCourses from '../components/SimilarCourses.jsx';
 import { graduationSummary, loadEnrolledHome } from '../homeSummary.js';
 import './home.css';
 
@@ -14,7 +15,7 @@ const modeContent = {
 
 const failed = <p className="form-error">불러오지 못했어요.</p>;
 
-// 재학생 홈 카드(S-03, TODO-05): 대표 로드맵 졸업 요약, 다가오는 학사일정(#83), 재수강 가능 과목, 학업 현황
+// 재학생 홈 카드(S-03, TODO-05): 대표 로드맵 졸업 요약, 다가오는 학사일정(#83), 재수강 가능 과목, 비슷한 학생 추천 과목(RECO-02), 학업 현황
 function EnrolledCards({ profile, token, onUnauthenticated }) {
   const [home, setHome] = useState(null);
   useEffect(() => {
@@ -53,6 +54,7 @@ function EnrolledCards({ profile, token, onUnauthenticated }) {
         <Link to="/retake">재수강 시뮬레이션 →</Link>
       </>}
     </section>
+    <SimilarCourses token={token} onUnauthenticated={onUnauthenticated} />
     <section className="panel">
       <h2>학업 현황</h2>
       <p>과목별 이수 상태와 취득 학점, 비교과 인정 포인트를 확인하세요.</p>

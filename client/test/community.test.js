@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   commentBody, currentTrack, feedParams, feedPath, lengthOf, loadLatest,
-  mayDelete, mayEdit, postBody, posts, readCommunity, writeCommunity,
+  mayDelete, mayEdit, postBody, posts, readCommunity, reportBody, writeCommunity,
 } from '../src/communityApi.js';
 
 const params = query => new URLSearchParams(query);
@@ -47,6 +47,14 @@ test('댓글 본문과 서버의 본인 권한을 검증한다', () => {
   assert.equal(mayDelete({ isMine: true }), false);
   assert.equal(mayEdit({ isMine: true, canEdit: true }), true);
   assert.equal(mayDelete({ isMine: true, canDelete: true }), true);
+});
+
+test('신고는 사유가 필요하고 기타일 때만 자세한 내용이 필수', () => {
+  assert.deepEqual(reportBody({ postId: '3' }, 'SPAM', '  '), { postId: '3', reason: 'SPAM' });
+  assert.deepEqual(reportBody({ commentId: '4' }, 'OTHER', ' 이유 '), { commentId: '4', reason: 'OTHER', detail: '이유' });
+  assert.throws(() => reportBody({ postId: '3' }, '', ''), /사유/);
+  assert.throws(() => reportBody({ postId: '3' }, 'OTHER', ' '), /자세한 내용/);
+  assert.throws(() => reportBody({ postId: '3' }, 'SPAM', '가'.repeat(301)), /300자/);
 });
 
 test('빈 목록과 잘못된 응답, 네트워크 오류, 권한 오류를 구분한다', async t => {

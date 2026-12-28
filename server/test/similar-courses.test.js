@@ -1,0 +1,76 @@
+// 유사 이수 학생 과목 추천(RECO-02) API 통합 테스트(db:migrate, db:seed 적용 후 실행)
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { app } from "../src/app.js";
+import { initPool, closePool, query } from "../src/db.js";
+
+let server;
+let baseUrl;
+let enrolled; // 시드: 29과목 이수, 모바일·웹공학
+let freshman; // 시드: 2과목 이수
+
+async function api(token, path) {
+  const res = await fetch(baseUrl + path, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  return { status: res.status, body: await res.json() };
+}
+
+async function login(loginId) {
+  const res = await fetch(`${baseUrl}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ loginId, password: process.env.DEMO_PASSWORD }),
+  });
+  return (await res.json()).accessToken;
+}
+
+before(async () => {
+  await initPool();
+  server = app.listen(0);
+  baseUrl = `http://localhost:${server.address().port}/api/v1`;
+  enrolled = await login("demo-enrolled");
+  freshman = await login("demo-freshman");
+});
+
+after(async () => {
+  server.close();
+  await closePool();
+});
+
+test("로그인이 필요함", async () => {
+  assert.equal((await api(null, "/me/similar-courses")).status, 401);
+});
+
+test("재학생: 비슷한 학생 10명 기준 안 들은 과목 5개, 신원 없이 인원만", async () => {
+  const { status, body } = await api(enrolled, "/me/similar-courses");
+  assert.equal(status, 200);
+  assert.equal(body.reason, null);
+  assert.equal(body.peerCount, 10);
+  assert.equal(body.isSample, true);
+  assert.equal(body.items.length, 5);
+  const taken = new Set(
+    (await query(
+      `SELECT r.course_id AS "courseId" FROM academic_records r JOIN accounts a ON a.id = r.account_id WHERE a.login_id = 'demo-enrolled'`,
+    )).map((r) => String(r.courseId)),
+  );
+  for (const item of body.items) {
+    assert.ok(!taken.has(item.course.id), `${item.course.code} 는 이미 들은 과목`);
+    assert.ok(item.count >= 2 && item.count <= body.peerCount);
+    assert.equal(typeof item.course.id, "string");
+    assert.ok(Array.isArray(item.recognitions));
+    assert.deepEqual(Object.keys(item).sort(), ["count", "course", "ratio", "recognitions"]);
+  }
+  // 인원 많은 순
+  assert.deepEqual(body.items.map((i) => i.count), [...body.items.map((i) => i.count)].sort((a, b) => b - a));
+  // 내 트랙(모바일·웹공학)에서 인정되는 과목은 트랙 이름과 이수구분이 붙음
+  const recognized = body.items.flatMap((i) => i.recognitions);
+  assert.ok(recognized.length > 0);
+  assert.ok(recognized.every((r) => r.track.name && ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"].includes(r.category)));
+});
+
+test("이수 과목이 5개 미만이면 계산하지 않음", async () => {
+  const { status, body } = await api(freshman, "/me/similar-courses");
+  assert.equal(status, 200);
+  assert.equal(body.reason, "FEW_COURSES");
+  assert.deepEqual(body.items, []);
+  assert.equal(body.minMyCourses, 5);
+});

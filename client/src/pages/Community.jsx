@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { categories, currentTrack, emptyFeed, feedParams, feedPath, lengthOf, posts, roadmapPath } from '../communityApi.js';
 import CommunityRoadmaps from '../components/CommunityRoadmaps.jsx';
-import { Byline, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
+import { Byline, date, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
@@ -14,12 +14,19 @@ export default function Community({ profile, token, onUnauthenticated }) {
   const { pathname, search } = useLocation();
   const back = '/community' + search;
   const tracks = useRead(/^\/community\/?$|\/(write|edit)\/?$/.test(pathname) ? '/tracks' : null, auth);
-  const props = { profile, auth, tracks, back };
+  const { restrictedUntil: until, warning } = useRead('/community/status', auth).data ?? {};
+  const props = { profile, auth, tracks, back, restricted: !!until };
   return <div className="community">
+    {until && <p role="status" className="cm-restricted">
+      <strong>{date.format(new Date(until))}까지 글을 작성할 수 없습니다.</strong>
+      관리자가 커뮤니티에 맞지 않는 내용을 확인해 작성을 제한했습니다.</p>}
+    {warning && <p role="status" className="cm-restricted">
+      <strong>내가 쓴 글을 관리자가 숨겼습니다.</strong>
+      커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글을 작성할 수 없습니다.</p>}
     <Routes>
       <Route index element={<Feed {...props} position={position} />} />
       <Route path="write" element={<CommunityForm {...props} />} />
-      <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} />} />
+      <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} restricted={!!until} />} />
       <Route path="posts/:postId/edit" element={<CommunityForm key={pathname} {...props} />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
@@ -80,7 +87,7 @@ function Search({ initial, change }) {
   </form>;
 }
 
-function Feed({ auth, profile, tracks, position }) {
+function Feed({ auth, profile, tracks, position, restricted }) {
   const [params, setParams] = useSearchParams();
   const { search, state, key } = useLocation();
   const [open, setOpen] = useState(false);
@@ -131,7 +138,7 @@ function Feed({ auth, profile, tracks, position }) {
       <div><div className="cm-section">커뮤니티 {trackLabel(profile, selected) && <span className="badge">{trackLabel(profile, selected)}</span>}</div>
         <h1 tabIndex={-1}>{all ? '전체 게시글' : name ?? (tracks.data ? '트랙 확인 필요' : '트랙 게시판')}</h1>
       </div>
-      <Link className="button" to={write}>글쓰기</Link>
+      {!restricted && <Link className="button" to={write}>글쓰기</Link>}
       <p>수강 정보부터 프로젝트와 진로 고민까지 함께 나눠보세요.</p>
     </header>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
@@ -169,7 +176,7 @@ function Feed({ auth, profile, tracks, position }) {
       {page?.items.length === 0 && <div className="cm-message">
         {!empty ? <><h2>조건에 맞는 게시글이 없어요.</h2>
           <button className="cm-link" onClick={reset}>검색 조건 초기화</button></> :
-          <><h2>아직 작성된 게시글이 없어요.</h2><Link to={write}>이 트랙의 첫 번째 이야기를 남겨보세요.</Link></>}
+          <><h2>아직 작성된 게시글이 없어요.</h2>{!restricted && <Link to={write}>이 트랙의 첫 번째 이야기를 남겨보세요.</Link>}</>}
       </div>}
       {candidate && related && board.error && <Feedback result={board} />}
       {empty && <CommunityRoadmaps {...links} result={alumni} alumni featured={featured.data} />}

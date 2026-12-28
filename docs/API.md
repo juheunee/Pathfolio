@@ -68,6 +68,7 @@
 | GET | `/api/v1/roadmaps/{id}/graduation-simulation` | 로드맵별 졸업 시뮬레이션(학교 공식 판정 아님) | 필요 |
 | GET | `/api/v1/me/retake-options` | 재수강 대상(C+ 이하) 과목, 지금 평점, 재수강 한도 | 필요 |
 | POST | `/api/v1/me/retake-simulation` | 예상 성적으로 바꾼 평점·취득학점, 한도 경고(저장 안 함) | 필요 |
+| GET | `/api/v1/me/similar-courses` | 이수 과목이 비슷한 학생들이 많이 들은 미이수 과목(RECO-02) | 필요 |
 | GET | `/api/v1/me/academic-records` | 내 교과 이수 원장(조회 전용) | 필요 |
 | GET | `/api/v1/me/extracurricular-records` | 내 비교과 포인트 원장과 인정 포인트 | 필요 |
 | POST | `/api/v1/me/track-change-simulation` | 트랙 변경 시뮬레이션: 일반선택 전환 학점, 새 조합 부족 학점(저장 안 함) | 필요 |
@@ -565,6 +566,36 @@ POST 요청(종류별로 대상 칸 하나만):
 - `warnings[].code`: `RETAKE_LIMIT_EXCEEDED`(재학 중 12학점 초과, `details: { used, selected, limit }`), `RETAKE_TERM_LIMIT`(고른 과목이 한 학기 3학점 초과, 4학년 제외, `details: { selected, perTerm }`).
 - 400: 빈 목록, 같은 과목 두 번, A+ 등 고를 수 없는 성적, 형식 오류. 422 `RETAKE_NOT_ALLOWED`: C+ 이하가 아니거나 재수강 중인 과목(`details.courseIds`).
 
+### GET /api/v1/me/similar-courses
+
+유사 이수 학생 과목 추천(RECO-02). 들은 과목이 얼마나 겹치는지(자카드 유사도 = 겹치는 과목 ÷ 둘 중 한 명이라도 들은 과목)로 같은 학부 재학생·졸업생 중 가장 비슷한 10명을 고르고, 그 학생들이 들었지만 본인은 기록이 없는 과목을 수강 인원 순으로 5개까지 반환. 관리자·비활성 계정·본인은 비교 대상에서 제외.
+
+```json
+{
+  "reason": null,
+  "peerCount": 10,
+  "minPeers": 5,
+  "minMyCourses": 5,
+  "myCourseCount": 29,
+  "isSample": true,
+  "notice": "이수 과목이 비슷한 학생들의 기록으로 계산한 참고용 추천입니다. 수강 전 개설 여부와 선수과목을 확인하세요.",
+  "items": [
+    {
+      "course": { "id": "41", "code": "V024005", "name": "웹프레임워크1", "credits": 3 },
+      "count": 7,
+      "ratio": 0.7,
+      "recognitions": [{ "track": { "id": "4", "name": "웹공학트랙" }, "category": "MAJOR_REQUIRED", "recommendedYear": 3 }]
+    }
+  ]
+}
+```
+
+- 개인정보: 비슷한 학생의 번호, 이름, 성적은 반환하지 않고 인원만. 1명만 들은 과목은 제외(`count >= 2`).
+- `reason`: `null`(정상), `FEW_COURSES`(본인 이수 과목 5개 미만, 계산 안 함), `FEW_PEERS`(겹치는 과목이 있는 학생 5명 미만, 결과 숨김). 이때 `items` 는 빈 배열.
+- `recognitions`: 본인 실제 1·2트랙의 가장 최근 교육과정 인정 규칙. 트랙 인정 과목이 아니면 빈 배열.
+- `isSample`: 비교에 쓴 기록이 모두 시연용 가상 데이터이면 true.
+- 수강 순서 같은 학기·성적은 반영하지 않음. 재수강으로 여러 번 들은 과목은 한 번으로 셈.
+
 ## 8. 홀랜드(RIASEC) 기반 1·2트랙 추천
 
 공식 진단이 아니다. 노션 "트랙 매핑표 v4"(`ruleVersion: "riasec-map-v4"`) 규칙으로 같은 입력이면 항상 같은 결과를 낸다. 결과는 저장하지 않는다. 규칙 코드는 `server/src/holland.js`, 표 13개 사례는 `server/test/holland-rules.test.js`.
@@ -696,7 +727,27 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 204: 삭제(되돌릴 수 없음). 404: 없는 일정.
 - API 계약의 삭제 경로는 없으며, 잘못 등록한 일정을 고칠 방법으로 추가했다.
-- API 계약의 일정 CSV 일괄 업로드(`POST /admin/academic-events/imports`)는 아직 없다.
+
+### POST /api/v1/admin/academic-events/imports?dryRun=
+
+- CSV 파일 내용을 `Content-Type: text/csv` 본문으로 보낸다(1MB, 500건까지). UTF-8 과 한글 Excel 의 기본 저장 형식(CP949)을 읽는다.
+- 첫 줄은 칸 이름. 필수: `제목`, `분류`, `시작일`, `종료일`. 선택: `대상 학년`, `대상 연도`, `대상 학기`, `설명`, `출처`, `시연용`(`O` 면 `isSample`). 분류와 학기는 화면의 한국어 이름으로 적는다. 예시 파일: `client/public/academic-events-template.csv`.
+- 모든 줄을 단건 등록과 같은 규칙으로 검사한다. 제목, 기간, 대상(학년, 연도, 학기)이 모두 같은 일정은 이미 있는 것으로 보고 건너뛴다.
+- `dryRun=true`: 저장하지 않고 검사 결과만 보낸다. 화면은 이 결과를 보여 준 뒤 확인을 받고 같은 내용을 `dryRun` 없이 다시 보낸다. 200:
+
+```json
+{
+  "newCount": 1, "duplicateCount": 0, "errorCount": 1,
+  "rows": [
+    { "row": 2, "status": "NEW", "title": "2027-2학기 수강신청", "event": { "title": "2027-2학기 수강신청", "category": "REGISTRATION" }, "errors": [] },
+    { "row": 3, "status": "ERROR", "title": "트랙 선택 신청", "event": null, "errors": ["종료일은 시작일과 같거나 뒤여야 합니다."] }
+  ]
+}
+```
+
+- `row` 는 Excel 의 줄 번호(첫 줄 포함). `status`: `NEW`(등록 대상), `DUPLICATE`(건너뜀), `ERROR`. `event` 는 등록할 값 전체(예시는 일부만 표시)이고 오류인 줄은 null.
+- `dryRun` 없음: 201 `{ "createdCount": 1, "skippedCount": 0 }`. 잘못된 줄이 하나라도 있으면 아무것도 저장하지 않고 400, `details` 의 `field` 는 `rows.{줄 번호}`.
+- 400: 필요한 칸이 없거나 알 수 없는 칸이 있음, 일정이 없음, 500건 초과, 읽을 수 없는 파일. 413 `PAYLOAD_TOO_LARGE`: 1MB 초과.
 
 ### GET /api/v1/admin/roadmaps
 
@@ -737,7 +788,16 @@ POST 요청(종류별로 대상 칸 하나만):
 - `tracks` 는 전체 트랙을 1트랙과 2트랙 합계가 많은 순으로 보낸다(0개 포함).
 - 조건에 맞는 계정이 5명 미만이면 누구의 로드맵인지 드러날 수 있어 `{ "isHidden": true, "minAccounts": 5 }` 만 보낸다.
 - 이름, 로그인 ID, 이메일, 성적은 응답에 없다. `isSample` 은 시연용 계정이 집계에 포함됐는지 나타낸다.
-- 400: 학부 ID 형식 오류, 없는 학년 값. CSV, Excel 추출은 아직 없다.
+- 400: 학부 ID 형식 오류, 없는 학년 값.
+
+### GET /api/v1/admin/analytics/export?format=&departmentId=&gradeLevel=
+
+- 위 집계를 파일로 내려받는다. `format`(필수): `csv` 또는 `xlsx`. 나머지 조건은 집계 조회와 같다.
+- 200: 파일 내용(JSON 아님). 두 형식 모두 기준일(한국 날짜), 선택한 학부와 학년, 시연용 데이터 포함 여부, 집계값을 담고 이름, 로그인 ID, 이메일, 성적은 담지 않는다.
+  - `csv`: `구분,항목,세부,값` 표 하나. Excel 에서 한글이 깨지지 않도록 UTF-8 BOM 을 붙인다.
+  - `xlsx`: `요약`, `트랙별`, `조합과 공개 범위` 시트 3개.
+- 422 `TOO_FEW_ACCOUNTS`: 조건에 맞는 계정이 5명 미만(파일을 만들지 않음).
+- 400: `format` 이 없거나 다른 값, 학부 ID 형식 오류, 없는 학년 값.
 
 
 ## 학기 회고 · PROG-04
@@ -949,7 +1009,45 @@ GET /me/friends?view=received&limit=20 예시
 | --- | --- | --- |
 | 400 | INVALID_REQUEST | 공백·길이, 없는 트랙, 중복 트랙, 잘못된 분류·목록 파라미터, 허용되지 않은 작성·수정 필드 |
 | 401 | UNAUTHENTICATED | 토큰 누락·만료, 비활성 계정 |
-| 403 | FORBIDDEN | 관리자 계정 또는 타인의 공개 글·댓글 변경 |
+| 403 | FORBIDDEN | 관리자 계정, 타인의 공개 글·댓글 변경, 본인 글·댓글 신고 |
+| 403 | COMMUNITY_RESTRICTED | 작성 제한 중인 계정의 글·댓글 작성과 수정 |
+| 409 | ALREADY_EXISTS | 이미 신고한 글·댓글 |
 | 404 | NOT_FOUND | 경로 ID 형식 오류, 없는 글·댓글, 삭제·숨김 상태 또는 비공개 부모 |
 
-D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시·신고·관리자 숨김은 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.
+### 신고와 작성 제한 · COMM-02
+
+- `POST /api/v1/community/reports`: `postId`와 `commentId` 중 하나, `reason`(ABUSE 욕설·비방, SPAM 광고·도배, PRIVACY 개인정보 노출, OTHER 기타), `detail`(1~300자, OTHER만 필수)을 보낸다. 성공하면 201과 `{ "id": "7" }`를 준다. 신고 당시 제목과 내용을 함께 저장하며 신고만으로 글을 숨기지 않는다. 삭제되거나 숨긴 대상은 404, 같은 사람의 중복 신고는 409다.
+- `GET /api/v1/community/status`: 본인의 작성 제한 종료 시각과 경고 `{ "restrictedUntil": null, "warning": { "nextRestrictDays": 3 } }`. `warning`은 제한 중이 아니고 최근 7일 안에 숨긴 글이나 댓글이 있을 때만 값이 있다. 제한 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고는 가능하다.
+
+관리자 전용 API는 `/api/v1/admin/reports`를 쓴다. 학생 토큰은 403이다.
+
+`GET /admin/reports?status=OPEN&limit=20`은 같은 글이나 댓글의 신고를 한 건으로 묶어 최근 신고 순으로 준다. `status`는 OPEN(기본), HIDDEN, DISMISSED이고 다음 목록은 `nextCursor`를 `cursor`로 보낸다.
+
+```json
+{
+  "items": [{
+    "id": "7", "status": "OPEN", "targetType": "POST", "postTitle": "스터디 모집", "title": "스터디 모집", "content": "고친 내용",
+    "isDeleted": false,
+    "earlierVersions": [{ "title": "스터디 모집", "content": "신고 당시 내용", "reportCount": 2 }],
+    "reportCount": 2, "reasons": [{ "reason": "SPAM", "count": 2 }], "details": ["같은 글을 여러 번 올림"],
+    "firstReportedAt": "2026-12-27T03:00:00.000Z", "resolvedAt": null,
+    "author": { "hiddenCount": 1, "restrictedUntil": null }
+  }],
+  "nextCursor": null
+}
+```
+
+- `earlierVersions`는 신고 당시 내용 중 지금과 다른 것만 담는다. 비어 있으면 신고 뒤 바뀌지 않은 글이다. 댓글은 `title`이 null이고 `postTitle`이 원글 제목이다.
+- `author.hiddenCount`는 이 작성자의 최근 1년 숨긴 글과 댓글 수, `author.restrictedUntil`은 현재 작성 제한의 종료 시각이다. 신고자와 작성자의 이름, 로그인 ID, 이메일, 계정 ID는 응답에 없다.
+
+`PATCH /admin/reports/{id}`에는 화면이 보던 상태와 바꿀 상태를 보낸다.
+
+```json
+{ "currentStatus": "OPEN", "status": "HIDDEN" }
+```
+
+- HIDDEN은 글이나 댓글을 숨기고 그 대상의 신고를 모두 처리한다. DISMISSED는 문제 없음 또는 숨김 해제이며, 관리자가 본 신고 뒤에 들어온 신고는 OPEN으로 남긴다.
+- 작성 제한은 최근 1년 동안 숨긴 횟수로 서버가 정한다. 1회 경고, 2회 3일, 3회 7일, 4회부터 30일이다. 숨김을 해제하면 횟수와 제한을 다시 계산한다.
+- 200과 `{ "id": "7", "status": "HIDDEN" }`을 준다. `currentStatus`가 실제와 다르면 409 `STATE_CONFLICT`다.
+
+D1-4 추천 공개 로드맵과 빈 피드 안내, D2 실제 소속 배지·신입생 표시는 후속이다. 이메일 문의와 과목 태그·로드맵 연결은 후속 범위 협의 대상으로 유지한다.
