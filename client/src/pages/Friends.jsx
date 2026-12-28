@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Link, useLocation, useSearchParams } from 'react-router';
 import FriendInvite from '../components/FriendInvite.jsx';
 import { changeRelation, comparison, friendError, listFriends, refreshOnFocus, sharing } from '../friendsApi.js';
+import { friendMapsPath } from '../friendRoadmaps.js';
 import './friends.css';
 
 const views = { friends: '내 친구', received: '받은 요청', sent: '보낸 요청', add: '친구 추가' };
@@ -40,11 +41,15 @@ function Confirm({ item, remove, close, confirm, busy, error }) {
   </dialog>;
 }
 
-export function FriendRow({ item, disabled, act }) {
+export function FriendRow({ item, disabled, act, viewerId }) {
   const { timetableSharing: state, user } = item;
   return <li className="friend-row">
     <div>
-      <strong>{user.label}</strong>
+      <div className="friend-actions">
+        <strong>{user.label}</strong>
+        {!disabled && <Link className="button secondary" to={friendMapsPath(item.id)}
+          state={{ viewerId, friendshipId: item.id, label: user.label }}>로드맵 보기</Link>}
+      </div>
       <p>상대방 {state.sharedByFriend ? '공유 중' : '미공유'} · 시간표 조회 {state.canView ? '가능' : '불가'}</p>
       <p className={state.canCompare ? 'friend-ready' : ''}>{comparison(state)}</p>
     </div>
@@ -74,7 +79,7 @@ export function RequestRow({ item, disabled, act }) {
   </li>;
 }
 
-export default function Friends({ auth }) {
+export default function Friends({ auth, viewerId }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const tab = params.get('view');
@@ -210,7 +215,7 @@ export default function Friends({ auth }) {
         {view === 'friends' && <p>2026학년도 2학기 시연 시간표 · 공유는 친구별로 설정해요.</p>}
         {view === 'received' && <p>수락해도 비공개 로드맵은 볼 수 없어요. 시간표는 별도로 공유해야 해요.</p>}
         {current.items.length > 0 && <ul className="friend-list">
-          {current.items.map(item => <Row key={item.id} item={item} disabled={busy || current.loading} act={act} />)}
+          {current.items.map(item => <Row key={item.id} viewerId={viewerId} item={item} disabled={busy || current.loading} act={act} />)}
         </ul>}
         {current.loading ? <p role="status">목록을 불러오는 중…</p>
           : current.error ? <div role="alert"><p>{current.error}</p>

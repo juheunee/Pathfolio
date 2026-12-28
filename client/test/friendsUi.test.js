@@ -17,8 +17,8 @@ test('커뮤니티와 친구 관리 화면', async t => {
     h(Routes, null, h(Route, { path: '/community/*',
       element: h(Community, { profile: { id: '1', role: 'STUDENT' } }) }))));
   const base = { id: '81', user: { id: '12', label: '사용자 12' }, requestedAt: '2026-12-26T01:00:00Z' };
-  const row = (component, props) => renderToStaticMarkup(h('ul', null,
-    h(component, { item: { ...base, ...props } })));
+  const row = (component, props) => renderToStaticMarkup(h(MemoryRouter, null,
+    h('ul', null, h(component, { item: { ...base, ...props } }))));
 
   await t.test('기존 게시판 글쓰기와 친구 관리 링크를 함께 제공한다', () => {
     const board = page('/community');
@@ -37,6 +37,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
   });
   await t.test('요청별로 서버가 허용한 조작만 노출한다', () => {
     const received = row(RequestRow, { canAccept: true, canReject: true });
+    assert.doesNotMatch(received, /로드맵 보기/);
     assert.match(received, />수락</);
     assert.match(received, />거절</);
     assert.doesNotMatch(received, /요청 취소/);
@@ -50,10 +51,11 @@ test('커뮤니티와 친구 관리 화면', async t => {
       sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false,
     } });
     assert.match(out, /role="switch" aria-checked="true" aria-label="사용자 12에게 내 시간표 공유"/);
+    assert.match(out, /href="\/community\/friends\/81\/roadmaps"/);
     assert.match(out, /조회 불가/);
     assert.doesNotMatch(out, /비교 가능|상태 확인/);
     assert.match(out, /친구 삭제/);
-    assert.doesNotMatch(out, /href=/);
+    assert.doesNotMatch(out, /timetable/);
     for (const canCompare of [true, false]) {
       const item = { ...base, timetableSharing: { canView: true, canCompare, sharedByFriend: true, sharingWithFriend: canCompare } };
       const html = renderToStaticMarkup(h(MemoryRouter, null, h('ul', null, h(FriendRow, { item }))));

@@ -11,13 +11,14 @@ import RoadmapBoard from '../components/RoadmapBoard.jsx';
 export function MapInfo({ map, detail = false, compact = false }) {
   const { author, visibility } = map;
   const date = new Date(map.updatedAt ?? NaN);
+  const showTime = !detail && visibility === 'FRIENDS';
   return <>
     <div className="actions public-author">
-      {!(compact && map.isRecommended && author.type === 'ADMIN') &&
+      {author && !(compact && map.isRecommended && author.type === 'ADMIN') &&
         <span className="badge">{authorTypes[author.type] ?? '작성자'}</span>}
       {map.isRecommended && <span className="badge amber">{recommendLabel(map)}</span>}
-      {!compact && author.displayName && <span className="public-name">{author.displayName}</span>}
-      {detail && author.email && <a href={'mailto:' + author.email}>{author.email}</a>}
+      {!compact && author?.displayName && <span className="public-name">{author.displayName}</span>}
+      {detail && author?.email && <a href={'mailto:' + author.email}>{author.email}</a>}
       {!compact && <span>{visibilityLabels[visibility]}</span>}
     </div>
     {!detail && <h3>{map.title}</h3>}
@@ -28,14 +29,15 @@ export function MapInfo({ map, detail = false, compact = false }) {
     </div>
     {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
     {!compact && <div className="split public-meta">
-      <span>가져오기 {map.importCount}회</span>
-      {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')} 수정</time>}
+      {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
+      {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')}
+        {showTime && ' ' + date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 수정</time>}
     </div>}
   </>;
 }
 
 // canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인)
-export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true }) {
+export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true, friendsOnly = false }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -89,6 +91,14 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
       fail: err => setError(publicError(err)),
     });
   }, [id, token, onUnauthenticated, attempt]);
+
+  // 친구 목록에서 익명으로 바뀐 원본을 작성자와 연결하지 않는다.
+  if (friendsOnly && map && map.visibility !== 'FRIENDS') {
+    return <div className="public-explore">
+      <Link to={back} state={backState}>← {backLabel}</Link>
+      <p role="alert">{unavailable}</p>
+    </div>;
+  }
 
   return <div className="public-explore">
     <Link to={back} state={backState}>← {backLabel}</Link>

@@ -7,6 +7,7 @@ import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
 import Friends from './Friends.jsx';
+import FriendRoadmaps from './FriendRoadmaps.jsx';
 import Timetable from './Timetable.jsx';
 import './community.css';
 
@@ -27,8 +28,10 @@ export default function Community({ profile, token, onUnauthenticated }) {
       <strong>내가 쓴 글을 관리자가 숨겼습니다.</strong>
       커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글을 작성할 수 없습니다.</p>}
     <Routes>
+      <Route path="friends/:friendshipId/roadmaps/:roadmapId?" element={
+        <FriendRoadmaps key={profile.id + pathname} viewerId={profile.id} auth={auth} />} />
       <Route index element={<Feed {...props} position={position} />} />
-      <Route path="friends" element={<Friends key={profile.id} auth={auth} />} />
+      <Route path="friends" element={<Friends key={profile.id} viewerId={profile.id} auth={auth} />} />
       <Route path="friends/:friendshipId?/timetable" element={<Timetable key={profile.id + pathname} auth={auth} />} />
       <Route path="write" element={<CommunityForm {...props} />} />
       <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} restricted={!!until} />} />

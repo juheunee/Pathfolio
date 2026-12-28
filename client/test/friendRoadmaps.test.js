@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { createServer } from 'vite';
+import { friendLabel, friendMapsPath, friendPage, watchFriendMaps } from '../src/friendRoadmaps.js';
+import { roadmapReturn } from '../src/communityApi.js';
+
+const item = (id, visibility = 'FRIENDS') => ({
+  id, title: '준비 계획 ' + id, visibility, primaryTrack: { name: '모바일' }, secondaryTrack: { name: '웹' },
+  job: null, updatedAt: '2026-12-28T00:00:00Z', author: { displayName: '실명' }, ownerId: '12',
+});
+const page = (items, nextCursor = null) => Response.json({ items, nextCursor });
+const error = status => Response.json({ error: { code: 'TEST' } }, { status });
+const windowTarget = () => Object.assign(new EventTarget(), { document: new EventTarget() });
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('관계 ID와 서버 커서로만 조회하고 친구 공개 요약 이외의 정보를 버린다', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => page([
+    item('8'), item('7', 'ANONYMOUS'), item('6', 'PUBLIC'), item('5', 'PRIVATE'),
+  ]));
+  const result = await friendPage({ token: 'session' }, '81', '9');
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.equal(url, '/api/v1/friends/81/roadmaps?limit=20&cursor=9');
+  assert.equal(options.headers.Authorization, 'Bearer session');
+  assert.deepEqual(result.items.map(m => m.id), ['8']);
+  assert.ok(!('author' in result.items[0]) && !('ownerId' in result.items[0]));
+  await assert.rejects(friendPage({}, '../12'));
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('빈 목록과 권한 회수, 추가 조회 실패를 구분하고 재조회 시 이전 카드를 폐기한다', async t => {
+  const replies = [page([]), page([item('9')], '9'), page([item('9'), item('8')], '8'),
+    error(503), page([item('7')]), error(404)];
+  t.mock.method(globalThis, 'fetch', async () => replies.shift());
+  const target = windowTarget();
+  let result;
+  const watcher = watchFriendMaps(target, {}, '81', data => { result = data; });
+  t.after(watcher.stop);
+  await settle();
+  assert.deepEqual(result, { status: 'ready', items: [], nextCursor: null });
+  await watcher.load();
+  await watcher.load(result.nextCursor);
+  assert.deepEqual(result.items.map(i => i.id), ['9', '8']);
+  await watcher.load(result.nextCursor);
+  assert.deepEqual(result, { status: 'failed', more: true });
+  await watcher.load();
+  assert.deepEqual(result.items.map(i => i.id), ['7']);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  target.document.hidden = true;
+  target.document.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(result, { status: 'loading' });
+  target.document.hidden = false;
+  target.document.dispatchEvent(new Event('visibilitychange'));
+  target.dispatchEvent(new Event('focus'));
+  t.mock.timers.tick(100);
+  await settle();
+  assert.deepEqual(result, { status: 'denied' });
+});
+
+test('친구·로그인 변경 뒤 늦게 도착한 목록과 401을 무시한다', async t => {
+  const pending = [];
+  t.mock.method(globalThis, 'fetch', (url, { signal }) =>
+    new Promise(resolve => pending.push({ signal, resolve })));
+  let result, expired = false;
+  const start = (token, id) => watchFriendMaps(windowTarget(), {
+    token, onUnauthenticated: () => { expired = true; },
+  }, id, value => { result = value; });
+  start('old', '81').stop();
+  start('old', '82').stop();
+  const current = start('new', '83');
+  t.after(current.stop);
+  assert.deepEqual(result.items, []);
+  assert.ok(pending[0].signal.aborted && pending[1].signal.aborted);
+  pending[2].resolve(page([item('3')]));
+  pending[0].resolve(page([item('1')]));
+  pending[1].resolve(error(401));
+  await settle();
+  assert.deepEqual(result.items.map(i => i.id), ['3']);
+  assert.equal(expired, false);
+});
+
+test('상세와 목록은 내부 경로만 허용하고 다른 계정·관계의 가명은 복원하지 않는다', () => {
+  const state = { viewerId: '1', friendshipId: '81', label: '사용자 12' };
+  assert.equal(friendLabel(state, '1', '81'), '사용자 12');
+  assert.equal(friendLabel(state, '2', '81'), null);
+  assert.equal(friendLabel(state, '1', '82'), null);
+  assert.equal(friendMapsPath('https://example.org'), '/community/friends');
+  assert.equal(roadmapReturn(null, 'sort=RECENT').back, '/public/roadmaps?sort=RECENT');
+  assert.equal(roadmapReturn({ pathname: '/community', key: 'entry', search: '' }, '').back, '/community');
+});
+
+test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상세와 친구 목록으로 연결한다', async t => {
+  const server = await createServer({
+    configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { FriendCards } = await server.ssrLoadModule('/src/pages/FriendRoadmaps.jsx');
+  const { default: Community } = await server.ssrLoadModule('/src/pages/Community.jsx');
+  const render = items => renderToStaticMarkup(h(MemoryRouter, null, h(FriendCards, { page: { items }, id: '81' })));
+  const { author, ownerId, ...summary } = item('7');
+  const html = render([summary]);
+  assert.match(html, /href="\/community\/friends\/81\/roadmaps\/7"/);
+  assert.match(html, /친구 공개/);
+  assert.doesNotMatch(html, /가져오기|실명|탐색 조건/);
+  assert.match(render([]), /아직 친구에게 공개한 로드맵이 없어요/);
+  const route = path => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] },
+    h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile: { id: '1' } }) }))));
+  assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
+  assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
+});

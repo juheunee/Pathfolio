@@ -52,10 +52,11 @@ export function friendError(error, invite = false) {
   return '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
 
-export function refreshOnFocus(target, refresh) {
+export function refreshOnFocus(target, refresh, invalidate) {
   const { document } = target;
   let timer;
   function schedule() {
+    invalidate?.();
     clearTimeout(timer);
     if (!document.hidden) timer = setTimeout(refresh, 60);
   }
