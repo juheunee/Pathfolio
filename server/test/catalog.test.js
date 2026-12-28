@@ -116,6 +116,40 @@ test("과목 검색: 교양 구분으로 찾고 배분이수 영역을 함께 �
   assert.equal((await api(enrolled, "GET", `/courses?trackId=${track.WEB}&category=LIBERAL_REQUIRED`)).body.items.length, 0);
 });
 
+test("과목 검색: 선택필수교양 영역으로 찾고, 목록에 없는 영역은 400", async () => {
+  const area = encodeURIComponent("과학기술 상상력");
+  const { body } = await api(enrolled, "GET", `/courses?category=LIBERAL_DISTRIBUTION&liberalArea=${area}&limit=50`);
+  assert.equal(body.items.length, 26);
+  assert.ok(body.items.every((c) => c.liberalCategory === "LIBERAL_DISTRIBUTION" && c.liberalArea === "과학기술 상상력"));
+  assert.equal((await api(enrolled, "GET", `/courses?liberalArea=${encodeURIComponent("없는 영역")}`)).status, 400);
+});
+
+test("과목 검색: 1, 2학기는 개설 기록이 있는 과목만, 계절학기와 상상더학기는 거르지 않음", async () => {
+  const search = async (termCode) => {
+    const items = [];
+    let cursor = "";
+    do {
+      const { body } = await api(enrolled, "GET", `/courses?limit=50${termCode ? `&termCode=${termCode}` : ""}${cursor && `&cursor=${cursor}`}`);
+      items.push(...body.items);
+      cursor = body.nextCursor ?? "";
+    } while (cursor);
+    return items;
+  };
+  const all = await search();
+  const offeredIn = (termCode) =>
+    all.filter((c) => c.offeredTerms.length === 0 || c.offeredTerms.some((o) => o.termCode === termCode)).map((c) => c.code);
+  const [first, second, summer, sangsang] = await Promise.all(["1", "2", "SUMMER", "SANGSANG"].map(search));
+
+  assert.deepEqual(first.map((c) => c.code), offeredIn("1"));
+  assert.deepEqual(second.map((c) => c.code), offeredIn("2"));
+  assert.ok(first.length < all.length && second.length < all.length);
+  // CTE0001 은 1, 2학기 기록이 모두 있어 양쪽에 나옴
+  for (const items of [first, second]) assert.equal(items.find((c) => c.code === "CTE0001").offeringStatus, "OFFERED");
+  assert.equal(summer.length, all.length);
+  assert.equal(sangsang.length, all.length);
+  assert.equal(summer.find((c) => c.code === "CTE0001").offeringStatus, "UNKNOWN");
+});
+
 test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이지", async () => {
   const byName = await api(enrolled, "GET", `/courses?query=${encodeURIComponent("웹프로")}`);
   assert.ok(byName.body.items.some((c) => c.code === "V024003"));
@@ -133,10 +167,9 @@ test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이
   const fusion = (await api(enrolled, "GET", "/courses?query=M020046")).body.items.find((c) => c.code === "M020046");
   assert.ok(fusion.recognitions.length > 0 && fusion.recognitions.every((r) => r.recommendedYear === null));
 
-  // 1학기: 2학기에만 열린다고 확인된 V021006 은 빠지고, 개설 패턴 자료가 없는 과목은 UNKNOWN 으로 남음
+  // 해마다 2학기에만 열리는 V021006 은 2학기 검색에만 나옴
   const first = await api(enrolled, "GET", "/courses?termCode=1&limit=50");
   assert.ok(!first.body.items.some((c) => c.code === "V021006"));
-  assert.equal(first.body.items.find((c) => c.code === "CTE0001").offeringStatus, "UNKNOWN");
   const second = await api(enrolled, "GET", "/courses?termCode=2&limit=50");
   assert.equal(second.body.items.find((c) => c.code === "V021006").offeringStatus, "OFFERED");
 

@@ -13,6 +13,8 @@ export const catalogRouter = Router();
 
 const CATEGORIES = ["MAJOR_BASIC", "MAJOR_REQUIRED", "MAJOR_ELECTIVE"];
 const LIBERAL_CATEGORIES = ["LIBERAL_REQUIRED", "LIBERAL_DISTRIBUTION", "LIBERAL_GENERAL"];
+// 선택필수교양의 배분이수 영역 5개
+const LIBERAL_AREAS = ["인문학적 상상력", "사회과학적 상상력", "과학기술 상상력", "예술과 스포츠 상상력", "융합적 상상력"];
 const TERM_CODES = ["1", "2", "SUMMER", "WINTER", "SANGSANG"];
 const str = (v) => (v == null ? null : String(v));
 
@@ -62,11 +64,13 @@ async function loadOfferedTerms(conn, courseIds) {
   return map;
 }
 
-// 해마다 같은 개설 패턴 기준으로 그 학기 개설 여부: OFFERED, NOT_OFFERED, UNKNOWN(자료 없음)
+// 해마다 같은 개설 패턴(없으면 연도별 개설 기록) 기준으로 그 학기 개설 여부: OFFERED, NOT_OFFERED, UNKNOWN(자료 없음)
 function offeringStatus(offeredTerms, termCode) {
   const pattern = offeredTerms.filter((o) => o.academicYear == null);
-  if (pattern.length === 0) return "UNKNOWN";
-  return pattern.some((o) => o.termCode === termCode) ? "OFFERED" : "NOT_OFFERED";
+  const basis = pattern.length > 0 ? pattern : offeredTerms;
+  if (basis.some((o) => o.termCode === termCode)) return "OFFERED";
+  // 연도별 기록은 1, 2학기 책자에서 옮긴 것이라 계절학기, 상상더학기는 기록이 없어도 판단하지 않음
+  return pattern.length > 0 || (basis.length > 0 && ["1", "2"].includes(termCode)) ? "NOT_OFFERED" : "UNKNOWN";
 }
 
 // 본인 이수 기록 중 과목별 가장 최근 기록 { courseId: { gradeLetter, takenYear, termCode, earnedCredits } }
@@ -183,11 +187,13 @@ catalogRouter.get("/tracks/:trackId/courses", requireAuth, async (req, res) => {
 });
 
 // GET /api/v1/courses: 교과목 검색(S-16, 로드맵 편집기 검색 패널). id 순 커서 페이지
-// termCode 를 주면 그 학기에 열리지 않는다고 확인된 과목은 빼고, 개설 자료가 없는 과목은 offeringStatus UNKNOWN 으로 남김
+// termCode 가 1, 2학기면 해마다 같은 개설 패턴(없으면 연도별 개설 기록)에 그 학기가 있는 과목만, 개설 자료가 없는 과목은 UNKNOWN 으로 남김
+// 계절학기, 상상더학기는 개설 자료가 없어 거르지 않음
 const courseSearchSchema = z.object({
   query: z.string().trim().max(50).optional(),
   trackId: idField.optional(),
   category: z.enum([...CATEGORIES, ...LIBERAL_CATEGORIES]).optional(),
+  liberalArea: z.enum(LIBERAL_AREAS).optional(),
   credits: z.coerce.number().int().min(0).max(30).optional(),
   termCode: z.enum(TERM_CODES).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -200,6 +206,7 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
     q: p.query ? p.query.toLowerCase() : null,
     trackId: p.trackId ?? null,
     category: p.category ?? null,
+    liberalArea: p.liberalArea ?? null,
     credits: p.credits ?? null,
     termCode: p.termCode ?? null,
     afterId: p.cursor ?? 0,
@@ -215,15 +222,18 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
         WHERE c.id > :afterId
           AND (:q IS NULL OR INSTR(LOWER(c.name), :q) > 0 OR INSTR(LOWER(c.code), :q) > 0)
           AND (:credits IS NULL OR c.credits = :credits)
+          AND (:liberalArea IS NULL OR c.liberal_area = :liberalArea)
           AND ((:trackId IS NULL AND (:category IS NULL OR c.liberal_category = :category)) OR EXISTS (
                 SELECT 1 FROM track_course_rules r
                  WHERE r.course_id = c.id
                    AND (:trackId IS NULL OR r.track_id = :trackId)
                    AND (:category IS NULL OR r.recognition_category = :category)))
-          AND (:termCode IS NULL
-               OR NOT EXISTS (SELECT 1 FROM course_offered_terms o WHERE o.course_id = c.id AND o.academic_year IS NULL)
+          AND (:termCode IS NULL OR :termCode NOT IN ('1', '2')
+               OR NOT EXISTS (SELECT 1 FROM course_offered_terms o WHERE o.course_id = c.id)
                OR EXISTS (SELECT 1 FROM course_offered_terms o
-                           WHERE o.course_id = c.id AND o.academic_year IS NULL AND o.term_code = :termCode))
+                           WHERE o.course_id = c.id AND o.term_code = :termCode
+                             AND (o.academic_year IS NULL OR NOT EXISTS (
+                                  SELECT 1 FROM course_offered_terms p WHERE p.course_id = c.id AND p.academic_year IS NULL))))
         ORDER BY c.id
         FETCH FIRST :lim ROWS ONLY`,
       binds,

@@ -335,11 +335,12 @@ POST 요청(종류별로 대상 칸 하나만):
 | --- | --- |
 | `query` | 이름 또는 과목 코드에 포함(대소문자 무시, 50자 이하) |
 | `trackId`, `category` | 그 트랙에서, 또는 어느 트랙에서든 그 인정 구분(`MAJOR_BASIC`, `MAJOR_REQUIRED`, `MAJOR_ELECTIVE`)인 과목. `category` 에 교양 구분(`LIBERAL_REQUIRED`, `LIBERAL_DISTRIBUTION`, `LIBERAL_GENERAL`)을 주면 그 교양 과목이며, `trackId` 와 함께 주면 빈 목록. 항목의 `liberalCategory`(교양 구분)와 `liberalArea`(선택필수교양 배분이수 영역)로 확인하며 해당 없으면 null |
+| `liberalArea` | 선택필수교양 영역(`인문학적 상상력`, `사회과학적 상상력`, `과학기술 상상력`, `예술과 스포츠 상상력`, `융합적 상상력`). 그 밖의 값은 400 |
 | `credits` | 학점 |
-| `termCode` | 그 학기에 열리지 않는다고 확인된 과목은 뺀다. 자료 없는 과목은 남기고 `offeringStatus: "UNKNOWN"` |
+| `termCode` | `1`, `2` 는 그 학기에 열린 기록이 있는 과목만. 해마다 같은 개설 패턴(`academicYear: null`)이 있으면 패턴을, 없으면 연도별 기록을 본다. 개설 자료가 전혀 없는 과목은 남긴다. `SUMMER`, `WINTER`, `SANGSANG` 은 개설 자료가 없어 거르지 않는다 |
 | `limit`, `cursor` | 1~50(기본 20), 앞 응답의 `nextCursor` |
 
-항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 `OFFERED`, `NOT_OFFERED`, `UNKNOWN`, 아니면 null), `myRecord`.
+항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 그 학기 개설 패턴이나 기록이 있으면 `OFFERED`, 없으면 `NOT_OFFERED`, 자료가 없어 판단할 수 없으면 `UNKNOWN`. `termCode` 가 없으면 null. `OFFERED` 도 앞으로의 개설을 보장하지 않음), `myRecord`.
 
 ### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
 
