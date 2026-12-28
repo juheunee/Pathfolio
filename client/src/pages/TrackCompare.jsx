@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { createRoadmap, getTrackComparison, getTracks, isRoadmapId } from '../api.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
+import PopularJobs from '../components/PopularJobs.jsx';
 
 // S-08 1·2트랙 조합 비교(EXPL-03). 주소의 ?first=&second= 로 고른 트랙을 기억해 새로고침, 공유해도 같은 화면
 export default function TrackCompare({ token, onUnauthenticated }) {
@@ -129,6 +130,8 @@ export default function TrackCompare({ token, onUnauthenticated }) {
         </>}
         <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점 · 학교 공식 판정이 아니라 참고용입니다.</p>
       </section>
+      <PopularJobs title="이 조합 학생·졸업생이 많이 고른 희망 직무" trackId={result.first.track.id} otherTrackId={result.second.track.id}
+        fallbackTracks={[result.first.track, result.second.track]} token={token} onUnauthenticated={onUnauthenticated} />
     </>}
   </>;
 }

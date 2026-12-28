@@ -382,8 +382,8 @@ export function buildDummyStudents(data) {
       admissionYear: 2019 + (k % 4),
       displayName: SURNAMES[(k * 3) % 10] + NAME_FIRST[(k + 5) % 10] + NAME_SECOND[(k * 7 + 2) % 10],
       job,
-      // 보충분은 공개 목록(30개 이하)이 길어지지 않게 대부분 친구 공개, 8명에 1명꼴로 익명 공개
-      visibility: k % 8 === 1 ? "ANONYMOUS" : "FRIENDS",
+      // 선배 마일스톤 추천은 전체·익명 공개 로드맵만 집계하므로, 대표 직무 졸업생 3명은 공개(전체 1, 익명 2), 대체 직무 1명은 친구 공개
+      visibility: Math.floor(k / trackCodes.length) === SUPPLEMENT_PER_TRACK - 1 ? "FRIENDS" : k < trackCodes.length ? "PUBLIC" : "ANONYMOUS",
       chooseTracks: () => [primary, own.length > 0 && trackRnd() < 0.55 ? pick(own, trackRnd) : pick(other, trackRnd)],
       milestones: [[1, "EMPLOYMENT", `${job} 취업`], ...picked],
     });

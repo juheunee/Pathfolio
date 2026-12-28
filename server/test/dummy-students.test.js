@@ -68,9 +68,10 @@ test("개설 기록이 한 학기뿐인 과목은 그 학기에만 이수, 계�
   }
 });
 
-test("공개 목록에 나오는 가상 로드맵은 30개 이하이고 계정마다 대표는 1개", () => {
+test("공개 목록에 나오는 가상 로드맵은 60개 이하이고 계정마다 대표는 1개", () => {
+  // 선배 마일스톤 추천이 전체·익명 공개만 집계하도록 바뀌어 보충 졸업생 30명을 공개로 바꿈(목록은 커서로 나눠 받음)
   const listed = dummy.roadmaps.filter((r) => ["PUBLIC", "ANONYMOUS"].includes(r.visibility));
-  assert.ok(listed.length > 0 && listed.length <= 30, String(listed.length));
+  assert.ok(listed.length > 0 && listed.length <= 60, String(listed.length));
   for (const a of dummy.accounts) {
     assert.equal(dummy.roadmaps.filter((r) => r.owner === a.loginId && r.isRepresentative).length, 1, a.loginId);
   }
