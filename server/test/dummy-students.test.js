@@ -147,6 +147,29 @@ test("졸업생 마일스톤: 취업 1개 + 직무별 후보, 종류는 DB 허�
   assert.ok(dummy.roadmaps.every((r) => r.milestones.every((m) => m[2] !== "직무 관련 자격증 취득")));
 });
 
+test("졸업생 절반 정도가 4~5년 차 목표까지 있고, 2년 차에 대학원에 간 졸업생은 3년 차 이직이 없음", () => {
+  const maps = dummy.roadmaps.filter((r) => roleOf[r.owner] === "ALUMNI");
+  const later = maps.filter((r) => r.milestones.some(([year]) => year >= 4)).length;
+  assert.ok(later >= 20 && later <= 30, String(later));
+  const isJobChange = ([year, kind]) => year === 3 && kind === "JOB_CHANGE";
+  const graduateSchool = maps.filter((r) => r.milestones.some(([, kind]) => kind === "GRAD_SCHOOL"));
+  assert.ok(graduateSchool.every((r) => !r.milestones.some(isJobChange)));
+  assert.ok(maps.some((r) => r.milestones.some(isJobChange)));
+  // 화면과 같은 연차 순서로 저장
+  for (const r of maps) assert.deepEqual(r.milestones.map((m) => m[0]), r.milestones.map((m) => m[0]).sort(), r.owner);
+});
+
+test("추천 로드맵 3개는 서로 다른 1트랙의 전체 공개 졸업생 로드맵이고 추천 이유와 5년 차 목표가 있음", () => {
+  const recommended = dummy.roadmaps.filter((r) => r.recommendationNote);
+  assert.equal(recommended.length, 3);
+  assert.equal(new Set(recommended.map((r) => r.tracks[0])).size, 3);
+  for (const r of recommended) {
+    assert.equal(roleOf[r.owner], "ALUMNI", r.owner);
+    assert.equal(r.visibility, "PUBLIC", r.owner);
+    for (const year of [3, 4, 5]) assert.ok(r.milestones.some((m) => m[0] === year), `${r.owner} ${year}년 차`);
+  }
+});
+
 test("1트랙 직무마다 졸업생이 3명 이상이라 직무별 선배 마일스톤을 모을 수 있음", () => {
   for (const [job] of Object.values(JOB_BY_TRACK)) {
     const count = dummy.accounts.filter((a) => a.role === "ALUMNI" && a.careerTitle === job).length;
