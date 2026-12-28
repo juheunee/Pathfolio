@@ -87,7 +87,7 @@ erDiagram
 | | `roadmap_import_events` | 통째, 카드 가져오기 성공 1건씩. 원본의 가져오기 수 = 건수. `target_item_id` 는 카드 가져오기로 만든 카드 |
 | 친구 | `friendships` | 한 쌍당 요청 방향을 보존한 한 행. PENDING에서 ACCEPTED 또는 REJECTED로 전이한다. ACCEPTED만 양방향 FRIENDS 열람을 허용한다. 취소·친구 삭제 시 행을 제거하고 거절 후 재요청은 새 ID로 생성한다. created_at은 요청 시각이다. |
 | 커뮤니티 | `community_posts`, `community_comments` | 트랙별 게시글과 단일 단계 댓글 |
-| 운영 | `academic_events` | 관리자가 등록하는 학사일정. 기간, 분류, 대상 학년, 대상 학기(학년도, 학기 구분) |
+| 운영 | `academic_events` | 관리자가 등록하는 학사일정. 기간, 분류, 대상 학년 또는 대상 재학 학기 범위(`target_semester_from`, `target_semester_to`), 대상 학기(학년도, 학기 구분) |
 
 ## DB 가 막는 규칙(제약)
 
@@ -105,6 +105,7 @@ erDiagram
 | 친구 관계는 방향과 관계없이 한 쌍에 한 행, 자기 자신 금지 | `ux_friendships_pair`, `ck_friendships_not_self` |
 | 학사일정 종료일은 시작일과 같거나 뒤 | `ck_events_period` |
 | 학사일정 대상 학기는 학년도와 학기 구분을 함께 두거나 둘 다 비움 | `ck_events_target_term` |
+| 학사일정 대상 재학 학기는 1~8 사이의 시작과 끝을 함께 두고, 대상 학년과 함께 쓰지 않음 | `ck_events_semesters` |
 | 학기 코드, 학년 범위, 마일스톤 1~5년 등 | 각 칸의 CHECK |
 
 로드맵, 카드를 부모로 둔 외래키 칸에는 모두 인덱스를 둔다(`ix_milestones_roadmap`, `ix_roadmaps_copied_from`, `ix_imports_target`, `ix_imports_source_item`, `ix_imports_target_item` 등). 인덱스가 없으면 Oracle 이 부모 행을 지울 때 자식 테이블 전체를 잠가, 여러 사용자가 동시에 로드맵, 카드를 지울 때 대기, 교착(ORA-00060)이 생긴다. 시드에서만 지우는 기준 데이터(과목, 트랙, 학부 등)의 외래키는 제외.
