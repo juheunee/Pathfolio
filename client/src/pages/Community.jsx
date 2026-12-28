@@ -7,6 +7,7 @@ import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
 import Friends from './Friends.jsx';
+import Timetable from './Timetable.jsx';
 import './community.css';
 
 export default function Community({ profile, token, onUnauthenticated }) {
@@ -15,7 +16,7 @@ export default function Community({ profile, token, onUnauthenticated }) {
   const { pathname, search } = useLocation();
   const back = '/community' + search;
   const tracks = useRead(/^\/community\/?$|\/(write|edit)\/?$/.test(pathname) ? '/tracks' : null, auth);
-  const friends = /^\/community\/friends\/?$/.test(pathname);
+  const friends = /^\/community\/friends(?:\/|$)/.test(pathname);
   const { restrictedUntil: until, warning } = useRead(friends ? null : '/community/status', auth).data ?? {};
   const props = { profile, auth, tracks, back, restricted: !!until };
   return <div className="community">
@@ -28,6 +29,7 @@ export default function Community({ profile, token, onUnauthenticated }) {
     <Routes>
       <Route index element={<Feed {...props} position={position} />} />
       <Route path="friends" element={<Friends key={profile.id} auth={auth} />} />
+      <Route path="friends/:friendshipId?/timetable" element={<Timetable key={profile.id + pathname} auth={auth} />} />
       <Route path="write" element={<CommunityForm {...props} />} />
       <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} restricted={!!until} />} />
       <Route path="posts/:postId/edit" element={<CommunityForm key={pathname} {...props} />} />
