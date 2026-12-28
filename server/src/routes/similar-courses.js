@@ -36,7 +36,21 @@ similarCoursesRouter.get("/similar-courses", async (req, res) => {
         { id: req.accountId, dept: me?.departmentId ?? null },
       )
     ).rows;
-    const calc = similarCourses(mine, groupCourses(rows));
+    // 대표 로드맵에 이미 담은 과목은 추천에서 뺌(다시 담으라고 권하지 않도록). 대표가 없으면 빼지 않음
+    const planned = new Set(
+      (
+        await conn.execute(
+          `SELECT DISTINCT i.course_id AS "courseId" FROM roadmap_items i JOIN roadmaps m ON m.id = i.roadmap_id
+            WHERE m.owner_id = :id AND m.is_representative AND i.kind = 'COURSE'`,
+          { id: req.accountId },
+        )
+      ).rows.map((r) => r.courseId),
+    );
+    // 교양필수는 학번별로 정해진 과목이라 추천하지 않음(예: 영어 다른 등급을 권하지 않도록)
+    const skip = new Set(
+      (await conn.execute(`SELECT id AS "id" FROM courses WHERE liberal_category = 'LIBERAL_REQUIRED'`)).rows.map((r) => r.id),
+    );
+    const calc = similarCourses(mine, groupCourses(rows), planned, skip);
 
     // 추천 과목 정보와 내 실제 트랙에서 무엇으로 인정되는지(가장 최근 교육과정 기준)
     const courseIds = calc.items.map((i) => i.courseId);
@@ -66,6 +80,7 @@ similarCoursesRouter.get("/similar-courses", async (req, res) => {
       minPeers: calc.minPeers,
       minMyCourses: calc.minMyCourses,
       myCourseCount: mine.size,
+      plannedExcluded: calc.plannedExcluded,
       // 비교에 쓴 기록이 모두 시연용 가상 데이터인지
       isSample: rows.length > 0 && rows.every((r) => r.isSample),
       notice: NOTICE,

@@ -54,12 +54,12 @@ function EnrolledCards({ profile, token, onUnauthenticated }) {
         <Link to="/retake">재수강 시뮬레이션 →</Link>
       </>}
     </section>
-    <SimilarCourses token={token} onUnauthenticated={onUnauthenticated} />
     <section className="panel">
       <h2>학업 현황</h2>
       <p>과목별 이수 상태와 취득 학점, 비교과 인정 포인트를 확인하세요.</p>
       <Link to="/academic">이수 내역 보기 →</Link>
     </section>
+    <SimilarCourses token={token} onUnauthenticated={onUnauthenticated} />
   </div>;
 }
 
