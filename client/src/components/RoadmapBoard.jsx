@@ -72,7 +72,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add }) {
 export default function RoadmapBoard({ roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation, openPlan, onInspect, notice: planNotice, unchosen }) {
   const { history, notice: historyNotice } = useCourseHistory(onInspect ? null : token, onUnauthenticated);
   const { years, issues } = buildBoard(terms);
-  const schedule = useAcademicEvents(onInspect ? null : token, onUnauthenticated, true);
+  const schedule = useAcademicEvents(onInspect ? null : token, onUnauthenticated);
   // 학적이 없는 계정은 학기 칸의 학년도를 알 수 없어 일정과 안내 모두 생략
   const noEvents = schedule.admissionYear != null && !years.some(({ year, columns }) =>
     columns.flat().some(slot => termEvents(schedule, year, slot.code).length));

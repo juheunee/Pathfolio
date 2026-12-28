@@ -1,14 +1,38 @@
 // 학사일정 표시 규칙: 홈의 다가오는 일정, 로드맵 학기 칸의 일정
 
-// 아직 끝나지 않은 일정 중 전 학년과 해당 학년 대상. 서버 응답의 시작일 순서 유지
+// 재학 학기: 1학년 1학기 = 1, 4학년 2학기 = 8. 계절학기는 앞 정규 학기로 계산
+const semesterOf = (grade, termCode) => (grade - 1) * 2 + { 1: 1, SUMMER: 1, 2: 2, WINTER: 2 }[termCode];
+const inSemesters = ({ targetSemesterFrom: from, targetSemesterTo: to }, semester) => from == null || (from <= semester && semester <= to);
+
+// 전 학년과 해당 학년 대상. 대상 재학 학기가 그 학년에 걸치면 포함하고, 학년이 없는 졸업생은 제외
+const forGrade = ({ targetGrade, targetSemesterFrom: from, targetSemesterTo: to }, grade) =>
+  (targetGrade == null || targetGrade === grade)
+  && (from == null || (grade != null && Math.ceil(from / 2) <= grade && grade <= Math.ceil(to / 2)));
+
+// 아직 끝나지 않은 일정 중 해당 학년 대상. 서버 응답의 시작일 순서 유지
 export const upcomingEvents = (items, today, grade) => items.filter(event =>
-  event.endDate >= today && (event.targetGrade == null || event.targetGrade === grade)).slice(0, 3);
+  event.endDate >= today && forGrade(event, grade)).slice(0, 3);
+
+export const semestersText = ({ targetSemesterFrom: from, targetSemesterTo: to }) =>
+  (from === to ? from : from + '~' + to) + '학기 재학생';
+
+// 학년은 맞지만 재학 학기가 대상 밖이거나 확인할 수 없는 학생에게만 대상을 알림. 예: 4학년 2학기의 트랙변경 신청
+export const targetNotice = (event, grade, termCode) =>
+  inSemesters(event, semesterOf(grade, termCode)) ? null : semestersText(event) + ' 대상';
+
+// 일정 날짜의 재학 학기. 1~2월은 앞 학년도 2학기
+function semesterOn(date, admissionYear) {
+  const [year, month] = date.split('-').map(Number);
+  return semesterOf((month < 3 ? year - 1 : year) - admissionYear + 1, month >= 3 && month < 9 ? '1' : '2');
+}
 
 // 로드맵의 N학년은 입학년도 + N - 1 학년도
+// 대상 재학 학기는 칸의 학년이 아닌 일정 날짜로 비교. 2학년 1학기 칸의 1월 신청은 1학년 2학기 재학 중의 일정
 // 학적에 휴학 정보가 없어 휴학 기간은 반영하지 않음
 export const termEvents = ({ items, admissionYear }, planYear, termCode) => admissionYear == null ? []
   : (items ?? []).filter(event => event.targetYear === admissionYear + planYear - 1 && event.targetTermCode === termCode
-    && (event.targetGrade == null || event.targetGrade === planYear));
+    && (event.targetGrade == null || event.targetGrade === planYear)
+    && inSemesters(event, semesterOn(event.startDate, admissionYear)));
 
 // 학기 칸에서 계획 카드가 밀려나지 않게 일정은 최대 4줄. 5개부터 끝나지 않은 일정 3개만 먼저 보이고 나머지는 접음
 // 4개는 접어도 줄 수가 같아 모두 표시
