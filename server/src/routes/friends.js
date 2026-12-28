@@ -5,7 +5,7 @@ import { requireAuth } from "../auth.js";
 import { inTransaction, withConnection } from "../db.js";
 import { badRequest, forbidden, HttpError, notFound, parseOrThrow } from "../errors.js";
 import { idField, toId } from "../roadmap-store.js";
-import { changeFriendship, listFriends, previewFriend, requestFriend } from "../friend-store.js";
+import { changeFriendship, listFriendRoadmaps, listFriends, previewFriend, requestFriend } from "../friend-store.js";
 import { currentTerm, readTimetable, timetableSharing } from "../timetable-store.js";
 
 export const friendsRouter = Router();
@@ -73,6 +73,14 @@ friendsRouter.post("/friend-requests", ...auth, async (req, res) => {
 friendsRouter.get("/me/friends", ...auth, async (req, res) => {
   const params = parseOrThrow(listSchema, req.query);
   res.json(await withConnection((conn) => listFriends(conn, req.accountId, params)));
+});
+
+const roadmapQuery = listSchema.pick({ cursor: true, limit: true });
+
+friendsRouter.get("/friends/:id/roadmaps", ...auth, async (req, res) => {
+  const id = toId(req.params.id);
+  const params = parseOrThrow(roadmapQuery, req.query);
+  res.json(await withConnection((conn) => listFriendRoadmaps(conn, req.accountId, id, params)));
 });
 
 friendsRouter.patch("/friend-requests/:id", ...auth, async (req, res) => {
