@@ -16,6 +16,8 @@ communityRouter.use(requireAuth, (req, res, next) => {
 const text = (max) => z.string().trim().min(1).refine((s) => Array.from(s).length <= max, `${max}자 이내로 입력해 주세요.`);
 const category = z.enum(["ACADEMIC", "CAREER", "PROJECT", "CAMPUS", "FREE"]);
 const editable = z.strictObject({
+  courseIds: z.array(idField).max(5).refine((ids) => new Set(ids).size === ids.length,
+    "같은 과목을 두 번 선택할 수 없습니다.").optional(),
   category, title: text(100), content: text(5000), relatedTrackId: idField.nullable().optional(),
 });
 const createPost = editable.extend({ trackId: idField });
@@ -90,12 +92,44 @@ function postDto(row, viewer) {
   };
 }
 
+const placeholders = (ids) => ids.map((_, i) => `:${i + 1}`).join(", ");
+
+async function checkCourses(conn, ids) {
+  if (!ids?.length) return;
+  const { rows } = await conn.execute(`SELECT id FROM courses WHERE id IN (${placeholders(ids)})`, ids);
+  if (rows.length !== ids.length) throw badRequest("존재하지 않는 과목입니다.");
+}
+
+async function insertCourses(conn, postId, ids) {
+  if (!ids?.length) return;
+  await conn.executeMany(
+    "INSERT INTO community_post_courses (post_id, course_id, sort_order) VALUES (:1, :2, :3)",
+    ids.map((id, index) => [postId, id, index]));
+}
+
+// 커서와 댓글 수를 계산한 뒤 현재 페이지의 태그만 한 번에 읽는다.
+async function attachCourses(conn, items) {
+  if (!items.length) return;
+  const ids = items.map((item) => Number(item.id));
+  const tags = new Map(ids.map((id) => [id, []]));
+  const { rows } = await conn.execute(
+    `SELECT pc.post_id AS "postId", c.id AS "id", c.code AS "code", c.name AS "name", c.credits AS "credits"
+       FROM community_post_courses pc JOIN courses c ON c.id = pc.course_id
+      WHERE pc.post_id IN (${placeholders(ids)}) ORDER BY pc.post_id, pc.sort_order`, ids);
+  for (const { postId, id, code, name, credits } of rows) {
+    tags.get(postId).push({ id: String(id), code, name, credits });
+  }
+  for (const item of items) item.courseTags = tags.get(Number(item.id));
+}
+
 async function detail(conn, id, viewer) {
   const { rows: [row] } = await conn.execute(
     `SELECT ${postFields}, p.content AS "content" FROM ${postTables} WHERE p.id = :id AND ${visiblePost}`,
     { id }, { fetchInfo: { content: { type: oracledb.STRING } } });
   if (!row) throw notFound();
-  return { ...postDto(row, viewer), content: row.content };
+  const item = { ...postDto(row, viewer), content: row.content };
+  await attachCourses(conn, [item]);
+  return item;
 }
 
 communityRouter.get("/posts", async (req, res) => {
@@ -134,6 +168,7 @@ communityRouter.get("/posts", async (req, res) => {
     const items = rows.slice(0, q.limit).map((row) => ({
       ...postDto(row, req.accountId), preview: Array.from(row.preview).slice(0, 120).join(""),
     }));
+    await attachCourses(conn, items);
     return { items, nextCursor: rows.length > q.limit ? items.at(-1).id : null,
       trackId: trackId == null ? null : String(trackId) };
   });
@@ -145,14 +180,16 @@ communityRouter.get("/posts/:postId", async (req, res) => {
 });
 
 communityRouter.post("/posts", requireWritable, async (req, res) => {
-  const body = parseOrThrow(createPost, req.body);
+  const { courseIds, ...body } = parseOrThrow(createPost, req.body);
   const post = await inTransaction(async (conn) => {
     await checkTracks(conn, body.trackId, body.relatedTrackId);
+    await checkCourses(conn, courseIds);
     const { outBinds } = await conn.execute(
       `INSERT INTO community_posts (author_id, track_id, related_track_id, category, title, content)
        VALUES (:viewer, :trackId, :relatedTrackId, :category, :title, :content) RETURNING id INTO :newId`,
       { ...body, viewer: req.accountId, relatedTrackId: body.relatedTrackId ?? null,
         content: { type: oracledb.CLOB, val: body.content }, newId: newIdBind() });
+    await insertCourses(conn, outBinds.newId[0], courseIds);
     return detail(conn, outBinds.newId[0], req.accountId);
   });
   res.status(201).json(post);
@@ -170,7 +207,7 @@ async function lockPost(conn, id, owner) {
 
 communityRouter.patch("/posts/:postId", requireWritable, async (req, res) => {
   const id = toId(req.params.postId);
-  const body = parseOrThrow(editPost, req.body);
+  const { courseIds, ...body } = parseOrThrow(editPost, req.body);
   res.json(await inTransaction(async (conn) => {
     const old = await lockPost(conn, id, req.accountId);
     if (body.relatedTrackId != null) await checkTracks(conn, old.trackId, body.relatedTrackId);
@@ -178,7 +215,13 @@ communityRouter.patch("/posts/:postId", requireWritable, async (req, res) => {
     const sets = Object.keys(body).map((key) => `${fields[key]} = :${key}`);
     const binds = { ...body, id };
     if (body.content) binds.content = { type: oracledb.CLOB, val: body.content };
-    await conn.execute(`UPDATE community_posts SET ${sets.join(", ")}, updated_at = SYSTIMESTAMP WHERE id = :id`, binds);
+    if (courseIds !== undefined) {
+      await checkCourses(conn, courseIds);
+      await conn.execute("DELETE FROM community_post_courses WHERE post_id = :id", { id });
+      await insertCourses(conn, id, courseIds);
+    }
+    sets.push("updated_at = SYSTIMESTAMP");
+    await conn.execute(`UPDATE community_posts SET ${sets.join(", ")} WHERE id = :id`, binds);
     return detail(conn, id, req.accountId);
   }));
 });

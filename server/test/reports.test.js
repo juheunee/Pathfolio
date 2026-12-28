@@ -131,7 +131,8 @@ test("신고 후 고치거나 삭제해도 신고 당시 내용을 버전별로 
 });
 
 test("숨기면 글과 댓글이 학생에게 보이지 않고, 숨김을 해제하면 다시 표시", async () => {
-  const post = await write();
+  const [course] = (await api(writer, "GET", "/courses?limit=1", 200)).items;
+  const post = await write(writer, { courseIds: [course.id] });
   const path = posts + "/" + post.id;
   const comment = await reply(post);
   const onComment = await find((await report(reader, { commentId: comment.id })).id);
@@ -143,12 +144,16 @@ test("숨기면 글과 댓글이 학생에게 보이지 않고, 숨김을 해제
   const onPost = await find((await report(reader, { postId: post.id })).id);
   assert.equal(onPost.author.hiddenCount, onComment.author.hiddenCount + 1);
   await decide(onPost, "HIDDEN");
+  // 댓글과 글 두 건이 숨겨져 작성 제한 검사가 먼저 적용된다.
+  const denied = await api(writer, "PATCH", path, 403, { courseIds: [] });
+  assert.equal(denied.error.code, "COMMUNITY_RESTRICTED");
   for (const user of [reader, writer]) await api(user, "GET", path, 404);
   assert.ok(!(await api(reader, "GET", posts + "?trackId=all&limit=50", 200)).items.some((p) => p.id === post.id));
   // 이전 목록을 보던 창에서 누른 처리는 숨김을 풀지 않음
   await decide(onPost, "DISMISSED", 409);
 
   for (const item of [onPost, onComment]) await decide({ ...item, status: "HIDDEN" }, "DISMISSED");
+  assert.deepEqual((await api(reader, "GET", path, 200)).courseTags.map((c) => c.id), [course.id]);
   assert.equal((await api(reader, "GET", path, 200)).commentCount, 1);
   assert.equal((await find(onPost.id, "DISMISSED")).status, "DISMISSED");
   assert.equal(await find(onPost.id), undefined);

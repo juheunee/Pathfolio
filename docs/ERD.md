@@ -14,6 +14,8 @@ erDiagram
     tracks ||--o{ community_posts : "게시 대상"
     tracks |o--o{ community_posts : "관련 주제"
     community_posts ||--o{ community_comments : "댓글"
+    community_posts ||--o{ community_post_courses : "태그"
+    courses ||--o{ community_post_courses : "참조"
     accounts ||--o{ community_comments : "작성"
 
     departments ||--o{ tracks : "소속 트랙"
@@ -117,6 +119,12 @@ erDiagram
 0005_semester_reflections.sql의 semester_reflections는 accounts 1:N 개인 기록이다. account_id(FK), academic_year, term_code 복합 PK로 로드맵 수와 관계없이 공식 학기별 한 행을 저장한다. satisfaction(1~5), went_well·next_change(각 500 CHAR), created_at·updated_at(TIMESTAMP WITH TIME ZONE)은 필수다. 원장과 로드맵에는 쓰지 않는다.
 
 ## 트랙별 커뮤니티 · COMM-01
+
+[0011_community_post_courses.sql](../server/db/migrations/0011_community_post_courses.sql)의 `community_post_courses`가 글과 과목을 다대다로 연결한다.
+
+- `post_id NUMBER(10)`과 `course_id NUMBER(10)`는 각각 community_posts.id, courses.id를 참조하며 두 칸이 복합 PK다. 과목 역참조 인덱스를 둔다.
+- `sort_order NUMBER(1)`는 0~4이며 글 안에서 유일해 최대 5개다. `created_at TIMESTAMP WITH TIME ZONE`은 연결 생성 시각이다. 네 칸 모두 필수다.
+- 글 숨김과 논리 삭제 시 연결은 유지하고 공개 조회에서 제외한다. 글 물리 삭제 시 연결만 CASCADE로 정리한다. 참조 중인 과목 삭제는 FK가 막는다. 과목명·코드·학점은 courses에서 읽는다.
 
 [0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 제1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
 
