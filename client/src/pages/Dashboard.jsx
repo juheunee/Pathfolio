@@ -4,7 +4,7 @@ import PageTitle from '../components/PageTitle.jsx';
 import ProfileStrip from '../components/ProfileStrip.jsx';
 import { UpcomingEvents } from '../components/AcademicEvents.jsx';
 import SimilarCourses from '../components/SimilarCourses.jsx';
-import { careerGoals, graduationSummary, loadAlumniHome, loadEnrolledHome, shareHint } from '../homeSummary.js';
+import { alumniCasesLink, careerGoals, graduationSummary, loadAlumniHome, loadEnrolledHome, shareHint } from '../homeSummary.js';
 import { goalKinds } from '../roadmapPlans.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import './home.css';
@@ -66,7 +66,7 @@ function EnrolledCards({ profile, token, onUnauthenticated }) {
 }
 
 // 졸업생 홈 카드(UI 점검 10번): 대표 로드맵의 졸업 후 목표, 공개 범위와 다음 행동, 커뮤니티 사례. 졸업생에게 맞지 않는 학사일정은 빼고 학업 현황은 둠
-function AlumniCards({ token, onUnauthenticated }) {
+function AlumniCards({ profile, token, onUnauthenticated }) {
   const [home, setHome] = useState(null);
   useEffect(() => {
     let active = true;
@@ -100,10 +100,10 @@ function AlumniCards({ token, onUnauthenticated }) {
     </section>
     <section className="panel">
       <h2>다른 선배들의 사례</h2>
-      <p>같은 트랙 선배들이 공개한 로드맵과 졸업 후 목표를 볼 수 있어요.</p>
+      <p>{profile.actualPrimaryTrack ? `${profile.actualPrimaryTrack.name}을 1트랙으로 고른 졸업생들이` : '졸업생들이'} 공개한 로드맵과 졸업 후 목표를 볼 수 있어요.</p>
       <div className="actions">
+        <Link to={alumniCasesLink(profile)}>졸업생 공개 로드맵 →</Link>
         <Link to="/community">커뮤니티 →</Link>
-        <Link to="/public/roadmaps">공개 로드맵 →</Link>
       </div>
     </section>
     <section className="panel">
@@ -130,7 +130,7 @@ export default function Dashboard({ profile, token, onUnauthenticated }) {
     {profile.effectiveMode === 'ENROLLED' && token
       ? <EnrolledCards profile={profile} token={token} onUnauthenticated={onUnauthenticated} />
       : profile.role === 'ALUMNI' && token
-        ? <AlumniCards token={token} onUnauthenticated={onUnauthenticated} />
+        ? <AlumniCards profile={profile} token={token} onUnauthenticated={onUnauthenticated} />
         : <>
         <UpcomingEvents grade={profile.gradeLevel} token={token} onUnauthenticated={onUnauthenticated} />
         <section className="panel">

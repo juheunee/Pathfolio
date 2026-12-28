@@ -58,3 +58,12 @@ export const shareHint = visibility => (visibility === 'PUBLIC' || visibility ==
   : visibility === 'FRIENDS'
     ? '지금은 친구만 볼 수 있어요. 전체·익명 공개로 바꾸면 후배들에게 사례로 보여요.'
     : '지금은 나만 볼 수 있어요. 전체·익명 공개로 바꾸면 후배들에게 사례로 보여요.');
+
+// 졸업생 홈 "다른 선배들의 사례" 링크: 내 1트랙을 1트랙으로 고른 졸업생 공개 로드맵. 1트랙이 없으면 졸업생 조건만
+export function alumniCasesLink(profile) {
+  const params = new URLSearchParams();
+  const trackId = profile?.actualPrimaryTrack?.id;
+  if (isRoadmapId(trackId)) params.set('primaryTrackId', trackId);
+  params.set('authorType', 'ALUMNI');
+  return '/public/roadmaps?' + params.toString();
+}

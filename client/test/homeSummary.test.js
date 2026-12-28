@@ -36,3 +36,9 @@ test('졸업생 홈: 후배가 볼 수 있는 범위는 전체·익명 공개뿐
   assert.match(shareHint('FRIENDS'), /친구만/);
   assert.match(shareHint('PRIVATE'), /나만/);
 });
+
+test('졸업생 홈: 사례 링크는 내 1트랙 졸업생 공개 로드맵, 1트랙이 없으면 졸업생만', async () => {
+  const { alumniCasesLink } = await import('../src/homeSummary.js');
+  assert.equal(alumniCasesLink({ actualPrimaryTrack: { id: '21', name: '모바일소프트웨어트랙' } }), '/public/roadmaps?primaryTrackId=21&authorType=ALUMNI');
+  assert.equal(alumniCasesLink({ actualPrimaryTrack: null }), '/public/roadmaps?authorType=ALUMNI');
+});
