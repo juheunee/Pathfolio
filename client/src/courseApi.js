@@ -1,8 +1,18 @@
 import { apiRequest, isRoadmapId } from './api.js';
+import { LIBERAL_LABELS } from './trackInfo.js';
+
+// 필터 한 칸 변경. 교양은 트랙에 속하지 않아 교양 구분과 트랙을 함께 두지 않고, 영역은 선택필수교양에서만 유지
+export function changeFilter(filters, key, value) {
+  const next = { ...filters, [key]: value };
+  if (key === 'trackId' && value && LIBERAL_LABELS[next.category]) next.category = '';
+  if (key === 'category' && LIBERAL_LABELS[value]) next.trackId = '';
+  if (next.category !== 'LIBERAL_DISTRIBUTION') next.liberalArea = '';
+  return next;
+}
 
 export function courseQuery(filters, cursor) {
   const params = new URLSearchParams({ limit: '20' });
-  for (const key of ['query', 'category', 'trackId', 'credits', 'termCode']) {
+  for (const key of ['query', 'category', 'liberalArea', 'trackId', 'credits', 'termCode']) {
     const value = filters[key]?.trim();
     if (value) params.set(key, value);
   }
