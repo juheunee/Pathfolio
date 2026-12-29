@@ -82,11 +82,11 @@
 .course-browser thead th { background: #f6faff; color: var(--muted); font-size: .87rem; padding-block: .75rem; }
 .course-browser thead th:first-child { border-top-left-radius: 12px; }
 .course-browser thead th:last-child { border-top-right-radius: 12px; }
-.course-browser tr > :first-child { width: 22%; padding-left: 1rem; }
+.course-browser tr > :first-child { width: 21%; padding-left: 1rem; }
 .course-browser tr > :nth-child(2) { width: 7%; }
-.course-browser tr > :nth-child(3) { width: 12%; }
-.course-browser tr > :nth-child(5) { width: 11%; }
-.course-browser tr > :nth-child(6) { width: 17%; }
+.course-browser tr > :nth-child(3) { width: 11%; }
+.course-browser tr > :nth-child(5) { width: 17%; }
+.course-browser tr > :nth-child(6) { width: 14%; }
 .course-browser tr > :last-child { width: 5rem; text-align: center; }
 .course-row { position: relative; }
 .course-row > * { border-top: 1px solid #e1e8f1; }
@@ -117,11 +117,11 @@
 html:has(.course-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (max-width: 1120px) {
   .course-browser :is(th, td) { padding-inline: .35rem; word-break: keep-all; }
-  .course-browser tr > :first-child { width: 21%; padding-left: .6rem; }
+  .course-browser tr > :first-child { width: 20%; padding-left: .6rem; }
   .course-browser tr > :nth-child(2) { width: 3.6rem; }
   .course-browser tr > :nth-child(3) { width: 5.8rem; }
-  .course-browser tr > :nth-child(5) { width: 5.35rem; }
-  .course-browser tr > :nth-child(6) { width: 15%; }
+  .course-browser tr > :nth-child(5) { width: 9.5rem; }
+  .course-browser tr > :nth-child(6) { width: 14%; }
   .course-browser tr > :last-child { width: 4.2rem; }
 }
 @media (max-width: 960px) {
@@ -133,11 +133,11 @@ html:has(.course-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .course-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .5rem; padding: .8rem; }
   .course-row + .course-row { border-top: 1px solid var(--border); }
   .course-browser .course-row > :nth-child(n) { width: auto; border: 0; padding: 0; text-align: left; }
-  .course-row > :nth-child(3) { grid-area: 2 / 1; margin-right: 6.5rem; word-break: normal; }
+  .course-row > :nth-child(3) { grid-area: 2 / 1; word-break: normal; }
   .course-row > :nth-child(2) { grid-area: 2 / 2; }
   .course-row > :nth-child(4) { grid-area: 3 / 1 / auto / -1; color: var(--muted); }
-  .course-row > :nth-child(5) { grid-area: 2 / 1; justify-self: end; max-width: 6rem; }
-  .course-row > :nth-child(5)::before { content: "권장 "; color: var(--muted); }
+  .course-row > :nth-child(5) { grid-column: 1 / -1; }
+  .course-row > :nth-child(5)[data-year=true]::before { content: "권장 "; color: var(--muted); }
   .course-row > :nth-child(6) { grid-column: 1 / -1; }
   .course-row > :nth-child(7) { grid-area: 1 / 2; }
   .course-chips button { min-height: 40px; }

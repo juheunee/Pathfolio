@@ -8,7 +8,7 @@ import { buildBoard } from '../roadmapBoard.js';
 import { CATEGORY_LABELS, LIBERAL_AREAS, LIBERAL_LABELS, TERM_LABELS } from '../trackInfo.js';
 import PageTitle from '../components/PageTitle.jsx';
 import './courses.css';
-import { activeFilters, courseSummary, statusSummary } from '../courseSearch.js';
+import { activeFilters, courseSummary, offeredSummary, statusSummary } from '../courseSearch.js';
 import CourseDetail from '../components/CourseDetail.jsx';
 
 function useLoad(load, dependencies) {
@@ -75,14 +75,17 @@ export function Filters({ filters, change, tracks, compose }) {
   </div>;
 }
 
-export function CourseRow({ item, status, label, selected, onOpen }) {
-  const { category, tracks, year } = courseSummary(item);
+export function CourseRow({ item, trackId, status, label, selected, onOpen }) {
+  const { category, tracks, year } = courseSummary(item, trackId);
+  const offered = offeredSummary(item.offeredTerms);
   return <tr className="course-row" data-selected={selected}>
     <th scope="row">{item.name} {item.isSample && <span className="badge">예시</span>}<small>{item.code}</small></th>
     <td>{item.credits}학점</td>
     <td>{category || '—'}</td>
     <td>{tracks || '—'}</td>
-    <td>{year || '—'}</td>
+    <td data-year={!!year || undefined}>
+      {year ? <>{year}{offered && <small>{offered}</small>}</> : (offered || '—')}
+    </td>
     <td>
       {label && <span className="course-state" data-active={!!status.label} data-retake={status.retake}>{label}</span>}
       {status.term && <span className="course-state planned">계획 중 · {status.term}</span>}
@@ -187,11 +190,11 @@ export default function Courses({ token, onUnauthenticated }) {
     {results.items.length > 0 && <table aria-label="교과목 검색 결과">
       <thead><tr>
         <th>과목명 / 코드</th><th>학점</th><th>이수 구분</th><th>인정 트랙 / 교양 영역</th>
-        <th>권장 학년</th><th>이수 / 계획</th><th>상세</th>
+        <th>권장 학년 / 개설 학기</th><th>이수 / 계획</th><th>상세</th>
       </tr></thead>
       <tbody>{results.items.map(item => {
         const status = courseStatus(item, history, planned);
-        return <CourseRow key={item.id} item={item} status={status} selected={course?.id === item.id}
+        return <CourseRow key={item.id} item={item} trackId={filters.trackId} status={status} selected={course?.id === item.id}
           label={statusSummary(status, history, loading, map.data?.id === roadmapId)}
           onOpen={() => choose(item)} />;
       })}</tbody>
