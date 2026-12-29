@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { graduationSummary, representativeOf } from '../src/homeSummary.js';
+import { creditBar, graduationSummary, representativeOf } from '../src/homeSummary.js';
 
 test('대표 로드맵만 홈 요약에 쓰고, 없으면 첫 로드맵으로 대신하지 않는다', () => {
   assert.equal(representativeOf([{ id: '3', isRepresentative: false }, { id: '5', isRepresentative: true }]).id, '5');
@@ -16,6 +16,14 @@ test('졸업 요약은 서버 판정값과 총학점 행만 옮긴다', () => {
   assert.equal(graduationSummary({ ...sim, eligibleActual: true }).verdict, '졸업 가능');
   assert.equal(graduationSummary({ ...sim, basis: null, eligibleActual: true }).verdict, '판단 보류');
   assert.equal(graduationSummary(null), null);
+});
+
+test('진행률 막대는 취득과 남은 계획을 나누고 100%를 넘지 않으며, 졸업 요건을 모르면 없음', () => {
+  assert.deepEqual(creditBar({ actual: 65, withPlan: 91, required: 130 }), { earned: 50, planned: 20 });
+  assert.deepEqual(creditBar({ actual: 0, withPlan: 0, required: 130 }), { earned: 0, planned: 0 });
+  assert.deepEqual(creditBar({ actual: 117, withPlan: 140, required: 130 }), { earned: 90, planned: 10 });
+  assert.deepEqual(creditBar({ actual: 133, withPlan: 136, required: 130 }), { earned: 100, planned: 0 });
+  assert.equal(creditBar({ actual: 85, withPlan: 91, required: null }), null);
 });
 
 test('졸업생 홈: 졸업 후 목표는 연차, 정렬 순서대로', async () => {

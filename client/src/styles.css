@@ -42,7 +42,9 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
 .split { justify-content: space-between; }
+/* 첫 버튼만 오른쪽으로 밀어 여러 버튼을 제목 줄 오른쪽 끝에 모음 */
 .page-title > .button { margin-left: auto; }
+.page-title > .button ~ .button { margin-left: 0; }
 .panel, dialog { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
 .panel > :not(:first-child):not(.term-total) { margin-top: .65rem; }
 .profile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; }
@@ -59,6 +61,9 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .button:disabled { background: #e3e8ef; border-color: #d5ddeb; color: #4a5870; }
 .badge { display: inline-flex; width: fit-content; padding: .25rem .55rem; border-radius: 18px; background: var(--light); color: #084888; font-size: .82rem; font-weight: 700; }
 .badge.amber { background: #ffebbc; color: #714000; }
+.badge[data-verdict="졸업 가능"] { background: #e3f5ec; color: #146643; }
+.badge[data-verdict="졸업 불가"] { background: #fde7e4; color: #a12a1b; }
+.badge[data-verdict="판단 보류"] { background: #eef0f3; color: #4a5361; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; min-width: 310px; border-collapse: collapse; font-size: .9rem; }
 th, td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--border); }
@@ -82,8 +87,17 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .actions { justify-content: flex-end; }
 .term { display: grid; grid-template-rows: auto 1fr auto; min-height: 240px; padding: 0; overflow: hidden; }
 .term > h2, .term > h3, .term-total { background: var(--light); padding: .8rem 1rem; }
-.roadmap-link, .roadmap-detail { overflow-wrap: anywhere; }
-.roadmap-link { padding: .4rem; }
+.roadmap-summary, .roadmap-detail { overflow-wrap: anywhere; }
+.roadmap-summary { position: relative; display: grid; gap: .55rem; padding: .4rem; border-radius: 8px; }
+.roadmap-summary > div:not(.credit-bar) { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.roadmap-summary h2 { font-size: 1.05rem; }
+/* 로드맵 이름 링크의 누르는 영역을 정보 전체로 넓힘 */
+.roadmap-summary a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.roadmap-summary:hover { background: #f4f8fd; }
+.roadmap-summary + .actions { padding-inline: .4rem; }
+.credit-bar { display: flex; height: 8px; border-radius: 4px; background: #e3e8ef; overflow: hidden; }
+.credit-bar span { background: var(--blue); }
+.credit-bar span + span { background: #9cc3ee; }
 .roadmap-detail { display: grid; gap: 1rem; min-width: 0; }
 .roadmap-detail .actions { justify-content: flex-start; }
 .roadmap-detail .split > .actions { margin-top: 0; }
