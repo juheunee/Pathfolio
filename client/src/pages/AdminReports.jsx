@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { decideReport, listReports, reasonText, reportTabs } from '../adminReports.js';
 import { date } from '../components/CommunityShared.jsx';
 import PageTitle from '../components/PageTitle.jsx';
+import Tip from '../components/Tip.jsx';
 import './adminReports.css';
 
 const time = value => date.format(new Date(value));
-const empty = { OPEN: '처리할 신고가 없습니다.', HIDDEN: '숨긴 글과 댓글이 없습니다.', DISMISSED: '문제 없음으로 처리한 신고가 없습니다.' };
 
 // S-24 신고 관리: 신고된 글과 댓글의 확인, 숨김과 해제
 export default function AdminReports({ token, onUnauthenticated }) {
@@ -58,7 +58,7 @@ export default function AdminReports({ token, onUnauthenticated }) {
     </div>
     {message.text && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'form-error' : 'callout'}>{message.text}</p>}
     {!page && !error && <p role="status">신고를 불러오는 중입니다.</p>}
-    {page?.items.length === 0 && <section className="panel"><p>{empty[tab]}</p></section>}
+    {page?.items.length === 0 && <section className="panel"><p>{reportTabs[tab]}이 없습니다.</p></section>}
     {page?.items.map(item => <ReportItem key={item.id} {...{ item, busy, decide }} />)}
     {error && <section className="panel" role="alert">
       <h2>신고를 불러오지 못했습니다</h2>
@@ -87,30 +87,33 @@ function ReportItem({ item, busy, decide }) {
     <div className="split">
       <div className="report-badges">
         <span className="badge">{name}</span>
-        {edited && <span className="badge amber">신고 후 수정</span>}
+        {edited && <span className="badge amber"><Tip text="신고된 뒤에 작성자가 내용을 고쳤습니다.">신고 후 수정</Tip></span>}
         {item.isDeleted && <span className="badge amber">작성자가 삭제함</span>}
       </div>
-      <small>신고 {item.reportCount}건, 첫 신고 {time(item.firstReportedAt)}{item.resolvedAt && ', 처리 ' + time(item.resolvedAt)}</small>
+      <small>첫 신고 {time(item.firstReportedAt)}{item.resolvedAt && ' / 처리 ' + time(item.resolvedAt)}</small>
     </div>
     {item.targetType === 'COMMENT' && <small>원글: {item.postTitle}</small>}
     {item.earlierVersions.map((version, i) => <Content key={i} earlier {...version}
-      label={'신고 당시 내용' + (item.earlierVersions.length > 1 ? ' ' + (i + 1) : '') + ' (신고 ' + version.reportCount + '건)'} />)}
+      label={'신고 당시 내용' + (item.earlierVersions.length > 1 ? ' ' + (i + 1) : '') + (version.reportCount === item.reportCount ? '' : ' (신고 ' + version.reportCount + '건)')} />)}
     <Content title={item.title} content={item.content}
       label={item.isDeleted ? '삭제 직전 내용' : edited ? '지금 내용' : ''} />
-    <dl>
-      <dt>신고 사유</dt><dd>{reasonText(item.reasons)}</dd>
-      {item.details.length > 0 && <><dt>신고 내용</dt><dd>{item.details.map((text, i) => <div key={i}>{text}</div>)}</dd></>}
-      <dt>작성자 이력</dt><dd>{hiddenCount ? '최근 1년 동안 숨긴 글과 댓글 ' + hiddenCount + '개' : '최근 1년 동안 숨긴 글과 댓글 없음'}
-        {restrictedUntil && ', ' + time(restrictedUntil) + '까지 작성 제한 중'}</dd>
-    </dl>
-    <div className="actions">
-      {item.status === 'OPEN' && <>
-        <button type="button" className="button secondary" disabled={busy}
-          onClick={() => decide(item, 'DISMISSED', '문제 없음으로 처리했습니다.')}>문제 없음</button>
-        <button type="button" className="button danger" disabled={busy} onClick={() => decide(item, 'HIDDEN', name + '을 숨겼습니다.')}>숨기기</button>
-      </>}
-      {item.status === 'HIDDEN' && <button type="button" className="button secondary" disabled={busy}
-        onClick={() => decide(item, 'DISMISSED', '숨김을 해제했습니다.')}>숨김 해제</button>}
+    <div className="report-foot">
+      <dl>
+        <dt>신고 사유</dt><dd>{reasonText(item.reasons)}</dd>
+        {item.details.length > 0 && <><dt>신고 내용</dt><dd>{item.details.map((text, i) => <div key={i}>{text}</div>)}</dd></>}
+        {(hiddenCount > 0 || restrictedUntil) && <><dt>작성자 이력</dt><dd>최근 1년 동안 숨긴 글과 댓글 {hiddenCount}개
+          {restrictedUntil && <div>{time(restrictedUntil)}까지 <Tip text="최근 1년 동안 숨긴 글과 댓글이 2개면 3일, 3개면 7일, 4개부터 30일 동안 글과 댓글을 쓸 수 없습니다.">작성 제한</Tip> 중</div>}</dd></>}
+      </dl>
+      <div className="actions">
+        {item.status === 'OPEN' && <>
+          <Tip text="그대로 두고 신고를 끝냅니다."><button type="button" className="button secondary" disabled={busy}
+            onClick={() => decide(item, 'DISMISSED', name + '을 그대로 유지했습니다.')}>유지하기</button></Tip>
+          <Tip text="학생 화면에서 숨기고, 작성자에게 숨긴 사실을 알립니다."><button type="button" className="button danger" disabled={busy}
+            onClick={() => decide(item, 'HIDDEN', name + '을 숨겼습니다.')}>숨기기</button></Tip>
+        </>}
+        {item.status === 'HIDDEN' && <button type="button" className="button secondary" disabled={busy}
+          onClick={() => decide(item, 'DISMISSED', '숨김을 해제했습니다.')}>숨김 해제</button>}
+      </div>
     </div>
   </article>;
 }

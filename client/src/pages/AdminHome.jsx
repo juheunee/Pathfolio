@@ -4,6 +4,7 @@ import { analyticsFileName, analyticsFilters, getAnalytics, getAnalyticsFile, gr
 import { getDepartments } from '../api.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
+import Tip from '../components/Tip.jsx';
 import './adminHome.css';
 
 // S-18 관리자 홈: 학부, 학년 조건에 맞는 로드맵 집계
@@ -21,9 +22,9 @@ export default function AdminHome({ token, onUnauthenticated }) {
 
   return <>
     <PageTitle title="관리자 홈" />
-    <p>학생과 졸업생이 만든 로드맵의 집계입니다. 이름, 이메일, 성적은 포함하지 않습니다.</p>
-    <Filters {...{ filters, change, token, onUnauthenticated }} reset={() => setParams({})} />
-    <Analytics key={query} {...{ query, token, onUnauthenticated }} />
+    <Analytics {...{ query, token, onUnauthenticated }}>
+      <Filters {...{ filters, change, token, onUnauthenticated }} reset={() => setParams({})} />
+    </Analytics>
   </>;
 }
 
@@ -42,8 +43,8 @@ function Filters({ filters, change, reset, token, onUnauthenticated }) {
     return () => { active = false; };
   }, [token, onUnauthenticated, attempt]);
 
-  return <section className="panel" aria-label="집계 조건">
-    <div className="analytics-filters">
+  return <>
+    <div className="analytics-filters" role="group" aria-label="집계 조건">
       <label className="field">학부
         <select value={departmentId} onChange={e => change('departmentId', e.target.value)}>
           <option value="">전체</option>
@@ -57,14 +58,15 @@ function Filters({ filters, change, reset, token, onUnauthenticated }) {
           {Object.entries(gradeLevels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <button type="button" className="button secondary" onClick={reset}>조건 초기화</button>
+      {filters.size > 0 && <button type="button" className="button secondary" onClick={reset}>조건 초기화</button>}
     </div>
     {failed && <p role="alert">학부 목록을 불러오지 못했습니다. <button type="button" className="button secondary"
       onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>다시 시도</button></p>}
-  </section>;
+  </>;
 }
 
-function Analytics({ query, token, onUnauthenticated }) {
+// 조건(children)과 내려받기 버튼을 한 줄에 두고 아래에 집계 표시
+function Analytics({ query, token, onUnauthenticated, children }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -72,6 +74,8 @@ function Analytics({ query, token, onUnauthenticated }) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    setData(null);
+    setError('');
     getAnalytics(query, { token, onUnauthenticated, signal }).then(result => {
       if (!signal.aborted) setData(result);
     }).catch(e => {
@@ -80,8 +84,18 @@ function Analytics({ query, token, onUnauthenticated }) {
     return () => controller.abort();
   }, [query, token, onUnauthenticated, attempt]);
 
-  if (error) return <section className="panel"><p role="alert">{error}</p>
-    <button type="button" className="button secondary" onClick={() => { setError(''); setAttempt(n => n + 1); }}>다시 시도</button></section>;
+  return <>
+    <section className="panel analytics-toolbar">
+      {children}
+      {!error && !data?.isHidden && <ExportButtons key={query} {...{ query, token, onUnauthenticated }} disabled={!data} />}
+    </section>
+    {error ? <section className="panel"><p role="alert">{error}</p>
+      <button type="button" className="button secondary" onClick={() => setAttempt(n => n + 1)}>다시 시도</button></section>
+      : <Summary data={data} />}
+  </>;
+}
+
+function Summary({ data }) {
   if (!data) return <p role="status">집계를 불러오는 중입니다.</p>;
   if (data.isHidden) return <section className="panel">
     <h2>집계 대상이 {data.minAccounts}명 미만이라 표시하지 않습니다.</h2>
@@ -98,19 +112,17 @@ function Analytics({ query, token, onUnauthenticated }) {
   ];
 
   return <>
-    <ExportButtons {...{ query, token, onUnauthenticated }} />
-    <div className="metrics">
-      <section className="panel"><h2>로드맵을 만든 계정</h2><p>{ownerCount}명</p>
-        <small>대상 {accountCount}명 중 {percent(ownerCount, accountCount)}%</small></section>
-      <section className="panel"><h2>전체 로드맵</h2><p>{roadmapCount}개</p><small>한 사람이 여러 개를 만들 수 있음</small></section>
-      <section className="panel"><h2>대표 로드맵</h2><p>{representativeCount}개</p><small>한 사람당 최대 1개</small></section>
+    <div className="metrics analytics-metrics">
+      <section className="panel"><h2>로드맵을 만든 사람</h2><p>{ownerCount}명{' '}
+        <small>{accountCount}명 중 {percent(ownerCount, accountCount)}%</small></p></section>
+      <section className="panel"><h2>전체 로드맵</h2><p>{roadmapCount}개</p></section>
+      <section className="panel"><h2><Tip text="학생이 홈 화면에 보이도록 고른 로드맵입니다. 한 사람이 하나만 고를 수 있습니다.">대표 로드맵</Tip></h2><p>{representativeCount}개</p></section>
     </div>
     <div className="analytics-grid">
       <section className="panel">
-        <div className="split"><h2>트랙별 로드맵 수</h2>
-          <span className="analytics-legend" aria-hidden="true"><span className="first">1트랙</span><span className="second">2트랙</span></span></div>
+        <h2>트랙별 로드맵 수</h2>
         <div className="table-scroll"><table className="analytics-table">
-          <thead><tr><th>트랙</th><th className="count">1트랙</th><th className="count">2트랙</th><th className="count">합계</th><th className="chart" aria-hidden="true" /></tr></thead>
+          <thead><tr><th>트랙</th><th className="count first">1트랙</th><th className="count second">2트랙</th><th className="count">합계</th><th className="chart" aria-hidden="true" /></tr></thead>
           <tbody>{tracks.map(t => <tr key={t.id}>
             <th scope="row">{t.name}<small>{t.departmentName}</small></th>
             <td className="count">{t.primaryCount}</td>
@@ -127,7 +139,7 @@ function Analytics({ query, token, onUnauthenticated }) {
             <dt className={i ? 'second' : 'first'}>{label}</dt><dd><b>{count}개</b> {share}%</dd>
           </div>)}</dl>
         </section>
-        <section className="panel"><h2>공개 범위</h2>
+        <section className="panel"><h2><Tip text="익명 공개는 작성자의 이름과 이메일을 숨기고, 친구 공개는 수락한 친구에게만 보입니다.">공개 범위</Tip></h2>
           <table className="analytics-table"><tbody>{Object.entries(visibilityLabels).map(([key, label]) => <tr key={key}>
             <th scope="row">{label}</th>
             <td className="chart" aria-hidden="true"><Bar parts={[percent(visibility[key], maxVisibility)]} /></td>
@@ -140,7 +152,7 @@ function Analytics({ query, token, onUnauthenticated }) {
   </>;
 }
 
-function ExportButtons({ query, token, onUnauthenticated }) {
+function ExportButtons({ query, token, onUnauthenticated, disabled }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -163,13 +175,13 @@ function ExportButtons({ query, token, onUnauthenticated }) {
 
   return <div className="analytics-export">
     <div className="actions">
-      {[['csv', 'CSV'], ['xlsx', 'Excel']].map(([format, label]) => <button key={format} type="button" className="button secondary"
-        aria-label={label + ' 내려받기'} title={label + ' 내려받기'} disabled={busy} onClick={() => download(format)}>
+      {[['csv', 'CSV'], ['xlsx', 'Excel']].map(([format, label]) => <Tip key={format} text="고른 조건의 집계를 내려받습니다."><button type="button" className="button secondary"
+        aria-label={label + ' 내려받기'} disabled={disabled || busy} onClick={() => download(format)}>
         {label}
         <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
           <path d="M8 2v8M4.8 7 8 10.2 11.2 7M2.5 10.5v2a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-2" />
         </svg>
-      </button>)}
+      </button></Tip>)}
     </div>
     {busy && <p role="status">파일을 만드는 중입니다.</p>}
     {error && <p role="alert" className="form-error">{error}</p>}

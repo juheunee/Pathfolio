@@ -1,17 +1,21 @@
-.report-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
-.report-tabs button { font: inherit; font-size: .92rem; font-weight: 700; padding: .5rem .9rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--muted); }
+.report-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.report-tabs button { font: inherit; font-weight: 700; padding: .7rem 1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); }
 .report-tabs button:hover { background: var(--light); }
-.report-tabs button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.report-tabs button[aria-pressed=true] { color: var(--blue); border-color: var(--blue); }
 .report-item { overflow-wrap: anywhere; }
 .report-item .report-badges { display: flex; flex-wrap: wrap; gap: .4rem; }
 .report-item small { color: var(--muted); font-size: .84rem; }
 .report-item h2 { font-size: 1.08rem; }
-.report-content { border: 1px solid var(--border); border-radius: 8px; padding: .8rem 1rem; }
-.report-content.earlier { background: #fff8e8; border-color: #f0d394; }
+.report-content { background: #f4f7fc; border-radius: 8px; padding: .8rem 1rem; }
+.report-content.earlier { background: #fff8e8; }
 .report-content > strong { display: block; font-size: .84rem; color: var(--muted); }
 .report-content > * + * { margin-top: .4rem; }
 .report-content p { white-space: pre-wrap; line-height: 1.7; max-height: 16rem; overflow: auto; }
-.report-item dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .3rem 1rem; font-size: .92rem; }
+.report-item dl { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .3rem 1rem; font-size: .92rem; }
+.report-foot { display: flex; align-items: flex-end; gap: 1.5rem; }
+.report-foot dl { flex: 1; align-self: center; }
+.report-foot .actions { flex: none; }
 .report-item dt { color: var(--muted); }
 .report-item dd { margin: 0; }
 .report-item .danger { background: #9b1c1c; border-color: #9b1c1c; }
+.report-item .danger:not(:disabled):hover { background: #7d1414; border-color: #7d1414; }
