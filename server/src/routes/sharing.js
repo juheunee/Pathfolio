@@ -4,7 +4,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { inTransaction, withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
-import { badRequest, conflict, notFound, parseOrThrow, unprocessable } from "../errors.js";
+import { badRequest, conflict, forbidden, notFound, parseOrThrow, unprocessable } from "../errors.js";
 import { assertTerm, idField, loadItems, loadMilestones, loadRoadmap, lockOwnRoadmap, newIdBind, toId } from "../roadmap-store.js";
 import { recognizingTracks } from "../graduation-store.js";
 import { RETAKE_GRADES, checkCoursePlacement, latestRecord, throwIfBlocked } from "../plan-check.js";
@@ -70,7 +70,9 @@ const visibilitySchema = z
   .strict();
 
 // PATCH /api/v1/roadmaps/:roadmapId/visibility: 공개 범위 변경. 이름, 이메일 공개는 PUBLIC에서만, PUBLIC은 하나 이상
+// 관리자 로드맵의 공개는 추천 지정, 해제로만 정함
 sharingRouter.patch("/roadmaps/:roadmapId/visibility", requireAuth, async (req, res) => {
+  if (req.role === "ADMIN") throw forbidden("관리자 로드맵은 추천으로 지정해 공개해 주세요.");
   const roadmapId = toId(req.params.roadmapId);
   const { visibility, showName = false, showEmail = false } = parseOrThrow(visibilitySchema, req.body ?? {});
   if (visibility === "PUBLIC" && !showName && !showEmail) {
@@ -199,6 +201,7 @@ const recommendSchema = z
   .strict();
 
 // PATCH /api/v1/admin/roadmaps/:roadmapId: 추천 지정, 해제와 추천 이유 저장. 해제하면 이유도 비움
+// 요청한 관리자가 작성한 로드맵은 추천하면 전체 공개, 해제하면 비공개로 바꿈. 다른 사람의 로드맵은 공개 범위 유지
 // 로드맵 내용이 바뀐 것이 아니므로 수정 시각은 그대로 둠
 adminRoadmapsRouter.patch("/:roadmapId", async (req, res) => {
   const roadmapId = toId(req.params.roadmapId);
@@ -208,13 +211,18 @@ adminRoadmapsRouter.patch("/:roadmapId", async (req, res) => {
     // 확인과 저장 사이에 작성자가 공개 범위를 좁히지 못하게 잠금
     const [current] = (
       await conn.execute(
-        `SELECT visibility AS "visibility" FROM roadmaps
+        `SELECT visibility AS "visibility", owner_id AS "ownerId" FROM roadmaps
           WHERE id = :roadmapId AND owner_id IN (SELECT id FROM accounts WHERE status = 'ACTIVE') FOR UPDATE`,
         { roadmapId },
       )
     ).rows;
     if (!current) throw notFound("로드맵을 찾을 수 없습니다.");
-    if (isRecommended && !["PUBLIC", "ANONYMOUS"].includes(current.visibility)) {
+    if (current.ownerId === req.accountId) {
+      await conn.execute(
+        `UPDATE roadmaps SET visibility = :visibility, show_name = :isRecommended, show_email = FALSE WHERE id = :roadmapId`,
+        { visibility: isRecommended ? "PUBLIC" : "PRIVATE", isRecommended, roadmapId },
+      );
+    } else if (isRecommended && !["PUBLIC", "ANONYMOUS"].includes(current.visibility)) {
       throw unprocessable("ROADMAP_NOT_PUBLIC", "전체 공개 또는 익명 공개인 로드맵만 추천할 수 있습니다.");
     }
     await conn.execute(

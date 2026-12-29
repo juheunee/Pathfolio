@@ -62,6 +62,7 @@ export async function assertTerm(conn, roadmapId, termId) {
 const ROADMAP_SELECT = `
   SELECT r.id AS "id", r.title AS "title", r.is_representative AS "isRepresentative", r.visibility AS "visibility",
          r.show_name AS "showName", r.show_email AS "showEmail", r.copied_from_id AS "copiedFromId",
+         r.is_recommended AS "isRecommended", r.recommendation_note AS "recommendationNote",
          r.created_at AS "createdAt", r.updated_at AS "updatedAt",
          p.id AS "primaryId", p.code AS "primaryCode", p.name AS "primaryName",
          s.id AS "secondaryId", s.code AS "secondaryCode", s.name AS "secondaryName",
@@ -88,6 +89,8 @@ const toSummary = (r) => ({
   showName: r.showName,
   showEmail: r.showEmail,
   copiedFromId: str(r.copiedFromId),
+  isRecommended: r.isRecommended,
+  recommendationNote: r.recommendationNote,
   createdAt: r.createdAt,
 });
 

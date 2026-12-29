@@ -37,6 +37,7 @@ const sameTracks = () =>
   badRequest("입력값을 확인해 주세요.", [{ field: "secondaryTrackId", message: "1트랙과 2트랙은 달라야 합니다." }]);
 
 // POST /api/v1/roadmaps: 로드맵과 정규학기 칸 8개 생성. 계정의 첫 로드맵이면 대표로 지정
+// 관리자 로드맵은 추천으로 지정하기 전까지 학생에게 보이지 않도록 비공개로 시작
 roadmapsRouter.post("/", async (req, res) => {
   const body = parseOrThrow(createSchema, req.body ?? {});
   if (body.primaryTrackId === body.secondaryTrackId) throw sameTracks();
@@ -52,8 +53,8 @@ roadmapsRouter.post("/", async (req, res) => {
       accountId: req.accountId,
     });
     const r = await conn.execute(
-      `INSERT INTO roadmaps (owner_id, title, primary_track_id, secondary_track_id, job_id, is_representative)
-       VALUES (:accountId, :title, :primaryTrackId, :secondaryTrackId, :jobId, :isRepresentative)
+      `INSERT INTO roadmaps (owner_id, title, primary_track_id, secondary_track_id, job_id, visibility, is_representative)
+       VALUES (:accountId, :title, :primaryTrackId, :secondaryTrackId, :jobId, :visibility, :isRepresentative)
        RETURNING id INTO :newId`,
       {
         accountId: req.accountId,
@@ -61,6 +62,7 @@ roadmapsRouter.post("/", async (req, res) => {
         primaryTrackId: body.primaryTrackId,
         secondaryTrackId: body.secondaryTrackId,
         jobId: body.jobId ?? null,
+        visibility: req.role === "ADMIN" ? "PRIVATE" : "FRIENDS",
         isRepresentative: count.rows[0].n === 0,
         newId: newIdBind(),
       },
