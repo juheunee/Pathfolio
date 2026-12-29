@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getMe } from '../api.js';
-import { eventCategories, listEvents } from '../adminSchedule.js';
+import { listEvents } from '../adminSchedule.js';
 import { foldTermEvents, periodText, targetNotice, todayText, upcomingEvents } from '../academicEvents.js';
 import './academicEvents.css';
 
@@ -26,7 +26,12 @@ export function useAcademicEvents(token, onUnauthenticated) {
   return { ...state, reload: () => retry(n => n + 1) };
 }
 
-const SampleBadge = ({ event }) => event.isSample && <span className="badge amber">예시</span>;
+// 제목 옆 표시: 오늘 진행 중인 일정, 끝난 일정, 예시 일정
+const EventBadges = ({ event, today }) => <>
+  {event.startDate <= today && event.endDate >= today && <> <span className="badge">진행 중</span></>}
+  {event.endDate < today && <> <span className="badge ended">종료</span></>}
+  {event.isSample && <> <span className="badge amber">예시</span></>}
+</>;
 
 // 홈: 다가오는 일정 3개
 export function UpcomingEvents({ grade, token, onUnauthenticated }) {
@@ -36,39 +41,39 @@ export function UpcomingEvents({ grade, token, onUnauthenticated }) {
     .map(event => ({ ...event, notice: targetNotice(event, grade, currentTermCode) }));
   return <section className="panel" aria-labelledby="upcoming-title">
     <h2 id="upcoming-title">다가오는 학사일정</h2>
-    {error ? <p role="alert">학사일정을 불러오지 못했습니다. {error.message}{' '}
+    {error ? <p role="alert">{error.message}<br />
       <button type="button" className="button secondary" onClick={reload}>다시 시도</button></p>
-      : !upcoming ? <p role="status">학사일정을 불러오는 중입니다.</p>
-      : upcoming.length === 0 ? <p className="empty">다가오는 학사일정이 없습니다.</p>
+      : !upcoming ? <p role="status">학사일정을 불러오는 중이에요.</p>
+      : upcoming.length === 0 ? <p className="empty">다가오는 학사일정이 없어요.</p>
       : <>
         <ul className="upcoming-events">{upcoming.map(event => <li key={event.id}>
           <span className="event-period">{periodText(event)}</span>
           <div>
-            <strong>{event.title}</strong> <span className="badge">{eventCategories[event.category]}</span>{' '}
-            {event.startDate <= today && <span className="badge">진행 중</span>} <SampleBadge event={event} />
+            <strong>{event.title}</strong><EventBadges event={event} today={today} />
             {event.notice && <p>{event.notice}</p>}
             {event.description && <p className="muted">{event.description}</p>}
           </div>
         </li>)}</ul>
-        <p className="muted">일정은 학교 사정에 따라 바뀔 수 있습니다. 신청 전에 학교 학사공지를 확인하세요.</p>
+        <p className="muted">일정은 바뀔 수 있어요. 신청 전에 학사공지를 확인해 주세요.</p>
       </>}
   </section>;
 }
 
-const TermEventList = ({ items }) => <ul>{items.map(event => <li key={event.id}>
+const TermEventList = ({ items, today }) => <ul>{items.map(event => <li key={event.id} className={event.endDate < today ? 'ended' : undefined}>
   <span className="event-period">{periodText(event)}</span>
-  <span>{event.title} <SampleBadge event={event} /></span>
+  <span>{event.title}<EventBadges event={event} today={today} /></span>
 </li>)}</ul>;
 
-// 로드맵 학기 칸: 해당 학기 일정. 모두 끝난 학기는 접힌 한 줄만 표시
+// 로드맵 학기 칸: 해당 학기 일정. 끝난 일정은 흐리게 표시하고, 모두 끝난 학기는 접힌 한 줄만 표시
 export function TermEvents({ items }) {
   if (!items.length) return null;
-  const { shown, rest } = foldTermEvents(items, todayText());
+  const today = todayText();
+  const { shown, rest } = foldTermEvents(items, today);
   return <div className="term-events" role="group" aria-label="학사일정">
-    {shown.length > 0 && <TermEventList items={shown} />}
+    {shown.length > 0 && <TermEventList items={shown} today={today} />}
     {rest.length > 0 && <details>
       <summary>{shown.length ? '나머지' : '지난'} 일정 {rest.length}개</summary>
-      <TermEventList items={rest} />
+      <TermEventList items={rest} today={today} />
     </details>}
   </div>;
 }
