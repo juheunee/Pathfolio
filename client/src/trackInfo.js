@@ -39,8 +39,8 @@ export function combinationLabel(sameDepartment, sameCollege) {
 const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
 const byTerm = (a, b) => a.academicYear - b.academicYear || TERM_ORDER[a.termCode] - TERM_ORDER[b.termCode];
 
-// 개설 학기 표시. 해마다 같은 패턴 행이 있으면 그것을, 없으면 책자 기록을 학기 종류와 기간으로 줄여 보여 줌
-export const offeredText = offeredTerms => {
+// 개설 학기 표시. 해마다 같은 패턴 행이 있으면 그것을, 없으면 책자 기록을 학기 종류와 기간으로 줄여 보여 줌. 기간은 withPeriod 가 false 면 생략
+export const offeredText = (offeredTerms, withPeriod = true) => {
   const pattern = offeredTerms.filter(o => o.academicYear == null).map(o => TERM_LABELS[o.termCode]);
   if (pattern.length) return `매년 ${pattern.join(', ')}`;
   const records = offeredTerms.filter(o => o.academicYear != null).sort(byTerm);
@@ -48,6 +48,6 @@ export const offeredText = offeredTerms => {
   const label = o => `${o.academicYear}-${TERM_LABELS[o.termCode]}`;
   if (records.length === 1) return `${label(records[0])} 개설`;
   const kinds = [...new Set(records.map(o => o.termCode))].sort((a, b) => TERM_ORDER[a] - TERM_ORDER[b]);
-  const kindText = kinds.map(k => TERM_LABELS[k].replace('학기', '')).join(', ');
-  return `${kindText}학기 개설 기록(${label(records[0])}~${label(records.at(-1))})`;
+  const kindText = `${kinds.map(k => TERM_LABELS[k].replace('학기', '')).join(', ')}학기`;
+  return withPeriod ? `${kindText} 개설 기록(${label(records[0])}~${label(records.at(-1))})` : kindText;
 };
