@@ -21,7 +21,7 @@ export const toForm = event => ({
   ...(event.targetSemesterFrom != null && { targetGrade: BY_SEMESTER }),
 });
 
-// 입력칸 값을 요청 본문으로. 빈 칸은 null, 숫자 칸은 숫자
+// 입력칸 값을 요청 본문으로. 빈 칸은 null, 숫자 칸은 숫자. 연도는 학기를 고른 일정에만 보냄
 export function toBody(form) {
   const text = value => value.trim() || null;
   const number = value => (value === '' ? null : Number(value));
@@ -30,16 +30,16 @@ export function toBody(form) {
     title: form.title.trim(), category: form.category, startDate: form.startDate, endDate: form.endDate,
     targetGrade: bySemester ? null : number(form.targetGrade),
     targetSemesterFrom: bySemester ? number(form.targetSemesterFrom) : null,
-    targetSemesterTo: bySemester ? number(form.targetSemesterTo) : null, targetYear: number(form.targetYear),
+    targetSemesterTo: bySemester ? number(form.targetSemesterTo) : null, targetYear: form.targetTermCode ? number(form.targetYear) : null,
     targetTermCode: form.targetTermCode || null, description: text(form.description),
     sourceNote: text(form.sourceNote), isSample: form.isSample,
   };
 }
 
-export const targetText = ({ targetYear, targetTermCode, ...event }) => [
-  event.targetSemesterFrom != null ? semestersText(event) : event.targetGrade ? event.targetGrade + '학년' : '전 학년',
-  targetYear ? targetYear + '년 ' + eventTerms[targetTermCode] : '학기 무관',
-].join(' · ');
+// 일정 대상과 로드맵 표시 학기
+export const targetText = event =>
+  event.targetSemesterFrom != null ? semestersText(event) : event.targetGrade ? event.targetGrade + '학년' : '전 학년';
+export const termText = ({ targetYear, targetTermCode }) => (targetYear ? targetYear + '년 ' + eventTerms[targetTermCode] : '-');
 
 export const listEvents = auth => apiRequest('/academic-events', auth);
 
