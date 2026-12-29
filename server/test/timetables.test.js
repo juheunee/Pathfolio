@@ -65,12 +65,12 @@ const flags = (out, incoming) => ({
 
 test("시연 3명의 실제 저장 시간·기존 과목·분반·학기·요일과 비중첩을 확인한다", async () => {
   const [mine, other, freshman] = await Promise.all([a, b, c].map((u) => api(u, own)));
-  for (const [user, table] of [[a, mine], [b, other], [c, freshman]]) {
+  for (const [user, table, count] of [[a, mine, 6], [b, other, 4], [c, freshman, 4]]) {
     assert.equal(table.academicYear, 2026);
     assert.equal(table.termCode, "2");
     assert.equal(table.isSample, true);
     assert.equal(table.coverage, "COMPLETE");
-    assert.equal(table.items.length, 4);
+    assert.equal(table.items.length, count);
     const stored = await query(
       `SELECT s.id AS "id", c.code AS "code", st.day_of_week AS "day", st.start_minute AS "startMinute",
               st.end_minute AS "endMinute" FROM timetables t JOIN timetable_enrollments e ON e.timetable_id=t.id
@@ -99,6 +99,21 @@ test("시연 3명의 실제 저장 시간·기존 과목·분반·학기·요일
     y.items.some((j) => i.courseId === j.courseId && (i.sectionId === j.sectionId) === same));
   assert.ok(shared(mine, freshman, true) && shared(mine, freshman, false));
   assert.deepEqual(await api(a, own + "?academicYear=2026&termCode=2"), mine);
+});
+
+test("시연 재학생, 신입생의 2026-2 수강 중 기록과 시간표, 재학생 대표 로드맵 3학년 2학기가 같은 과목", async () => {
+  const courseIds = (rows) => rows.map((r) => String(r.courseId)).sort();
+  for (const user of [a, c]) {
+    const records = (await api(user, "/me/academic-records")).items.filter((r) => r.takenYear === 2026 && r.termCode === "2");
+    assert.ok(records.length > 0 && records.every((r) => r.gradeLetter === null));
+    assert.deepEqual(courseIds((await api(user, own)).items), records.map((r) => r.course.id).sort());
+  }
+  const cards = await query(
+    `SELECT i.course_id AS "courseId" FROM roadmap_items i JOIN roadmap_terms t ON t.id = i.term_id JOIN roadmaps m ON m.id = i.roadmap_id
+      WHERE m.owner_id = :ownerId AND m.is_representative AND t.plan_year = 3 AND t.term_code = '2' AND i.kind = 'COURSE'`,
+    { ownerId: a.id },
+  );
+  assert.deepEqual(courseIds(cards), courseIds((await api(a, own)).items));
 });
 
 test("인증·역할·학기 입력을 검사하고 미보유, 명시적 빈 학기, 시간 누락을 구분한다", async () => {

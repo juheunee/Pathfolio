@@ -270,9 +270,11 @@ try {
   // 9) 이수 내역(가상). 시연 계정은 { 계정: { "연도-학기": [과목, 성적, 인정 트랙(전공만)] } }
   //    2024-1 부터는 수강신청 책자에 그 학기 개설이 확인된 과목만, 그 전 학기는 책자가 없어 예시로 배치. 학기당 18학점 이하
   //    한 과목은 두 트랙 중 한 곳에만 인정. V020004 는 두 트랙 모두 전공선택이지만 웹공학으로 인정받은 예
+  //    2026-2 는 성적이 null 인 수강 중 과목이며 timetable-sample.js 의 시간표와 같은 과목
   const transcripts = {
     "demo-freshman": {
       "2026-1": [["REQ0311", "A0"]],
+      "2026-2": [["GEN0736", null], ["GEN0738", null], ["GEN0924", null]],
     },
     // 3학년 1학기까지 85학점(모바일 27, 웹공학 24, 교양 31, 일반선택 3). V020010 은 재수강 시연용 C+
     "demo-enrolled": {
@@ -281,6 +283,7 @@ try {
       "2025-1": [["V020004", "A+", "WEB"], ["V020001", "B+", "MOBILE"], ["V020002", "B0", "MOBILE"], ["V020003", "B+", "WEB"], ["V020006", "B0", "WEB"], ["GEN0627", "A0"]],
       "2025-2": [["V020010", "C+", "MOBILE"], ["V024003", "B0", "WEB"], ["V021003", "A0", "MOBILE"], ["V020007", "B+", "MOBILE"], ["V020011", "A0", "WEB"], ["R010063", "B+"]],
       "2026-1": [["V021004", "A0", "MOBILE"], ["V024004", "B+", "WEB"], ["V020012", "A0", "WEB"], ["V020014", "B0", "MOBILE"], ["V020013", "B+", "MOBILE"]],
+      "2026-2": [["V024005", null, "WEB"], ["V021006", null, "MOBILE"], ["V020017", null, "WEB"], ["V020019", null, "WEB"], ["GEN0736", null], ["GEN0738", null]],
     },
     // 졸업 요건을 모두 채운 133학점(모바일 45, 웹공학 39, 교양 37, 일반선택 12). 사고와 표현, AI와 SW 기초는 2024학년도 신규 과목(가이드 17쪽)
     "demo-alumni": {
@@ -301,6 +304,7 @@ try {
   };
   const records = [
     ["demo-freshman", "CTE0001", 2026, "1", "B+", "MAJOR_BASIC", null], // 트랙 선택 전 이수 [확인 필요]
+    ["demo-freshman", "CTE0002", 2026, "2", null, "MAJOR_BASIC", null],
     ...Object.entries(transcripts).flatMap(([loginId, terms]) =>
       Object.entries(terms).flatMap(([term, courses]) => {
         const [year, termCode] = term.split("-");
@@ -348,9 +352,8 @@ try {
       owner: "demo-enrolled", title: "웹 백엔드 준비 계획", tracks: ["WEB", "MOBILE"], job: "웹 백엔드 개발자",
       visibility: "ANONYMOUS", showName: false, isRepresentative: true,
       items: [...takenItems("demo-enrolled", 2024),
-        ...["V024005", "V021006", "V020017", "V020019", "V022004"].map((code) => [3, "2", code]),
         ...["V024006", "V024008", "V021005", "V020020", "V022005"].map((code) => [4, "1", code]),
-        ...["V024009", "V021009", "V022009", "GEN0762", "GEN0908"].map((code) => [4, "2", code]),
+        ...["V024009", "V021009", "V022009", "V022004"].map((code) => [4, "2", code]),
         [4, "1", null, "백엔드 인턴십 지원"]],
       milestones: [
         [1, "EMPLOYMENT", "웹 백엔드 개발자 취업", "인턴십 경험을 살려 지원"],

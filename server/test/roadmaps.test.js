@@ -46,7 +46,7 @@ before(async () => {
   me = await login("demo-freshman");
   other = await login("demo-alumni");
   tracks = (await query(`SELECT id AS "id" FROM tracks ORDER BY id`)).map((r) => String(r.id));
-  courses = (await query(`SELECT id AS "id" FROM courses WHERE code IN ('CTE0001', 'CTE0002') ORDER BY code`)).map(
+  courses = (await query(`SELECT id AS "id" FROM courses WHERE code IN ('CTE0001', 'V020001') ORDER BY code`)).map(
     (r) => String(r.id),
   );
   await deleteAllRoadmaps(me);
@@ -169,11 +169,11 @@ test("카드는 종류에 맞는 대상만 받고 저장 후 재조회해도 같
   const path = `/roadmaps/${roadmap.id}/items`;
   const termId = roadmap.terms[0].id;
 
-  // demo-freshman 은 CTE0001 을 이미 이수(B+)해 배치 검사(plan-check)에 막히므로 듣지 않은 CTE0002 로 확인
+  // demo-freshman 은 CTE0001 을 이미 이수(B+)해 배치 검사(plan-check)에 막히므로 듣지 않은 V020001 로 확인
   const course = await api(me, "POST", path, { termId, kind: "COURSE", courseId: courses[1], isRetake: false });
   assert.equal(course.status, 201);
-  assert.equal(course.body.courseCode, "CTE0002");
-  assert.equal(course.body.title, "웹프로그래밍기초");
+  assert.equal(course.body.courseCode, "V020001");
+  assert.equal(course.body.title, "객체지향언어1");
 
   const mixed = await api(me, "POST", path, { termId, kind: "EXTERNAL", customTitle: "x", courseId: courses[0] });
   assert.equal(mixed.status, 400);

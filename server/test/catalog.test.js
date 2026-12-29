@@ -325,7 +325,7 @@ test("plan-check 와 카드 저장: 개설 학기, 이수 기록, 재수강, 중
 test("한 학기 18학점을 넘기면 경고만 하고 저장은 됨", async () => {
   const roadmap = await newRoadmap(enrolled);
   const termId = termOf(roadmap, 2, "1");
-  for (const code of ["V020016", "V020018", "V024005", "V024009", "CTS0018", "R010114"]) {
+  for (const code of ["V020016", "V020018", "GEN0762", "V024009", "CTS0018", "R010114"]) {
     assert.equal((await addCourse(enrolled, roadmap.id, termId, code)).status, 201); // 18학점
   }
   const check = await api(enrolled, "POST", `/roadmaps/${roadmap.id}/plan-check`, { termId, courseId: course.R01G012 });
