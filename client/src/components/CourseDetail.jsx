@@ -48,7 +48,7 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
     setBusy(true);
     try {
       await coursePlacement(auth, roadmapId, { ...placement, recognizedTrackId: trackId }, true);
-      navigate('/roadmaps/' + roadmapId + '/edit', { replace: true, state: { courseSaved: true } });
+      navigate('/roadmaps/' + roadmapId + '/edit', { replace: true, state: { courseSaved: true, focusTerm: placement.termId } });
     } catch (e) {
       lock.current = false;
       setBusy(false);

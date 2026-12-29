@@ -12,7 +12,7 @@ import RoadmapBoard from '../components/RoadmapBoard.jsx';
 import VisibilitySettings from '../components/VisibilitySettings.jsx';
 
 // 관리자는 학적이 없어 졸업요건 영역을 빼고 추천 로드맵 관리 화면으로 돌아감
-export default function RoadmapEditor({ admin, isSample, token, onUnauthenticated }) {
+export default function RoadmapEditor({ admin, isSample, token, onUnauthenticated, currentTerm = null }) {
   const { id } = useParams();
   const [revision, refreshGraduationSimulation] = React.useReducer(n => n + 1, 0);
   const { courseSaved: saved, focusTerm } = useLocation().state ?? {};
@@ -42,13 +42,6 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
   }, [id, token, onUnauthenticated, attempt]);
 
   const roadmap = state.data;
-  const ready = !!roadmap;
-  useEffect(() => {
-    if (!ready || !focusTerm) return;
-    const target = document.getElementById('term-' + focusTerm);
-    target?.focus();
-    target?.scrollIntoView({ block: 'center' });
-  }, [ready, focusTerm]);
 
   function openPlan(value) {
     trigger.current = document.activeElement;
@@ -108,6 +101,7 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
       </section>
       {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} onUnchosen={setUnchosen} />}
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
+        admin={admin} currentTerm={admin ? null : currentTerm} focusTerm={focusTerm}
         refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} unchosen={unchosen} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
       <CareerTimeline goals={roadmap.milestones} open={openPlan} />
