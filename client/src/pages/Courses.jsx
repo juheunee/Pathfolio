@@ -7,7 +7,9 @@ import { changeFilter, searchCourses } from '../courseApi.js';
 import { buildBoard } from '../roadmapBoard.js';
 import { CATEGORY_LABELS, LIBERAL_AREAS, LIBERAL_LABELS, TERM_LABELS } from '../trackInfo.js';
 import PageTitle from '../components/PageTitle.jsx';
-import CourseDetail, { CourseInfo } from '../components/CourseDetail.jsx';
+import './courses.css';
+import { activeFilters, courseSummary, statusSummary } from '../courseSearch.js';
+import CourseDetail from '../components/CourseDetail.jsx';
 
 function useLoad(load, dependencies) {
   const [state, set] = useState({});
@@ -25,7 +27,8 @@ function useLoad(load, dependencies) {
 
 const options = labels => Object.entries(labels).map(([id, name]) => <option key={id} value={id}>{name}</option>);
 
-function Filters({ filters, change, tracks, compose }) {
+export function Filters({ filters, change, tracks, compose }) {
+  const [expanded, setExpanded] = useState(false);
   function select(key, label, children) {
     return <label className="field">{label}
       <select value={filters[key] || ''} onChange={e => change(changeFilter(filters, key, e.target.value))}>
@@ -34,28 +37,73 @@ function Filters({ filters, change, tracks, compose }) {
       </select>
     </label>;
   }
-  return <div className="course-fields">
-    <label className="field">과목명 또는 과목 코드
-      <input type="search" maxLength={50} placeholder="예: 컴퓨터, CTE0001" value={filters.query || ''}
-        onCompositionStart={() => compose(true)} onCompositionEnd={() => compose(false)}
-        onChange={e => change({ ...filters, query: e.target.value })} />
-    </label>
-    {select('trackId', '트랙', options(Object.fromEntries(tracks.map(t => [t.id, t.name]))))}
-    {select('category', '이수 구분', <>
-      <optgroup label="전공">{options(CATEGORY_LABELS)}</optgroup>
-      <optgroup label="교양">{options(LIBERAL_LABELS)}</optgroup>
-    </>)}
+  const active = activeFilters(filters, tracks);
+  const count = [filters.credits, filters.termCode].filter(Boolean).length;
+  return <div className="course-search">
+    <div className="course-primary">
+      <label className="field">과목명 또는 과목 코드
+        <input type="search" maxLength={50} placeholder="예: 컴퓨터, CTE0001" value={filters.query || ''}
+          onCompositionStart={() => compose(true)} onCompositionEnd={() => compose(false)}
+          onChange={e => change({ ...filters, query: e.target.value })} />
+      </label>
+      {select('trackId', '트랙', options(Object.fromEntries(tracks.map(t => [t.id, t.name]))))}
+      {select('category', '이수 구분', <>
+        <optgroup label="전공">{options(CATEGORY_LABELS)}</optgroup>
+        <optgroup label="교양">{options(LIBERAL_LABELS)}</optgroup>
+      </>)}
+      <button className="button secondary" aria-expanded={expanded} aria-controls="course-extra"
+        onClick={() => setExpanded(!expanded)}>상세 필터{count > 0 && ' (' + count + ')'}
+        <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+      </button>
+    </div>
     {filters.category === 'LIBERAL_DISTRIBUTION' &&
       select('liberalArea', '영역', LIBERAL_AREAS.map(area => <option key={area}>{area}</option>))}
-    {select('credits', '학점', options({ 1: '1학점', 2: '2학점', 3: '3학점' }))}
-    {select('termCode', '개설 학기', <>
-      {options({ 1: TERM_LABELS[1], 2: TERM_LABELS[2] })}
-      <optgroup label="개설 자료 없음" disabled>
-        {options({ SUMMER: TERM_LABELS.SUMMER, WINTER: TERM_LABELS.WINTER, SANGSANG: TERM_LABELS.SANGSANG })}
-      </optgroup>
-    </>)}
-    <button className="button secondary" onClick={() => change({})}>초기화</button>
+    <div id="course-extra" hidden={!expanded}>
+      {select('credits', '학점', options({ 1: '1학점', 2: '2학점', 3: '3학점' }))}
+      {select('termCode', '개설 학기', <>
+        {options({ 1: TERM_LABELS[1], 2: TERM_LABELS[2] })}
+        <optgroup label="개설 자료 없음" disabled>
+          {options({ SUMMER: TERM_LABELS.SUMMER, WINTER: TERM_LABELS.WINTER, SANGSANG: TERM_LABELS.SANGSANG })}
+        </optgroup>
+      </>)}
+    </div>
+    {active.length > 0 && <div className="course-chips">
+      {active.map(([key, label]) => <button key={key} aria-label={label + ' 해제'}
+        onClick={() => change(changeFilter(filters, key, ''))}><span>{label}</span> ×</button>)}
+      <button onClick={() => change({})}>초기화</button>
+    </div>}
   </div>;
+}
+
+export function CourseRow({ item, status, label, selected, onOpen }) {
+  const { category, tracks, year } = courseSummary(item);
+  return <tr className="course-row" data-selected={selected}>
+    <th scope="row">{item.name} {item.isSample && <span className="badge">예시</span>}<small>{item.code}</small></th>
+    <td>{item.credits}학점</td>
+    <td>{category || '—'}</td>
+    <td>{tracks || '—'}</td>
+    <td>{year || '—'}</td>
+    <td>
+      {label && <span className="course-state" data-active={!!status.label} data-retake={status.retake}>{label}</span>}
+      {status.term && <span className="course-state planned">계획 중 · {status.term}</span>}
+    </td>
+    <td><button aria-label={item.name + ' 상세보기'} aria-haspopup="dialog" onClick={onOpen}>
+      상세 <span aria-hidden="true">›</span>
+    </button></td>
+  </tr>;
+}
+
+function CourseDialog({ course, busy, close, children }) {
+  const dialog = useRef(null);
+  React.useLayoutEffect(() => {
+    const node = dialog.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  return <dialog className="course-dialog" aria-label={course.name + ' 상세'} ref={dialog}
+    onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
+    {children}
+  </dialog>;
 }
 
 export default function Courses({ token, onUnauthenticated }) {
@@ -79,7 +127,6 @@ export default function Courses({ token, onUnauthenticated }) {
   const [results, setResults] = useState({ items: [], loading: true });
   const [course, choose] = useState(null);
   const [busy, setBusy] = useState(false);
-  const trigger = useRef(null);
 
   function change(next) {
     choose(null);
@@ -108,48 +155,56 @@ export default function Courses({ token, onUnauthenticated }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [auth, composing, filters, cursor, retry]);
 
-  return <>
-    <PageTitle title="교과목 검색">
-      {roadmapId && <Link className="button secondary" to={'/roadmaps/' + roadmapId + '/edit'}>로드맵 보기</Link>}
-    </PageTitle>
-    <fieldset className="panel" disabled={busy}>
-      <legend>수강 계획</legend>
-      <div className="course-fields">
-        <label className="field">대상 로드맵<select value={roadmapId} onChange={e => {
-          setTarget(e.target.value); setTerm('');
-        }}>
-          <option value="">로드맵 선택</option>
-          {maps.data?.items.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
-        </select></label>
-        <label className="field">대상 학기<select value={termId || ''} disabled={!terms.length}
-          onChange={e => setTerm(e.target.value)}>
-          <option value="">학기 선택</option>
-          {terms.map(t => <option key={t.id} value={t.id}>{t.planYear}학년 {TERM_LABELS[t.termCode]}</option>)}
-        </select></label>
-        {maps.data?.items.length === 0 && <Link to="/roadmaps">먼저 로드맵을 만들어 주세요.</Link>}
-      </div>
+  const targetFields = <div className="course-target">
+    <label className="field">대상 로드맵<select value={roadmapId} onChange={e => {
+      setTarget(e.target.value); setTerm('');
+    }}>
+      <option value="">로드맵 선택</option>
+      {maps.data?.items.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
+    </select></label>
+    <label className="field">대상 학기<select value={termId || ''} disabled={!terms.length}
+      onChange={e => setTerm(e.target.value)}>
+      <option value="">학기 선택</option>
+      {terms.map(t => <option key={t.id} value={t.id}>{t.planYear}학년 {TERM_LABELS[t.termCode]}</option>)}
+    </select></label>
+    {maps.data?.items.length === 0 && <Link to="/roadmaps">먼저 로드맵을 만들어 주세요.</Link>}
+    {roadmapId && !busy && <Link to={'/roadmaps/' + roadmapId + '/edit'}>로드맵 보기</Link>}
+  </div>;
+
+  const close = () => choose(null);
+  return <div className="course-browser">
+    <PageTitle title="교과목 검색" />
+    <fieldset disabled={busy} aria-label="수강 계획과 검색 조건">
+      {targetFields}
       {maps.notice}{map.notice}{notice}
       <Filters {...{ filters, change, compose }} tracks={tracks.data?.items || []} />
       {tracks.notice}
-      <p>개설 이력은 향후 개설을 보장하지 않습니다. 개설 자료가 없는 과목도 검색됩니다.</p>
     </fieldset>
-    <div className={'course-grid catalog' + (course ? ' detail-open' : '')}>
-      <div className="course-list">
-        {results.items.map(item => <article key={item.id} className={'panel' + (course === item ? ' selected' : '')}>
-          <div className="split">
-            <h2>{item.name}</h2>
-            <button className="button secondary" disabled={busy} aria-expanded={course === item}
-              aria-label={item.name + ' 상세보기'} onClick={e => { trigger.current = e.currentTarget; choose(item); }}>상세보기</button>
-          </div>
-          <CourseInfo course={item} status={courseStatus(item, history, planned)} />
-        </article>)}
-        {results.loading ? <p role="status">검색 중…</p> : results.error ? <p role="alert">{results.error}
-          <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>
-          : results.next ? <button className="button secondary" onClick={() => setCursor(results.next)}>더 보기</button>
-          : !results.items.length && <p role="status">검색 결과가 없습니다.</p>}
-      </div>
-      {course && <CourseDetail key={course.id} status={courseStatus(course, history, planned)} loading={loading} {...{ course, auth, roadmapId, termId, busy, setBusy }}
-        close={() => { choose(null); trigger.current?.focus(); }} />}
+    <div className="course-caption">
+      <h2>검색 결과 <span aria-live="polite">{results.items.length}개 불러옴</span></h2>
+      <small>개설 자료가 없는 과목도 검색되며, 개설 이력은 향후 개설을 보장하지 않습니다.</small>
     </div>
-  </>;
+    {results.items.length > 0 && <table aria-label="교과목 검색 결과">
+      <thead><tr>
+        <th>과목명 / 코드</th><th>학점</th><th>이수 구분</th><th>인정 트랙 / 교양 영역</th>
+        <th>권장 학년</th><th>이수 / 계획</th><th>상세</th>
+      </tr></thead>
+      <tbody>{results.items.map(item => {
+        const status = courseStatus(item, history, planned);
+        return <CourseRow key={item.id} item={item} status={status} selected={course?.id === item.id}
+          label={statusSummary(status, history, loading, map.data?.id === roadmapId)}
+          onOpen={() => choose(item)} />;
+      })}</tbody>
+    </table>}
+    {results.loading ? <p role="status">검색 중…</p> : results.error ? <p role="alert">{results.error}
+      <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>
+      : results.next ? <button className="button secondary" onClick={() => setCursor(results.next)}>더 보기</button>
+      : !results.items.length && <p role="status">검색 결과가 없습니다.</p>}
+    {course && <CourseDialog {...{ course, busy, close }}>
+      <fieldset disabled={busy} aria-label="수강 계획">{targetFields}</fieldset>
+      {maps.notice}{map.notice}{notice}
+      <CourseDetail key={course.id} status={courseStatus(course, history, planned)}
+        {...{ loading, course, auth, roadmapId, termId, busy, setBusy, close }} />
+    </CourseDialog>}
+  </div>;
 }
