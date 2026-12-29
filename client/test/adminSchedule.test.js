@@ -1,6 +1,6 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { BY_SEMESTER, emptyForm, importEvents, importSummary, targetText, toBody, toForm } from '../src/adminSchedule.js';
+import { BY_SEMESTER, emptyForm, importEvents, importSummary, targetText, termText, toBody, toForm } from '../src/adminSchedule.js';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -28,11 +28,17 @@ test('수정할 일정을 입력칸으로 옮겼다가 그대로 저장하면 �
   assert.deepEqual(toBody({ ...toForm(bySemester), targetGrade: '4' }), { ...rest, targetGrade: 4 });
 });
 
-test('대상 표시: 학년이 없으면 전 학년, 대상 학기가 없으면 학기 무관', () => {
-  assert.equal(targetText(event), '전 학년 · 2027년 1학기');
-  assert.equal(targetText({ targetGrade: 1, targetYear: null, targetTermCode: null }), '1학년 · 학기 무관');
-  assert.equal(targetText({ ...event, targetSemesterFrom: 3, targetSemesterTo: 7 }), '3~7학기 재학생 · 2027년 1학기');
-  assert.equal(targetText({ ...event, targetSemesterFrom: 8, targetSemesterTo: 8 }), '8학기 재학생 · 2027년 1학기');
+test('대상은 학년이 없으면 전 학년, 표시 학기는 정하지 않으면 -', () => {
+  assert.equal(targetText(event), '전 학년');
+  assert.equal(targetText({ targetGrade: 1 }), '1학년');
+  assert.equal(targetText({ ...event, targetSemesterFrom: 3, targetSemesterTo: 7 }), '3~7학기 재학생');
+  assert.equal(targetText({ ...event, targetSemesterFrom: 8, targetSemesterTo: 8 }), '8학기 재학생');
+  assert.equal(termText(event), '2027년 1학기');
+  assert.equal(termText({ targetYear: null, targetTermCode: null }), '-');
+});
+
+test('표시 학기를 지우면 숨은 연도 칸의 값은 보내지 않음', () => {
+  assert.equal(toBody({ ...toForm(event), targetTermCode: '' }).targetYear, null);
 });
 
 test('CSV 미리보기와 등록은 파일 내용을 그대로 보내고 주소로만 구분', async () => {

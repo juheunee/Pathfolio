@@ -14,13 +14,13 @@ test('학생 메뉴', async t => {
   const { default: StudentMenu } = await server.ssrLoadModule('/src/components/StudentMenu.jsx');
   const menu = (path, role = 'STUDENT') => renderToStaticMarkup(
     h(MemoryRouter, { initialEntries: [path] }, h(StudentMenu, { role })));
-  const currents = html => [...html.matchAll(/aria-current="page"[^>]*>(?:<span[^>]*>[^<]*<\/span>)?([^<]+)/g)].map(m => m[1]);
-  const opened = html => [...html.matchAll(/<details[^>]*open=""[^>]*><summary><span[^>]*>[^<]*<\/span>([^<]+)/g)].map(m => m[1]);
+  const currents = html => [...html.matchAll(/aria-current="page"[^>]*>(?:<svg.*?<\/svg>)?([^<]+)/g)].map(m => m[1]);
+  const opened = html => [...html.matchAll(/<details[^>]*open=""[^>]*><summary><svg.*?<\/svg>([^<]+)/g)].map(m => m[1]);
 
   await t.test('큰 메뉴는 6개이고 하위 메뉴가 있는 항목만 펼치는 항목으로 표시', () => {
     const html = menu('/');
-    const groups = [...html.matchAll(/<summary><span[^>]*>[^<]*<\/span>([^<]+)/g)].map(m => m[1]);
-    const links = [...html.replace(/<details.*?<\/details>/g, '').matchAll(/<\/span>([^<]+)<\/a>/g)].map(m => m[1]);
+    const groups = [...html.matchAll(/<summary><svg.*?<\/svg>([^<]+)/g)].map(m => m[1]);
+    const links = [...html.replace(/<details.*?<\/details>/g, '').matchAll(/<\/svg>([^<]+)<\/a>/g)].map(m => m[1]);
     assert.deepEqual(groups, ['트랙 탐색', '내 로드맵', '커뮤니티']);
     assert.deepEqual(links, ['홈', '교과목', '공개 로드맵']);
   });

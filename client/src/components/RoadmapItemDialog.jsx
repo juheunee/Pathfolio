@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ProgramInfo } from './ActivityDialog.jsx';
 import RecognizedTrackSelect from './RecognizedTrackSelect.jsx';
+import Icon from './Icon.jsx';
+import Tip from './Tip.jsx';
 import { Link } from 'react-router';
 import { getRoadmap } from '../api.js';
 import { canAdd } from '../courseApi.js';
@@ -102,12 +104,12 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
                 {terms.map(t => <option key={t.id} value={t.id}>{label(t)}{t.id === source.id && ' (현재)'}</option>)}
               </select>
             </label>
-            {moving ? <p>선택한 학기의 마지막에 추가됩니다.</p> : <div className="actions">
+            {moving ? <p>선택한 학기의 마지막에 추가됩니다.</p> : <div className="item-order">
               <span aria-live="polite">순서 {position + 1} / {source.items.length}</span>
-              <button type="button" className="button secondary" disabled={busy || position === 0}
-                onClick={() => setPosition(position - 1)}>↑ 위로</button>
-              <button type="button" className="button secondary" disabled={busy || position === source.items.length - 1}
-                onClick={() => setPosition(position + 1)}>↓ 아래로</button>
+              <Tip text="위로"><button type="button" className="icon-button" aria-label="위로" disabled={busy || position === 0}
+                onClick={() => setPosition(position - 1)}><Icon name="up" /></button></Tip>
+              <Tip text="아래로"><button type="button" className="icon-button" aria-label="아래로" disabled={busy || position === source.items.length - 1}
+                onClick={() => setPosition(position + 1)}><Icon name="down" /></button></Tip>
             </div>}
             {check?.error && <p role="alert">{check.error} <button type="button" className="button secondary"
               onClick={() => { setCheck(null); setRetry(n => n + 1); }}>다시 {needsCheck ? '검증' : '조회'}</button></p>}
@@ -134,11 +136,11 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
       <div className="actions">
         {written && !busy && <Link className="button secondary" to="/roadmaps">내 로드맵 목록</Link>}
         {!written && !deleting && <button className="button secondary danger" type="button" disabled={busy}
-          onClick={() => { setDeleting(true); setError(''); }}>카드 삭제</button>}
+          onClick={() => { setDeleting(true); setError(''); }}>삭제</button>}
         {!written && <button type="button" className="button secondary" disabled={busy} onClick={cancel}>취소</button>}
         <button type="submit" className={'button' + (deleting && !written ? ' danger' : '')}
           disabled={busy || (!written && !deleting && !enabled)}>
-          {busy ? '처리 중…' : written ? '다시 조회' : deleting ? '삭제 확정' : needsCheck && check?.warnings?.length ? '주의 확인 후 저장' : '저장'}
+          {busy ? '처리 중…' : written ? '다시 조회' : deleting ? '삭제' : needsCheck && check?.warnings?.length ? '주의 확인 후 저장' : '저장'}
         </button>
       </div>
     </form>

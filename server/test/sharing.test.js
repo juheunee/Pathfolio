@@ -100,7 +100,7 @@ test("공개 범위 변경: 이름, 이메일 공개는 PUBLIC에서만, 남의 
   assert.equal((await api(owner, "PATCH", path, { visibility: "PUBLIC" })).status, 400);
   assert.equal((await api(owner, "PATCH", path, { visibility: "PRIVATE", showName: true })).status, 400);
   assert.equal((await api(owner, "PATCH", path, { visibility: "SECRET" })).status, 400);
-  assert.equal((await api(stranger, "PATCH", path, { visibility: "PRIVATE" })).status, 404);
+  assert.equal((await api(friend, "PATCH", path, { visibility: "PRIVATE" })).status, 404);
   assert.equal((await api(null, "PATCH", path, { visibility: "PRIVATE" })).status, 401);
 
   const ok = await api(owner, "PATCH", path, { visibility: "PUBLIC", showEmail: true });
@@ -394,7 +394,6 @@ test("관리자 로드맵 API: 토큰 없음 401, 학생 403, 형식 오류 400,
 
 test("관리자 목록: 본인이 작성한 로드맵은 비공개도 보이고, 다른 사람 것은 공개된 로드맵만 작성자 신원 규칙대로 보임", async () => {
   const mine = await createTarget();
-  await api(stranger, "PATCH", `/roadmaps/${mine.id}/visibility`, { visibility: "PRIVATE" });
   const anonymous = await createShared("ANONYMOUS");
   const hidden = [await createShared("FRIENDS"), await createShared("PRIVATE")];
 
@@ -441,6 +440,10 @@ test("추천 지정: 공개 로드맵만 가능, 학생 추천 목록에 이유�
   assert.deepEqual(pages, expected);
   assert.equal((await api(friend, "GET", "/public/roadmaps?sort=RECOMMENDED&cursor=12")).status, 400);
 
+  // 학생 로드맵은 추천을 해제해도 공개 범위 유지
+  await recommend(stranger, newer.id, { isRecommended: true });
+  assert.equal((await recommend(stranger, newer.id, { isRecommended: false })).body.visibility, "ANONYMOUS");
+
   // 작성자가 공개 범위를 좁히면 추천 목록에서 빠지고, 관리자는 해제만 가능
   await api(owner, "PATCH", `/roadmaps/${roadmap.id}/visibility`, { visibility: "PRIVATE" });
   assert.equal((await recommended()).some((r) => r.id === roadmap.id), false);
@@ -448,11 +451,26 @@ test("추천 지정: 공개 로드맵만 가능, 학생 추천 목록에 이유�
   assert.deepEqual([cleared.status, cleared.body.isRecommended, cleared.body.recommendationNote], [200, false, null]);
 });
 
-test("관리자가 작성한 로드맵: 과목 카드 추가, 공개, 추천까지 이어지고 학생이 가져오면 추천 표시는 복사되지 않음", async () => {
+test("관리자 로드맵은 비공개로 시작하고 추천하면 전체 공개, 해제하면 다시 비공개, 공개 범위를 직접 바꿀 수 없음", async () => {
+  const roadmap = await createTarget();
+  assert.equal(roadmap.visibility, "PRIVATE");
+  assert.equal((await api(owner, "GET", `/shared/roadmaps/${roadmap.id}`)).status, 404);
+  assert.equal((await api(stranger, "PATCH", `/roadmaps/${roadmap.id}/visibility`, { visibility: "PUBLIC", showName: true })).status, 403);
+
+  const saved = (await recommend(stranger, roadmap.id, { isRecommended: true, recommendationNote: "기초부터 차례로" })).body;
+  assert.deepEqual([saved.visibility, saved.isRecommended, saved.author.email], ["PUBLIC", true, null]);
+  assert.equal((await api(owner, "GET", `/shared/roadmaps/${roadmap.id}`)).status, 200);
+  const detail = (await api(stranger, "GET", `/roadmaps/${roadmap.id}`)).body;
+  assert.deepEqual([detail.isRecommended, detail.recommendationNote], [true, "기초부터 차례로"]);
+  const cleared = (await recommend(stranger, roadmap.id, { isRecommended: false })).body;
+  assert.deepEqual([cleared.visibility, cleared.isRecommended], ["PRIVATE", false]);
+  assert.equal((await api(owner, "GET", `/shared/roadmaps/${roadmap.id}`)).status, 404);
+});
+
+test("관리자가 작성한 로드맵: 과목 카드 추가, 추천까지 이어지고 학생이 가져오면 추천 표시는 복사되지 않음", async () => {
   const roadmap = await createTarget();
   const card = await api(stranger, "POST", `/roadmaps/${roadmap.id}/items`, { termId: roadmap.terms[0].id, kind: "COURSE", courseId });
   assert.equal(card.status, 201);
-  await api(stranger, "PATCH", `/roadmaps/${roadmap.id}/visibility`, { visibility: "PUBLIC", showName: true });
   assert.equal((await recommend(stranger, roadmap.id, { isRecommended: true })).status, 200);
 
   const listed = (await api(owner, "GET", "/public/roadmaps?recommended=true&authorType=ADMIN&limit=50")).body.items;

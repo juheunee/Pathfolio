@@ -9,9 +9,9 @@ export default function RecognizedTrackSelect({ tracks, value, disabled, onChang
     <label className="field">인정 트랙
       <select value={value} disabled={disabled} aria-describedby={hint} onChange={e => onChange(e.target.value)}>
         <option value="">선택 안 함 (부족한 트랙에 자동 배정)</option>
-        {tracks.map(t => <option key={t.id} value={t.id}>{t.name} · {CATEGORY_LABELS[t.category] ?? t.category}</option>)}
+        {tracks.map(t => <option key={t.id} value={t.id}>{t.name} / {CATEGORY_LABELS[t.category] ?? t.category}</option>)}
       </select>
     </label>
-    <small id={hint}>두 트랙 모두에서 인정되는 과목입니다. 학점은 고른 트랙에만 계산됩니다.</small>
+    <small id={hint}>두 트랙이 모두 인정하는 과목이에요. 학점은 고른 트랙에만 더해져요.</small>
   </div>;
 }

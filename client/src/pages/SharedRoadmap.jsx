@@ -4,6 +4,7 @@ import { getMyRoadmaps, isRoadmapId } from '../api.js';
 import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, watchSharedRoadmap, visibilityLabels } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
+import RecommendButton from '../components/RecommendButton.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
@@ -27,7 +28,7 @@ export function MapInfo({ map, detail = false, compact = false }) {
       <span>1트랙 <b>{map.primaryTrack?.name || '정보 없음'}</b></span>
       {(!compact || map.secondaryTrack) && <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>}
     </div>
-    {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
+    {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">{map.recommendationNote}</p>}
     {!compact && <div className="split public-meta">
       {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
       {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')}
@@ -36,10 +37,11 @@ export function MapInfo({ map, detail = false, compact = false }) {
   </>;
 }
 
-// canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인)
-export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true, friendsOnly = false }) {
+// canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인). admin 이면 제목 옆에 추천 버튼 표시
+export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true, admin, friendsOnly = false }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selection, setSelection] = useState(null);
   const [maps, setMaps] = useState(null);
@@ -84,13 +86,14 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
         // 권한 재확인 전에 시작한 가져오기 후속 조회도 이전 내용을 복원할 수 없다.
         revision.current += 1;
         setSelection(null);
-        setMap(null);
+        // 관리자가 쓰던 추천 이유가 사라지지 않도록 다시 확인하는 동안 화면 유지
+        if (!admin) setMap(null);
         setError('');
       },
       show: setMap,
-      fail: err => setError(publicError(err)),
+      fail: err => { setMap(null); setError(publicError(err)); },
     });
-  }, [id, token, onUnauthenticated, attempt]);
+  }, [id, token, onUnauthenticated, attempt, admin]);
 
   // 친구 목록에서 익명으로 바뀐 원본을 작성자와 연결하지 않는다.
   if (friendsOnly && map && map.visibility !== 'FRIENDS') {
@@ -101,8 +104,17 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
   }
 
   return <div className="public-explore">
-    <Link to={back} state={backState}>← {backLabel}</Link>
-    <PageTitle title={map?.title || '공개 로드맵 상세'}><span className="badge">읽기 전용</span></PageTitle>
+    {!admin && <Link to={back} state={backState}>← {backLabel}</Link>}
+    <PageTitle title={map?.title || '공개 로드맵 상세'}>{admin
+      ? <div className="title-actions">
+        {map && <RecommendButton primary map={map} auth={{ token, onUnauthenticated }} saved={(result, message) => {
+          setMap(prev => prev && { ...prev, isRecommended: result.isRecommended, recommendationNote: result.recommendationNote });
+          setNotice(message);
+        }} />}
+        <Link to={back} className="button secondary">{backLabel}</Link>
+      </div>
+      : <span className="badge">읽기 전용</span>}</PageTitle>
+    {notice && <p role="status" className="callout">{notice}</p>}
     {error ? <section className="panel" role="alert"><p>{error}</p>
       {error !== unavailable && <button className="button secondary" onClick={() => {
         setError(''); setAttempt(n => n + 1);

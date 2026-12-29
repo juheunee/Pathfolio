@@ -22,6 +22,7 @@ import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
+import Icon from './components/Icon.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
@@ -66,12 +67,12 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     <div className="layout">
       <nav aria-label="주 메뉴">
         {admin ? <>
-          <NavLink to="/admin" end><span aria-hidden="true">⌂</span>관리자 홈</NavLink>
+          <NavLink to="/admin" end><Icon name="home" />관리자 홈</NavLink>
           {/* 로드맵 편집과 과목 추가 화면도 '추천 로드맵 관리' 메뉴로 표시 */}
           <Link to="/admin/roadmaps" aria-current={/^\/(admin\/roadmaps|roadmaps|courses)(\/|$)/.test(path) ? 'page' : undefined}>
-            <span aria-hidden="true">▥</span>추천 로드맵 관리</Link>
-          <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
-          <NavLink to="/admin/reports"><span aria-hidden="true">⚑</span>신고 관리</NavLink>
+            <Icon name="roadmap" />추천 로드맵 관리</Link>
+          <NavLink to="/admin/schedule"><Icon name="calendar" />학사일정 관리</NavLink>
+          <NavLink to="/admin/reports"><Icon name="flag" />신고 관리</NavLink>
         </> : <StudentMenu role={profile.role} />}
       </nav>
       <main ref={main}>

@@ -46,7 +46,7 @@ export const categories = {
   ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
 };
 
-export const reportReasons = { ABUSE: '욕설·비방', SPAM: '광고·도배', PRIVACY: '개인정보 노출', OTHER: '기타' };
+export const reportReasons = { ABUSE: '욕설/비방', SPAM: '광고/도배', PRIVACY: '개인정보 노출', OTHER: '기타' };
 
 export const posts = '/community/posts';
 export const lengthOf = text => Array.from(text.trim()).length;

@@ -198,7 +198,7 @@
   "visibility": "FRIENDS",
   "showName": false,
   "showEmail": false,
-  "copiedFromId": null,
+  "copiedFromId": null, "isRecommended": false, "recommendationNote": null,
   "createdAt": "2026-12-14T03:00:00.000Z",
   "updatedAt": "2026-12-14T03:00:00.000Z",
   "terms": [
@@ -215,7 +215,7 @@
 }
 ```
 
-- 새 로드맵은 1~4학년 1, 2학기 칸 8개를 만들고, 공개 범위는 `FRIENDS`. 계정의 첫 로드맵이면 대표가 된다.
+- 새 로드맵은 1~4학년 1, 2학기 칸 8개를 만들고, 공개 범위는 `FRIENDS`(관리자는 `PRIVATE`). 계정의 첫 로드맵이면 대표가 된다.
 - 1트랙과 2트랙이 같거나 없는 트랙, 직무 ID 면 400(`details[].field` 에 칸 이름).
 - `terms` 는 학년, 학기(1학기, 여름, 2학기, 겨울, 상상더학기) 순서. 카드는 칸 안 `sortOrder` 순서.
 - 카드의 `recognizedTrackId` 는 두 트랙 모두에 인정되는 과목에서 학생이 고른 인정 트랙. `null` 이면 고르지 않은 상태로, 졸업 계산이 부족한 트랙에 자동 배정한다.
@@ -373,7 +373,7 @@ POST 요청(종류별로 대상 칸 하나만):
 { "visibility": "PUBLIC", "showName": true, "showEmail": false }
 ```
 
-- `visibility`: `PRIVATE`, `FRIENDS`, `ANONYMOUS`, `PUBLIC`. `showName`, `showEmail` 은 생략 시 false.
+- `visibility`: `PRIVATE`, `FRIENDS`, `ANONYMOUS`, `PUBLIC`. `showName`, `showEmail` 은 생략 시 false. 관리자가 보내면 403(관리자 로드맵은 추천 지정, 해제로만 공개 범위가 바뀜).
 - `PUBLIC` 은 이름, 이메일 중 하나 이상 true, 그 외 범위에서 true 를 보내면 400. 다른 범위로 바꾸면 둘 다 false 로 저장.
 - 200 `{ "id": "12", "visibility": "PUBLIC", "showName": true, "showEmail": false }`. 본인 로드맵이 아니면 404.
 
@@ -802,9 +802,10 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - `isRecommended` 필수. `recommendationNote` 는 1000자까지, 생략하면 null. 해제(`false`)하면 추천 이유도 비운다.
 - 200: `GET /admin/roadmaps` 의 한 줄. 로드맵 내용이 바뀐 것이 아니라 `updatedAt` 은 그대로다.
-- 422 `ROADMAP_NOT_PUBLIC`: `PUBLIC`, `ANONYMOUS` 가 아닌 로드맵의 추천 지정(해제는 가능). 404: 없는 로드맵.
+- 요청한 관리자가 작성한 로드맵은 추천으로 지정하면 `PUBLIC`(이름만 공개), 해제하면 `PRIVATE` 로 바뀐다. 다른 사람의 로드맵은 공개 범위를 바꾸지 않는다.
+- 422 `ROADMAP_NOT_PUBLIC`: 다른 사람의 `PUBLIC`, `ANONYMOUS` 가 아닌 로드맵의 추천 지정(해제는 가능). 404: 없는 로드맵.
 - 작성자가 공개 범위를 좁히면 추천 표시는 남아 있어도 공개 목록에서 빠지고, 다시 공개하면 추천 목록에 돌아온다.
-- API 계약의 `POST /admin/roadmaps` 는 만들지 않았다. 관리자도 `POST /roadmaps` 와 기존 편집 API 로 작성한 뒤 공개하고 추천으로 지정한다.
+- API 계약의 `POST /admin/roadmaps` 는 만들지 않았다. 관리자도 `POST /roadmaps` 와 기존 편집 API 로 작성한 뒤 추천으로 지정한다. 관리자가 만든 로드맵은 `PRIVATE` 로 시작한다.
 
 ### GET /api/v1/admin/analytics?departmentId=&gradeLevel=
 

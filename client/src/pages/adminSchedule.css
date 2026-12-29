@@ -1,11 +1,25 @@
-.schedule-form fieldset { border: 0; padding: 0; }
-.schedule-row { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.schedule-table, .event-import-table { word-break: keep-all; }
+.schedule-table th, .schedule-table td:not(:nth-child(2)) { white-space: nowrap; }
+.schedule-table .row-actions { display: flex; gap: .15rem; }
+.ended-events summary { width: fit-content; cursor: pointer; color: var(--blue); font-weight: 700; }
+.ended-events .table-scroll { margin-top: .65rem; }
+/* 목록을 보면서 입력하도록 오른쪽에 붙는 창 */
+.sharing-dialog:has(.schedule-form) { width: min(500px, 100%); height: 100dvh; max-height: none; margin: 0 0 0 auto; border-width: 0 0 0 1px; border-radius: 0; padding-bottom: 0; }
+.schedule-form fieldset { border: 0; padding: 0; min-width: 0; gap: .85rem; }
+.schedule-row { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .schedule-form input:not([type=checkbox]), .schedule-form textarea {
   font: inherit; font-weight: 400; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; width: 100%;
 }
-.schedule-table td:first-child, .schedule-table td:last-child, .schedule-table td:nth-child(3) { white-space: nowrap; }
-.schedule-form .danger { border-color: #9b1c1c; color: #9b1c1c; margin-right: auto; }
-.schedule-form .danger:not(:disabled):hover { background: #9b1c1c; color: #fff; }
-.event-import-buttons { display: flex; flex-wrap: wrap; gap: .65rem 1rem; }
+.sharing-dialog .schedule-form .field { margin: 0; }
+.schedule-form .field select { font-weight: 400; }
+.schedule-form .term-option { padding-inline: 0; }
+.schedule-form > .actions { position: sticky; bottom: 0; padding-block: .9rem; background: #fff; border-top: 1px solid var(--border); }
+.sharing-dialog:has(.event-import) { width: min(620px, calc(100% - 2rem)); }
+.sharing-dialog:has(.event-import table) { width: min(1040px, calc(100% - 2rem)); }
+.event-import { display: grid; gap: .85rem; word-break: keep-all; }
+.event-import .table-scroll { max-height: 55vh; overflow: auto; }
+.event-import a.button { margin-right: auto; }
 .event-import-table td { vertical-align: top; }
-.event-import-table td:nth-child(-n+2), .event-import-table td:nth-child(4), .event-import-table td:nth-child(5) { white-space: nowrap; }
+.event-import-table td:not(:nth-child(3), :last-child) { white-space: nowrap; }
+/* 좁은 창에서는 제목이 여러 줄로 꺾이지 않도록 분류 숨김 */
+@media (max-width: 1100px) { .schedule-table :is(th, td):nth-child(3) { display: none; } }

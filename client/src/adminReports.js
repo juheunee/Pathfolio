@@ -1,7 +1,7 @@
 import { apiRequest, isRoadmapId } from './api.js';
 import { reportReasons } from './communityApi.js';
 
-export const reportTabs = { OPEN: '처리할 신고', HIDDEN: '숨긴 글과 댓글', DISMISSED: '문제 없음' };
+export const reportTabs = { OPEN: '검토할 글', HIDDEN: '숨긴 글', DISMISSED: '유지한 글' };
 
 export const reasonText = reasons => reasons.map(r => reportReasons[r.reason] + ' ' + r.count + '건').join(', ');
 

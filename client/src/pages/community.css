@@ -22,6 +22,7 @@
 .cm-restricted { background: #fff8e8; border: 1px solid #f0d394; border-radius: 10px; padding: .85rem 1.1rem; font-size: .94rem; line-height: 1.6; }
 .cm-restricted strong { display: block; }
 .community .share-option { align-items: center; }
+.community .report-reasons { gap: .2rem; padding: 0; border: 0; }
 .community .share-option input { width: auto; min-height: 0; }
 .community textarea { display: block; line-height: 1.65; resize: vertical; }
 .community select:disabled { background: #edf2f8; opacity: 1; }

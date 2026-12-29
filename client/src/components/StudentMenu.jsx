@@ -1,25 +1,26 @@
 // 학생 왼쪽 메뉴: 큰 메뉴 6개와 하위 메뉴. 하위 메뉴가 있는 항목은 누르면 이동하지 않고 펼침
 import React, { Fragment } from 'react';
 import { Link, useLocation } from 'react-router';
+import Icon from './Icon.jsx';
 
 // here: 이 메뉴로 표시할 주소. 상세 화면(로드맵 편집, 트랙 분석, 친구 로드맵 등)도 해당 메뉴에 포함
 const menus = [
-  { icon: '⌂', label: '홈', to: '/', here: /^\/$/ },
-  { icon: '◇', label: '트랙 탐색', items: [
+  { icon: 'home', label: '홈', to: '/', here: /^\/$/ },
+  { icon: 'compass', label: '트랙 탐색', items: [
     { label: '학과 둘러보기', to: '/explore/departments', here: /^\/(explore|tracks\/(?!compare(\/|$)))/ },
     { label: '트랙 추천', to: '/recommend', here: /^\/recommend/ },
     { label: '트랙 조합 비교', to: '/tracks/compare', here: /^\/tracks\/compare/ },
     { label: '트랙 변경', to: '/track-change', here: /^\/track-change/ },
   ] },
-  { icon: '▥', label: '내 로드맵', items: [
+  { icon: 'roadmap', label: '내 로드맵', items: [
     { label: '로드맵 목록', to: '/roadmaps', here: /^\/roadmaps/ },
     { label: '학업 현황', to: '/academic', here: /^\/academic/ },
     { label: '졸업 시뮬레이션', to: '/graduation', here: /^\/graduation/ },
     { label: '재수강', to: '/retake', here: /^\/retake/ },
   ] },
-  { icon: '▤', label: '교과목', to: '/courses', here: /^\/courses/ },
-  { icon: '◎', label: '공개 로드맵', to: '/public/roadmaps', here: /^\/public\/roadmaps/ },
-  { icon: '□', label: '커뮤니티', items: [
+  { icon: 'book', label: '교과목', to: '/courses', here: /^\/courses/ },
+  { icon: 'globe', label: '공개 로드맵', to: '/public/roadmaps', here: /^\/public\/roadmaps/ },
+  { icon: 'chat', label: '커뮤니티', items: [
     { label: '게시판', to: '/community', here: /^\/community(?!\/friends(\/|$))/ },
     { label: '친구', to: '/community/friends', here: /^\/community\/friends(?!.*\/timetable\/?$)/ },
     { label: '시간표', to: '/community/friends/timetable', here: /^\/community\/friends\/(.+\/)?timetable\/?$/ },
@@ -33,7 +34,7 @@ export default function StudentMenu({ role }) {
   const current = item => (item.here.test(path) ? 'page' : undefined);
   // 화면을 옮길 때마다 새로 그려 지금 화면이 속한 메뉴만 펼친 상태로 맞춤
   return <Fragment key={path}>{menus.map(({ icon, label, items, ...menu }) => {
-    const name = <><span aria-hidden="true">{icon}</span>{label}</>;
+    const name = <><Icon name={icon} />{label}</>;
     if (!items) return <Link key={label} to={menu.to} aria-current={current(menu)}>{name}</Link>;
     const here = items.some(current);
     // name이 같은 details는 브라우저가 한 번에 하나만 펼침

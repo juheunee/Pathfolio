@@ -110,11 +110,11 @@ export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnaut
       <div className="actions">
         {reload && !busy && <Link className="button secondary" to="/roadmaps">내 로드맵 목록</Link>}
         {!reload && goal && !deleting && <button type="button" className="button secondary danger" disabled={busy}
-          onClick={() => { setDeleting(true); setError(''); }}>목표 삭제</button>}
+          onClick={() => { setDeleting(true); setError(''); }}>삭제</button>}
         {!reload && <button type="button" className="button secondary" disabled={busy} onClick={cancel}>취소</button>}
         <button type="submit" className={'button' + (deleting && !reload ? ' danger' : '')}
           disabled={busy || (!reload && !allowed)}>
-          {busy ? '처리 중…' : reload ? '다시 조회' : deleting ? '삭제 확정' : isTerm ? '학기 추가' : '저장'}
+          {busy ? '처리 중…' : reload ? '다시 조회' : deleting ? '삭제' : isTerm ? '학기 추가' : '저장'}
         </button>
       </div>
     </form>
