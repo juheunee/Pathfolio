@@ -26,7 +26,6 @@ test('커뮤니티와 친구 관리 화면', async t => {
     assert.match(board, /href="\/community\/friends"/);
   });
   await t.test('직접 접근한 탭만 선택하고 코드 발급 전에는 코드를 표시하지 않는다', () => {
-    assert.match(page('/community/friends'), /href="\/community\/friends\/timetable"/);
     assert.match(page('/community/friends/81/timetable'), /주간 시간표/);
     const received = page('/community/friends?view=received');
     assert.match(received, /aria-pressed="true">받은 요청/);

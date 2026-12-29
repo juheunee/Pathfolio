@@ -145,9 +145,7 @@ export default function Recommend({ profile, token, onUnauthenticated }) {
   };
 
   return <div className="recommend">
-    <PageTitle title="나에게 맞는 트랙 찾기">
-      <Link className="button secondary" to="/explore/departments">학과 둘러보기</Link>
-    </PageTitle>
+    <PageTitle title="나에게 맞는 트랙 찾기" />
     {saved ? <Result result={saved.result} savedAt={saved.savedAt} restart={restart} /> : <>
       <p className="callout">홀랜드(RIASEC) 6유형으로 흥미를 알아보고 1·2트랙 조합을 추천해요. 공식 진단이 아니며 결과는 이 브라우저에만 보관돼요.</p>
       {loadError && <p role="alert" className="panel form-error">문항을 불러오지 못했어요 · {loadError}</p>}

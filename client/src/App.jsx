@@ -22,6 +22,7 @@ import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
+import StudentMenu from './components/StudentMenu.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
@@ -71,20 +72,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <span aria-hidden="true">▥</span>추천 로드맵 관리</Link>
           <NavLink to="/admin/schedule"><span aria-hidden="true">▦</span>학사일정 관리</NavLink>
           <NavLink to="/admin/reports"><span aria-hidden="true">⚑</span>신고 관리</NavLink>
-        </> : <>
-          <NavLink to="/" end><span aria-hidden="true">⌂</span>홈</NavLink>
-          {/* 학과 둘러보기, 트랙 분석, 조합 비교, 트랙 추천(S-04/05), 트랙 변경 시뮬레이션(S-22) 모두 '트랙 탐색' 메뉴로 표시 */}
-          <Link to="/explore/departments" aria-current={/^\/(explore|tracks|recommend|track-change)(\/|$)/.test(path) ? 'page' : undefined}>
-            <span aria-hidden="true">◇</span>트랙 탐색</Link>
-          {/* 로드맵 목록·편집과 재수강 시뮬레이션(S-27) 모두 '내 로드맵' 메뉴로 표시 */}
-          <Link to="/roadmaps" aria-current={/^\/(roadmaps|retake)(\/|$)/.test(path) ? 'page' : undefined}>
-            <span aria-hidden="true">▥</span>내 로드맵</Link>
-          <NavLink to="/public/roadmaps"><span aria-hidden="true">◎</span>공개 로드맵</NavLink>
-          <NavLink to="/community"><span aria-hidden="true">□</span>커뮤니티</NavLink>
-          <NavLink to="/academic" end><span aria-hidden="true">▥</span>학업 현황</NavLink>
-          <NavLink to="/graduation"><span aria-hidden="true">◔</span>졸업 시뮬레이션</NavLink>
-          <NavLink to="/courses" end><span aria-hidden="true">▤</span>교과목</NavLink>
-        </>}
+        </> : <StudentMenu role={profile.role} />}
       </nav>
       <main ref={main}>
         <Routes>
