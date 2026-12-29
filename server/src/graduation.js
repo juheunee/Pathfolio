@@ -257,6 +257,51 @@ export function compareTrackChange({ requirements, currentTracks, newTracks, rec
 }
 const pick = ({ actual, withPlan }) => ({ actual, withPlan });
 
+// 인정 트랙을 바꿔 볼 수 있는 과목: 취득했거나 수강 중인 전공 중 로드맵의 다른 트랙도 인정하는 과목(가이드 40쪽)
+// 옮긴 뒤 이수구분은 옮긴 트랙의 인정 규칙을 따른다고 가정(학교의 최종 구분은 신청 결과로 확인)
+// rules: [{ trackId, courseId, category }]
+export function movableCourses({ tracks, records, rules }) {
+  return summarizeRecords(records).flatMap((c) => {
+    if (c.status === "FAILED" || !MAJOR.includes(c.category) || !tracks.some((t) => t.id === c.recognizedTrackId)) return [];
+    const to = rules.find((r) => r.courseId === c.courseId && r.trackId !== c.recognizedTrackId && tracks.some((t) => t.id === r.trackId));
+    if (!to || !MAJOR.includes(to.category)) return [];
+    return [{
+      courseId: c.courseId, code: c.code, name: c.name, credits: c.credits, status: c.status,
+      from: { trackId: c.recognizedTrackId, category: c.category },
+      to: { trackId: to.trackId, category: to.category },
+    }];
+  });
+}
+
+// 인정 트랙 바꿔 보기. moved(movableCourses 중 옮길 과목)의 인정 트랙과 이수구분만 바꾼 원장 사본으로 한 번 더 계산해 비교
+// 원장은 바꾸지 않음. 인정 트랙을 고르지 않은 계획 과목은 다시 자동 배정되므로 배정이 달라진 과목을 함께 돌려줌
+export function compareRecognition(input, moved) {
+  const target = new Map(moved.map((c) => [c.courseId, c.to]));
+  const records = input.records.map((r) => {
+    const to = target.get(r.courseId);
+    return to ? { ...r, recognizedTrackId: to.trackId, recordCategory: to.category } : r;
+  });
+  const before = computeGraduation(input);
+  const after = computeGraduation({ ...input, records });
+  const verdict = ({ eligibleActual, eligibleWithPlan }) => ({ eligibleActual, eligibleWithPlan });
+  return {
+    before: verdict(before),
+    after: verdict(after),
+    changes: before.requirements.flatMap(({ key, label, required, trackId, ...b }, i) => {
+      const a = after.requirements[i];
+      if (a.actual === b.actual && a.withPlan === b.withPlan) return [];
+      return [{ key, label, required, trackId, before: pick(b), after: pick(a) }];
+    }),
+    reassigned: after.plannedAssignments.flatMap((a) => {
+      const b = before.plannedAssignments.find((x) => x.itemId === a.itemId);
+      if (a.trackId === b.trackId) return [];
+      const { name } = input.plannedCourses.find((p) => p.itemId === a.itemId);
+      return [{ itemId: a.itemId, code: a.code, name, credits: a.credits, fromTrackId: b.trackId, toTrackId: a.trackId }];
+    }),
+    notice: NOTICE,
+  };
+}
+
 // 몇 번째 학기인지(1학년 1학기 = 1). 계절·상상더학기는 직전 정규학기로 봄
 export function termOrdinal(admissionYear, year, termCode) {
   const base = (year - admissionYear) * 2;

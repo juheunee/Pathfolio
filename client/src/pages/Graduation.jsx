@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import RecognitionSimulator from '../components/RecognitionSimulator.jsx';
 import { yearText } from '../trackInfo.js';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
 import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge, verdictHeadline } from '../graduation.js';
@@ -102,6 +103,7 @@ function Report({ id, trackCodes, ...props }) {
         {basis && summary && <Credits summary={summary} progress={p} />}
       </section>
       {basis && rows?.length > 0 && <Requirements rows={rows} simulation={s} />}
+      {basis && <RecognitionSimulator roadmapId={id} token={props.token} onUnauthenticated={props.onUnauthenticated} />}
       {extras.length > 0 && <ExtraRequirements items={extras} />}
       {basis && s && <NextSteps simulation={s} courses={courses} root={root} />}
       {p && <Activities progress={p} />}

@@ -1,7 +1,9 @@
 // 졸업 계산 단위 테스트(DB 없이 실행). 사례 1~3 은 노션 「공식 학사 데이터 및 졸업 요건 조사」의 검증 사례(가상 이수 내역으로 같은 숫자를 재현)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildRequirements, compareTrackChange, computeGraduation, computePoints, summarizeRecords, termOrdinal } from "../src/graduation.js";
+import {
+  buildRequirements, compareRecognition, compareTrackChange, computeGraduation, computePoints, movableCourses, summarizeRecords, termOrdinal,
+} from "../src/graduation.js";
 
 // 시드와 같은 24학번 융합전공Ⅰ 요건 행
 const requirements = buildRequirements(
@@ -289,4 +291,72 @@ test("트랙 변경: 새 트랙의 아직 넣지 않은 전필 과목을 보여 
   const r = change(case1Records(), [], requiredCourses);
   const ba = r.missingCourses.filter((c) => c.trackId === BA);
   assert.deepEqual(ba.map((c) => [c.code, c.isIppOnly]), [["R1", false], ["R2", true]]);
+});
+
+// 인정 트랙 바꿔 보기: 모바일에서는 전필, 웹공학에서는 전선인 과목 등
+const ruleOf = (courseId, ...pairs) => pairs.map(([trackId, category]) => ({ courseId, trackId, category }));
+
+test("인정 트랙 바꿔 보기: 두 트랙이 모두 인정하는 취득, 수강 중 전공만 고를 수 있음", () => {
+  const taken = (courseId, category, track, grade) => rec(category, track, 3, grade, 2025, "1", null, courseId);
+  const records = [
+    taken(801, "MAJOR_REQUIRED", MOBILE, "A0"), taken(802, "MAJOR_ELECTIVE", MOBILE, null), taken(803, "MAJOR_ELECTIVE", MOBILE, "F"),
+    taken(804, "MAJOR_ELECTIVE", MOBILE, "A0"), taken(805, "MAJOR_ELECTIVE", BA, "A0"), taken(806, "LIBERAL_GENERAL", null, "A0"),
+  ];
+  const rules = [
+    ...ruleOf(801, [MOBILE, "MAJOR_REQUIRED"], [WEB, "MAJOR_ELECTIVE"]),
+    ...ruleOf(802, [MOBILE, "MAJOR_ELECTIVE"], [WEB, "MAJOR_ELECTIVE"]),
+    ...ruleOf(803, [MOBILE, "MAJOR_ELECTIVE"], [WEB, "MAJOR_ELECTIVE"]), // F
+    ...ruleOf(804, [MOBILE, "MAJOR_ELECTIVE"]), // 한 트랙만 인정
+    ...ruleOf(805, [BA, "MAJOR_ELECTIVE"], [WEB, "MAJOR_ELECTIVE"]), // 로드맵 조합 밖의 트랙에서 인정
+  ];
+  const courses = movableCourses({ tracks: tracksOf(MOBILE, WEB), records, rules });
+  assert.deepEqual(courses.map((c) => [c.courseId, c.status, c.to.trackId, c.to.category]), [
+    [801, "EARNED", WEB, "MAJOR_ELECTIVE"],
+    [802, "IN_PROGRESS", WEB, "MAJOR_ELECTIVE"],
+  ]);
+});
+
+test("인정 트랙 바꿔 보기: 총 학점은 그대로, 트랙별 학점만 옮기고 이수구분은 옮긴 트랙 기준, 원장은 그대로", () => {
+  const records = case1Records();
+  const course = records.find((r) => r.recordCategory === "MAJOR_REQUIRED" && r.recognizedTrackId === MOBILE);
+  const copy = structuredClone(records);
+  const input = { requirements, tracks: tracksOf(MOBILE, WEB), records, plannedCourses: [] };
+  const [moved] = movableCourses({ ...input, rules: ruleOf(course.courseId, [MOBILE, "MAJOR_REQUIRED"], [WEB, "MAJOR_ELECTIVE"]) });
+  const { changes, before, after } = compareRecognition(input, [moved]);
+  assert.deepEqual(changes.map((c) => [c.key, c.before.actual, c.after.actual]), [
+    [`TRACK_TOTAL:${MOBILE}`, 27, 24], [`TRACK_MAJOR_REQUIRED:${MOBILE}`, 6, 3],
+    [`TRACK_TOTAL:${WEB}`, 30, 33], [`TRACK_MAJOR_ELECTIVE:${WEB}`, 21, 24],
+  ]);
+  assert.deepEqual(records, copy);
+  assert.deepEqual([before.eligibleWithPlan, after.eligibleWithPlan], [false, false]);
+  // 옮긴 과목이 없으면 기존 계산과 같음
+  const same = compareRecognition(input, []);
+  assert.deepEqual([same.changes, same.reassigned, same.before], [[], [], same.after]);
+});
+
+test("인정 트랙 바꿔 보기: 수강 중 과목은 계획 반영 값만, 재수강 과목은 학점 한 번만 옮김", () => {
+  const records = [
+    rec("MAJOR_ELECTIVE", MOBILE, 3, null, 2026, "2", null, 811),
+    rec("MAJOR_ELECTIVE", MOBILE, 3, "C+", 2025, "1", null, 812), rec("MAJOR_ELECTIVE", MOBILE, 3, "A0", 2026, "1", null, 812),
+  ];
+  const both = [[MOBILE, "MAJOR_ELECTIVE"], [WEB, "MAJOR_ELECTIVE"]];
+  const input = { requirements, tracks: tracksOf(MOBILE, WEB), records, plannedCourses: [] };
+  const courses = movableCourses({ ...input, rules: [...ruleOf(811, ...both), ...ruleOf(812, ...both)] });
+  const elective = (id) => {
+    const c = compareRecognition(input, courses.filter((x) => x.courseId === id)).changes.find((x) => x.key === `TRACK_MAJOR_ELECTIVE:${WEB}`);
+    return [c.before, c.after];
+  };
+  assert.deepEqual(elective(811), [{ actual: 0, withPlan: 0 }, { actual: 0, withPlan: 3 }]);
+  assert.deepEqual(elective(812), [{ actual: 0, withPlan: 0 }, { actual: 3, withPlan: 3 }]);
+});
+
+test("인정 트랙 바꿔 보기: 트랙을 고르지 않은 계획 과목의 자동 배정이 달라지면 그 과목을 알려 줌", () => {
+  const both = [{ trackId: MOBILE, category: "MAJOR_ELECTIVE" }, { trackId: WEB, category: "MAJOR_ELECTIVE" }];
+  const card = (recognizedTrackId) => [{ itemId: "7", courseId: 821, code: "C821", name: "계획 과목", credits: 3, recognizedTrackId, rules: both }];
+  const input = (chosen) => ({ requirements, tracks: tracksOf(MOBILE, WEB), records: [rec("MAJOR_ELECTIVE", MOBILE, 3, "A0", 2025, "1", null, 820)], plannedCourses: card(chosen) });
+  const moved = movableCourses({ ...input(null), rules: ruleOf(820, [MOBILE, "MAJOR_ELECTIVE"], [WEB, "MAJOR_ELECTIVE"]) });
+  assert.deepEqual(compareRecognition(input(null), moved).reassigned, [
+    { itemId: "7", code: "C821", name: "계획 과목", credits: 3, fromTrackId: WEB, toTrackId: MOBILE },
+  ]);
+  assert.deepEqual(compareRecognition(input(WEB), moved).reassigned, []);
 });
