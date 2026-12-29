@@ -16,6 +16,7 @@ const listSchema = z.strictObject({
   cursor: idField.optional(),
 });
 
+// 글과 댓글 번호를 OR 로 묶어 조인하면 Oracle 26ai 가 FETCH FIRST 와 함께 쓸 때 일부 묶음을 빠뜨려 DECODE 로 비교
 // 묶음의 번호는 가장 최근 신고의 번호. 이름, 로그인 ID 등 신원은 조회하지 않고 작성자 번호는 횟수 계산에만 사용
 const LIST = `
   WITH targets AS (
@@ -30,7 +31,7 @@ const LIST = `
          r.reported_content AS "reportedContent", r.created_at AS "createdAt", r.resolved_at AS "resolvedAt",
          r.author_id AS "authorId"
     FROM targets t
-    JOIN community_reports r ON r.status = :status AND (r.post_id = t.post_id OR r.comment_id = t.comment_id)
+    JOIN community_reports r ON r.status = :status AND DECODE(r.post_id, t.post_id, 1) = 1 AND DECODE(r.comment_id, t.comment_id, 1) = 1
     LEFT JOIN community_comments c ON c.id = t.comment_id
     JOIN community_posts p ON p.id = NVL(t.post_id, c.post_id)
    ORDER BY t.last_id DESC, r.id`;
