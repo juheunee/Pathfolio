@@ -34,7 +34,7 @@ function Confirm({ item, remove, close, confirm, busy, error }) {
       <div className="friend-actions">
         <button className="button secondary" disabled={busy} onClick={close}>취소</button>
         <button className={'button' + (remove ? ' friend-remove' : '')} disabled={busy} onClick={confirm}>
-          {remove ? '친구 삭제' : '공유 허용'}
+          {remove ? '삭제' : '공유 허용'}
         </button>
       </div>
     </div>
