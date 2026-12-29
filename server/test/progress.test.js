@@ -272,7 +272,15 @@ test("인정 트랙 바꿔 보기: 옮긴 과목의 요건만 달라지고 저�
 
   const now = await simulate([]);
   assert.equal(now.status, 200);
-  assert.equal(now.body.courses.length, 11);
+  assert.equal(now.body.courses.length, 13);
+  // 2026-2 수강 중인 네트워크프로그래밍과 컴퓨터비젼은 웹공학에서 모바일로 옮길 수 있다.
+  const inProgress = now.body.courses.filter((c) => c.status === "IN_PROGRESS");
+  assert.deepEqual(inProgress.map((c) => c.code).sort(), ["V020017", "V020019"]);
+  for (const c of inProgress) {
+    assert.deepEqual([c.from, c.to], [
+      { trackId: track.WEB, category: "MAJOR_ELECTIVE" }, { trackId: track.MOBILE, category: "MAJOR_ELECTIVE" },
+    ]);
+  }
   assert.deepEqual([now.body.changes, now.body.reassigned], [[], []]);
 
   // 안드로이드프로그래밍(V021004)은 모바일 전공필수, 웹공학 전공선택
