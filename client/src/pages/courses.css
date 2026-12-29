@@ -85,8 +85,8 @@
 .course-browser tr > :first-child { width: 21%; padding-left: 1rem; }
 .course-browser tr > :nth-child(2) { width: 7%; }
 .course-browser tr > :nth-child(3) { width: 11%; }
-.course-browser tr > :nth-child(5) { width: 17%; }
-.course-browser tr > :nth-child(6) { width: 14%; }
+.course-browser tr > :nth-child(5) { width: 14%; }
+.course-browser tr > :nth-child(6) { width: 17%; }
 .course-browser tr > :last-child { width: 5rem; text-align: center; }
 .course-row { position: relative; }
 .course-row > * { border-top: 1px solid #e1e8f1; }

@@ -30,7 +30,7 @@ export function courseSummary(course, trackId) {
 
 export function offeredSummary(offeredTerms) {
   if (!offeredTerms?.length) return undefined;
-  return offeredText(offeredTerms) + (offeredTerms.some(o => o.isSample) ? ' (예시)' : '');
+  return offeredText(offeredTerms, false) + (offeredTerms.some(o => o.isSample) ? ' (예시)' : '');
 }
 
 export function statusSummary(status, history, loading, hasTarget) {

@@ -52,14 +52,14 @@ test('트랙 필터가 선택되면 해당 트랙 기준으로 이수 구분, �
   });
 });
 
-test('개설 학기 요약은 상세와 같은 표기를 쓰고 자료가 없으면 생략한다', () => {
+test('개설 학기 요약은 기간을 빼고 학기만 표시하며 자료가 없으면 생략한다', () => {
   assert.equal(offeredSummary([]), undefined);
   assert.equal(offeredSummary(undefined), undefined);
   assert.equal(offeredSummary([{ termCode: '2', academicYear: null }]), '매년 2학기');
   assert.equal(offeredSummary([{ termCode: '2', academicYear: null, isSample: true }]), '매년 2학기 (예시)');
   assert.equal(
     offeredSummary([{ termCode: '1', academicYear: 2024 }, { termCode: '2', academicYear: 2026 }]),
-    '1, 2학기 개설 기록(2024-1학기~2026-2학기)',
+    '1, 2학기',
   );
 });
 
@@ -134,7 +134,7 @@ test('닫힌 상세 필터의 값과 교양 영역, 선택한 행의 트랙 기�
     offeredTerms: [{ termCode: '1', academicYear: 2024 }, { termCode: '2', academicYear: 2026 }],
   };
   const noYearRow = renderToStaticMarkup(h(CourseRow, { item: liberalWithOffered, status: {} }));
-  assert.match(noYearRow, /<td>1, 2학기 개설 기록\(2024-1학기~2026-2학기\)<\/td>/);
+  assert.match(noYearRow, /<td>1, 2학기<\/td>/);
   assert.doesNotMatch(noYearRow, /data-year="true"/);
 
   const emptyBoth = { id: '4', name: '미정 과목', code: 'LIB0002', credits: 2, recognitions: [], offeredTerms: [] };
