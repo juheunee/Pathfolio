@@ -13,6 +13,12 @@ const optional = (convert) => (text) => (text === "" ? null : convert(text));
 const code = (codes) => (text) => Object.entries(codes).find(([label]) => compact(label) === compact(text))?.[1] ?? text;
 // Excel 이 바꿔 저장한 2027.2.16, 2027/2/16 도 2027-02-16 으로 통일
 const date = (text) => text.replace(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})\.?$/, (_, y, m, d) => [y, m.padStart(2, "0"), d.padStart(2, "0")].join("-"));
+// "3~7" 의 앞(0)과 뒤(1). 숫자 하나면 그 학기만
+const semester = (index) => optional((text) => {
+  const parts = text.replaceAll("학기", "").split("~");
+  return parts.length > 2 ? NaN : Number(parts[index] ?? parts[0]);
+});
+const SEMESTER_HELP = "3~7처럼 1~8 사이의 재학 학기로 입력하거나 비워 주세요.";
 
 // CSV 칸 이름, 일정의 값 이름, 변환 방법, 잘못된 값의 안내
 const COLUMNS = [
@@ -21,6 +27,8 @@ const COLUMNS = [
   ["시작일", "startDate", date, "2027-02-16 형식의 실제 날짜로 입력해 주세요."],
   ["종료일", "endDate", date, "2027-02-16 형식의 실제 날짜로 입력해 주세요."],
   ["대상 학년", "targetGrade", optional((text) => Number(text.replace(/학년$/, ""))), "1~6 사이의 숫자로 입력하거나 비워 주세요."],
+  ["대상 재학 학기", "targetSemesterFrom", semester(0), SEMESTER_HELP],
+  ["대상 재학 학기", "targetSemesterTo", semester(1), SEMESTER_HELP],
   ["대상 연도", "targetYear", optional((text) => Number(text.replace(/년$/, ""))), "2000~2100 사이의 숫자로 입력하거나 비워 주세요."],
   ["대상 학기", "targetTermCode", optional(code(TERMS)), `${Object.keys(TERMS).join(", ")} 중 하나로 입력하거나 비워 주세요.`],
   ["설명", "description", optional((text) => text), "1000자까지 입력할 수 있습니다."],

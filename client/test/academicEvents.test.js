@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foldTermEvents, periodText, termEvents, todayText, upcomingEvents } from '../src/academicEvents.js';
+import { foldTermEvents, periodText, targetNotice, termEvents, todayText, upcomingEvents } from '../src/academicEvents.js';
 
 const event = (title, startDate, endDate, targetGrade = null, targetYear = null, targetTermCode = null) =>
   ({ title, startDate, endDate, targetGrade, targetYear, targetTermCode });
@@ -8,7 +8,7 @@ const items = [
   event('트랙선택', '2026-11-02', '2026-11-20', 1, 2026, '2'),
   event('계절학기', '2026-12-21', '2027-01-12', null, 2026, 'WINTER'),
   event('이수구분 변경', '2027-01-11', '2027-01-13', 4, 2026, '2'),
-  event('트랙변경', '2027-01-18', '2027-01-22', null, 2027, '1'),
+  { ...event('트랙변경', '2027-01-18', '2027-01-22', null, 2027, '1'), targetSemesterFrom: 3, targetSemesterTo: 7 },
   event('수강신청', '2027-02-16', '2027-02-18', null, 2027, '1'),
   event('등록', '2027-02-19', '2027-02-25', null, 2027, '1'),
 ];
@@ -18,8 +18,20 @@ test('다가오는 일정: 끝난 일정과 다른 학년 일정을 빼고 진�
   assert.deepEqual(titles(upcomingEvents(items, '2026-12-24', 3)), ['계절학기', '트랙변경', '수강신청']);
   assert.deepEqual(titles(upcomingEvents(items, '2026-12-24', 4)), ['계절학기', '이수구분 변경', '트랙변경']);
   // 종료일 당일까지 표시, 학년이 없는 계정은 전 학년 일정만
-  assert.deepEqual(titles(upcomingEvents(items, '2027-01-12', null)), ['계절학기', '트랙변경', '수강신청']);
+  assert.deepEqual(titles(upcomingEvents(items, '2027-01-12', null)), ['계절학기', '수강신청', '등록']);
   assert.deepEqual(upcomingEvents(items, '2027-03-01', 3), []);
+});
+
+test('3~7학기 대상 일정은 1학년에게 숨기고, 대상이 아닌 4학년 2학기에만 대상을 알림', () => {
+  assert.deepEqual(titles(upcomingEvents(items, '2026-12-28', 1)), ['계절학기', '수강신청', '등록']);
+  for (const grade of [2, 3, 4]) assert.ok(titles(upcomingEvents(items, '2026-12-28', grade)).includes('트랙변경'));
+
+  const change = items.find(e => e.title === '트랙변경');
+  assert.equal(targetNotice(change, 4, '2'), '3~7학기 재학생 대상');
+  for (const [grade, term] of [[2, '1'], [2, '2'], [3, '2'], [4, '1'], [4, 'SUMMER']]) assert.equal(targetNotice(change, grade, term), null);
+  // 현재 학기를 모르면 대상을 알려 학생이 직접 확인
+  assert.equal(targetNotice(change, 3, null), '3~7학기 재학생 대상');
+  assert.equal(targetNotice(items.find(e => e.title === '수강신청'), 4, '2'), null);
 });
 
 test('학기 칸 일정: 입학년도로 학년도를 구해 2월 수강신청도 1학기 칸에 표시', () => {
@@ -29,6 +41,10 @@ test('학기 칸 일정: 입학년도로 학년도를 구해 2월 수강신청�
   // 1학년 대상 트랙선택은 2026학번의 1학년 2학기에만 표시
   assert.deepEqual(termEvents(schedule, 3, '2'), []);
   assert.deepEqual(titles(termEvents({ items, admissionYear: 2026 }, 1, '2')), ['트랙선택']);
+  // 1월 트랙변경은 일정 날짜에 3~7학기인 학번에만 표시. 2026학번의 2학년 1학기 칸은 아직 1학년 2학기라 제외
+  assert.deepEqual(titles(termEvents({ items, admissionYear: 2026 }, 2, '1')), ['수강신청', '등록']);
+  assert.deepEqual(titles(termEvents({ items, admissionYear: 2025 }, 3, '1')), ['트랙변경', '수강신청', '등록']);
+  assert.deepEqual(titles(termEvents({ items, admissionYear: 2023 }, 5, '1')), ['수강신청', '등록']);
   // 조회 전이거나 입학년도가 없는 계정은 빈 목록
   assert.deepEqual(termEvents({}, 1, '1'), []);
   assert.deepEqual(termEvents({ items, admissionYear: null }, 1, '1'), []);

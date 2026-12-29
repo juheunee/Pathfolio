@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { getMe } from '../api.js';
 import { eventCategories, listEvents } from '../adminSchedule.js';
-import { foldTermEvents, periodText, todayText, upcomingEvents } from '../academicEvents.js';
+import { foldTermEvents, periodText, targetNotice, todayText, upcomingEvents } from '../academicEvents.js';
 import './academicEvents.css';
 
-// 학사일정 조회. withYear 면 학기 칸 계산에 쓰는 입학년도도 함께 조회, token 이 없으면 조회하지 않음
-export function useAcademicEvents(token, onUnauthenticated, withYear = false) {
+// 학사일정과 대상 확인에 쓰는 입학년도, 현재 학기 조회. token 이 없으면 조회하지 않음
+export function useAcademicEvents(token, onUnauthenticated) {
   const [state, setState] = useState({});
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -14,15 +14,15 @@ export function useAcademicEvents(token, onUnauthenticated, withYear = false) {
     setState({});
     Promise.all([
       listEvents({ token, onUnauthenticated }),
-      withYear && getMe(token, onUnauthenticated),
+      getMe(token, onUnauthenticated),
     ]).then(([body, me]) => {
       if (!Array.isArray(body?.items)) throw new Error('학사일정 응답 형식을 확인해야 합니다.');
-      if (active) setState({ items: body.items, admissionYear: me?.admissionYear });
+      if (active) setState({ items: body.items, admissionYear: me?.admissionYear, currentTermCode: me?.currentTermCode });
     }).catch(error => {
       if (active && error.status !== 401) setState({ error });
     });
     return () => { active = false; };
-  }, [token, onUnauthenticated, withYear, attempt]);
+  }, [token, onUnauthenticated, attempt]);
   return { ...state, reload: () => retry(n => n + 1) };
 }
 
@@ -30,9 +30,10 @@ const SampleBadge = ({ event }) => event.isSample && <span className="badge ambe
 
 // 홈: 다가오는 일정 3개
 export function UpcomingEvents({ grade, token, onUnauthenticated }) {
-  const { items, error, reload } = useAcademicEvents(token, onUnauthenticated);
+  const { items, currentTermCode, error, reload } = useAcademicEvents(token, onUnauthenticated);
   const today = todayText();
-  const upcoming = items && upcomingEvents(items, today, grade);
+  const upcoming = items && upcomingEvents(items, today, grade)
+    .map(event => ({ ...event, notice: targetNotice(event, grade, currentTermCode) }));
   return <section className="panel" aria-labelledby="upcoming-title">
     <h2 id="upcoming-title">다가오는 학사일정</h2>
     {error ? <p role="alert">학사일정을 불러오지 못했습니다. {error.message}{' '}
@@ -45,6 +46,7 @@ export function UpcomingEvents({ grade, token, onUnauthenticated }) {
           <div>
             <strong>{event.title}</strong> <span className="badge">{eventCategories[event.category]}</span>{' '}
             {event.startDate <= today && <span className="badge">진행 중</span>} <SampleBadge event={event} />
+            {event.notice && <p>{event.notice}</p>}
             {event.description && <p className="muted">{event.description}</p>}
           </div>
         </li>)}</ul>

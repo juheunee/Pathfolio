@@ -96,6 +96,35 @@ test("관리자가 등록, 수정한 일정이 학생 조회에 반영되고 기
   assert.equal(cleared.body.targetTermCode, null);
 });
 
+test("대상 재학 학기를 정한 일정은 그 학기가 걸친 학년에만 조회됨", async () => {
+  const range = { targetGrade: null, targetSemesterFrom: 3, targetSemesterTo: 7 };
+  const { status, body: created } = await api(admin, "POST", "/admin/academic-events",
+    event({ title: "테스트 학기 범위", startDate: "2034-01-16", endDate: "2034-01-20", ...range }));
+  assert.equal(status, 201);
+  assert.deepEqual([created.targetSemesterFrom, created.targetSemesterTo], [3, 7]);
+  const seen = async (grade) => (await api(student, "GET", `/academic-events?from=2034-01-01&to=2034-01-31&grade=${grade}`)).body.items.length;
+  assert.deepEqual(await Promise.all([1, 2, 3, 4, 5].map(seen)), [0, 1, 1, 1, 0]);
+
+  // 시작과 끝 중 하나만, 뒤바뀐 순서, 범위 밖, 학년과 함께 지정은 400
+  for (const bad of [{ targetSemesterTo: null }, { targetSemesterFrom: 8 }, { targetSemesterTo: 9 }, { targetGrade: 3 }]) {
+    assert.equal((await api(admin, "POST", "/admin/academic-events", event({ ...range, ...bad }))).status, 400);
+    assert.equal((await api(admin, "PATCH", `/admin/academic-events/${created.id}`, bad)).status, 400);
+  }
+  const changed = await api(admin, "PATCH", `/admin/academic-events/${created.id}`, { targetGrade: 4, targetSemesterFrom: null, targetSemesterTo: null });
+  assert.deepEqual([changed.status, changed.body.targetGrade, changed.body.targetSemesterFrom], [200, 4, null]);
+});
+
+test("CSV 의 대상 재학 학기는 3~7 또는 숫자 하나로 읽고, 잘못 적으면 한 번만 안내", async () => {
+  const header = "제목,분류,시작일,종료일,대상 학년,대상 재학 학기\r\n";
+  const row = (grade, semesters) => `테스트 학기 칸,비교과,2032-03-02,2032-03-03,${grade},${semesters}\r\n`;
+  const { body } = await upload(header + row("", "3~7") + row("", "3 ~ 7학기") + row("", "8") + row("", "3-7") + row("", "7~3") + row("3", "3~7"), { dryRun: true });
+  assert.deepEqual(body.rows.map((r) => r.status), ["NEW", "DUPLICATE", "NEW", "ERROR", "ERROR", "ERROR"]);
+  assert.deepEqual([0, 2].map((i) => [body.rows[i].event.targetSemesterFrom, body.rows[i].event.targetSemesterTo]), [[3, 7], [8, 8]]);
+  assert.deepEqual(body.rows[3].errors, ["대상 재학 학기: 3~7처럼 1~8 사이의 재학 학기로 입력하거나 비워 주세요."]);
+  assert.match(body.rows[4].errors[0], /끝은 시작과/);
+  assert.match(body.rows[5].errors[0], /둘 중 하나만/);
+});
+
 test("종료일이 시작일보다 앞서거나 대상 학기 연도와 구분 중 하나만 보내면 400", async () => {
   const backwards = await api(admin, "POST", "/admin/academic-events", event({ startDate: "2030-11-10", endDate: "2030-11-09" }));
   assert.equal(backwards.status, 400);
@@ -127,6 +156,7 @@ test("시드의 수강신청, 트랙변경 신청 날짜는 학업이수가이�
   assert.deepEqual([registration.targetYear, registration.targetTermCode], [2027, "1"]);
   const change = find("트랙변경 신청");
   assert.deepEqual([change.startDate, change.endDate], ["2027-01-18", "2027-01-22"]);
+  assert.deepEqual([change.targetSemesterFrom, change.targetSemesterTo], [3, 7]);
   for (const e of [registration, change]) {
     assert.equal(e.isSample, false);
     assert.ok(e.sourceNote);
@@ -179,9 +209,9 @@ test("CSV 미리보기는 저장하지 않고, 등록하면 저장하며, 다시
   assert.deepEqual(await upload(content), { status: 201, body: { createdCount: 2, skippedCount: 1 } });
   const saved = (await titled("테스트 묶음")).map(({ id, ...e }) => e);
   assert.deepEqual(saved, [
-    { title: "테스트 묶음 가", category: "REGISTRATION", startDate: "2031-02-16", endDate: "2031-02-18", targetGrade: 2,
+    { title: "테스트 묶음 가", category: "REGISTRATION", startDate: "2031-02-16", endDate: "2031-02-18", targetGrade: 2, targetSemesterFrom: null, targetSemesterTo: null,
       targetYear: 2031, targetTermCode: "1", description: "쉼표, 있는 설명", sourceNote: "학사 공지", isSample: false },
-    { title: "테스트 묶음 나", category: "OTHER", startDate: "2031-03-02", endDate: "2031-03-02", targetGrade: null,
+    { title: "테스트 묶음 나", category: "OTHER", startDate: "2031-03-02", endDate: "2031-03-02", targetGrade: null, targetSemesterFrom: null, targetSemesterTo: null,
       targetYear: null, targetTermCode: null, description: null, sourceNote: null, isSample: true },
   ]);
   assert.deepEqual((await upload(content)).body, { createdCount: 0, skippedCount: 3 });

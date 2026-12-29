@@ -732,21 +732,22 @@ POST 요청(종류별로 대상 칸 하나만):
 {
   "id": "2", "title": "2027-1학기 수강신청", "category": "REGISTRATION",
   "startDate": "2027-02-16", "endDate": "2027-02-18",
-  "targetGrade": null, "targetYear": 2027, "targetTermCode": "1",
+  "targetGrade": null, "targetSemesterFrom": null, "targetSemesterTo": null, "targetYear": 2027, "targetTermCode": "1",
   "description": "4학년, 3학년, 2학년 순서. 학년별 날짜는 학사공지 확인",
   "sourceNote": "2026학년도 2학기 학업이수가이드 1~2쪽. 학교 사정에 따라 변동 가능", "isSample": false
 }
 ```
 
 - `category`: `REGISTRATION`(수강신청), `TRACK_SELECTION`(트랙 선택), `EXTRACURRICULAR`(비교과), `OTHER`(기타 학사).
-- 날짜는 `YYYY-MM-DD`. `targetGrade` 가 null 이면 전 학년 대상.
+- 날짜는 `YYYY-MM-DD`. `targetGrade` 와 대상 재학 학기가 모두 null 이면 전 학년 대상.
+- `targetSemesterFrom`, `targetSemesterTo`(1~8): 대상 재학 학기 범위. 1학년 1학기가 1, 4학년 2학기가 8. 예: 트랙변경 신청은 3~7학기(학업이수가이드 38쪽). 둘 다 있거나 둘 다 null 이고 `targetGrade` 와 함께 쓰지 않는다.
 - `targetYear`, `targetTermCode`: 일정이 속한 학기(학년도와 학기 구분). 로드맵 학기 칸에 놓을 때 쓴다(1학기 수강신청은 2월이라 날짜만으로는 칸을 정할 수 없음). 둘 다 있거나 둘 다 null.
 - 시드의 일정 9개는 2026-2 학업이수가이드 1~2쪽 달력과 졸업사정 학사공지(2026-12-11)의 공식 날짜(`isSample: false`). 학교 사정에 따라 바뀔 수 있어 `sourceNote` 에 출처를 둔다.
-- 화면: 홈은 오늘 이후 끝나는 일정 중 전 학년과 본인 학년 대상 3개를 보여 준다. 로드맵 학기 칸은 `입학년도 + 학년 - 1` 을 학년도로 보고 `targetYear`, `targetTermCode` 가 같은 일정을 보여 준다(휴학 기간은 반영하지 않음).
+- 화면: 홈은 오늘 이후 끝나는 일정 중 전 학년과 본인 학년 대상 3개를 보여 준다. 대상 재학 학기가 본인 학년에 걸치지 않으면 숨기고, 학년은 걸치지만 현재 학기가 범위 밖이면(4학년 2학기의 트랙변경 신청) "3~7학기 재학생 대상" 을 함께 보여 준다. 로드맵 학기 칸은 `입학년도 + 학년 - 1` 을 학년도로 보고 `targetYear`, `targetTermCode` 가 같은 일정을 보여 준다(휴학 기간은 반영하지 않음). 대상 재학 학기는 칸이 아니라 일정 날짜의 재학 학기로 비교한다(2학년 1학기 칸의 1월 신청은 1학년 2학기 재학 중).
 
 ### GET /api/v1/academic-events
 
-- `from`, `to`(날짜): 기간과 하루라도 겹치는 일정. `grade`(1~6): 그 학년 대상과 전 학년 대상 일정만. 모두 생략하면 전체.
+- `from`, `to`(날짜): 기간과 하루라도 겹치는 일정. `grade`(1~6): 그 학년 대상과 전 학년 대상 일정만(대상 재학 학기가 그 학년에 걸치면 포함). 모두 생략하면 전체.
 - 200: `{ "items": [일정, ...] }`, 시작일 순.
 - 400: 날짜 형식 오류, `from` 이 `to` 보다 뒤.
 
@@ -754,7 +755,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - 필수: `title`, `category`, `startDate`, `endDate`. 나머지는 생략하면 null(`isSample` 은 false).
 - 201: 만든 일정.
-- 400: 종료일이 시작일보다 앞섬, 대상 학기 연도와 구분 중 하나만 보냄, 없는 날짜(2월 30일 등).
+- 400: 종료일이 시작일보다 앞섬, 대상 학기 연도와 구분 중 하나만 보냄, 대상 재학 학기의 시작과 끝 중 하나만 보내거나 순서가 뒤바뀜, 대상 학년과 대상 재학 학기를 함께 보냄, 없는 날짜(2월 30일 등).
 
 ### PATCH /api/v1/admin/academic-events/{id}
 
@@ -769,8 +770,8 @@ POST 요청(종류별로 대상 칸 하나만):
 ### POST /api/v1/admin/academic-events/imports?dryRun=
 
 - CSV 파일 내용을 `Content-Type: text/csv` 본문으로 보낸다(1MB, 500건까지). UTF-8 과 한글 Excel 의 기본 저장 형식(CP949)을 읽는다.
-- 첫 줄은 칸 이름. 필수: `제목`, `분류`, `시작일`, `종료일`. 선택: `대상 학년`, `대상 연도`, `대상 학기`, `설명`, `출처`, `시연용`(`O` 면 `isSample`). 분류와 학기는 화면의 한국어 이름으로 적는다. 예시 파일: `client/public/academic-events-template.csv`.
-- 모든 줄을 단건 등록과 같은 규칙으로 검사한다. 제목, 기간, 대상(학년, 연도, 학기)이 모두 같은 일정은 이미 있는 것으로 보고 건너뛴다.
+- 첫 줄은 칸 이름. 필수: `제목`, `분류`, `시작일`, `종료일`. 선택: `대상 학년`, `대상 재학 학기`(`3~7` 또는 `8`), `대상 연도`, `대상 학기`, `설명`, `출처`, `시연용`(`O` 면 `isSample`). 분류와 학기는 화면의 한국어 이름으로 적는다. 예시 파일: `client/public/academic-events-template.csv`.
+- 모든 줄을 단건 등록과 같은 규칙으로 검사한다. 제목, 기간, 대상(학년, 재학 학기, 연도, 학기)이 모두 같은 일정은 이미 있는 것으로 보고 건너뛴다.
 - `dryRun=true`: 저장하지 않고 검사 결과만 보낸다. 화면은 이 결과를 보여 준 뒤 확인을 받고 같은 내용을 `dryRun` 없이 다시 보낸다. 200:
 
 ```json
