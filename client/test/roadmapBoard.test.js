@@ -120,7 +120,7 @@ test('학기 및 학년 요약은 교과 수·학점·기타 활동 수와 현�
   assert.equal(termSummaryText(s11), '교과 1과목 · 3학점 · 기타 활동 1개');
   assert.equal(termSummaryText(summarizeTerm(board.years[0].columns[1][0].term, records, current)), '교과 1과목 · 3학점');
   assert.equal(termSummaryText(summarizeTerm(board.years[3].columns[0][0].term, records, current)), '기타 활동 1개');
-  assert.equal(termSummaryText(summarizeTerm(term('99', '2', 4, []))), '등록된 계획 없음');
+  assert.equal(termSummaryText(summarizeTerm(term('99', '2', 4, []))), '');
   assert.equal(termSummaryText({ ...s11, credits: null }), '교과 1과목 · 학점 확인 필요 · 기타 활동 1개');
   assert.equal(termSummaryText(s11, true), '카드 2개 · 합계 확인 필요');
 });
@@ -154,20 +154,33 @@ test('RoadmapBoard SSR: 이수 완료 학기는 기본 접힘으로 요약 표�
       { id: '5', termId: '41', kind: 'COURSE', courseId: 'c1', courseCode: 'CTE0001', title: '컴퓨터프로그래밍', credits: 3, isRetake: true },
       { id: '6', termId: '41', kind: 'COURSE', courseId: 'c9', courseCode: 'V020020', title: '캡스톤디자인', credits: 3, recognizedTrackId: null, isCompleted: true },
     ]),
+    term('42', '2', 4, []),
   ];
   const currentTerm = { planYear: 3, termCode: '2' };
+
+  // 0) 이수 내역 조회 중(historyLoading)에는 학기 칸을 먼저 펼치지 않고 로딩 안내만 표시
+  const loadingHtml = renderToStaticMarkup(createElement(Board, {
+    roadmapId: '10', terms, token: 'test-token', currentTerm, refresh: () => {},
+  }));
+  assert.match(loadingHtml, /학기별 계획을 불러오는 중입니다\./);
+  assert.doesNotMatch(loadingHtml, /id="term-11"|class="board-toolbar"/);
 
   // 1) 재학생 편집 모드: 1-1 접힘 + 요약 표시, 3-2 현재 학기 펼침, 4-1 계획 학기 펼침 + 핵심 상태 유지
   const studentHtml = renderToStaticMarkup(createElement(Board, {
     roadmapId: '10', terms, records, currentTerm, refresh: () => {}, unchosen: ['6'],
   }));
+  assert.match(studentHtml, /id="roadmap-year-4" tabindex="-1"/);
   assert.match(studentHtml, /id="term-11"[^>]*term-completed term-collapsed/);
   assert.match(studentHtml, /aria-expanded="false"[^>]*aria-controls="term-body-11"/);
   assert.match(studentHtml, /공식 이수 완료/);
   assert.match(studentHtml, /교과 2과목 · 6학점 · 기타 활동 1개/);
   assert.match(studentHtml, /완료 학기 모두 펼치기/);
+  assert.doesNotMatch(studentHtml, /개 학기 중 .*개 접힘|개 학기 모두 펼침/);
   assert.doesNotMatch(studentHtml, /id="term-body-11"/);
   assert.doesNotMatch(studentHtml, /신입생 세미나/);
+  // 빈 학기(4-2)는 제목 아래 요약을 생략하고 본문 안내만 표시
+  assert.doesNotMatch(studentHtml, /등록된 계획 없음/);
+  assert.match(studentHtml, /등록된 계획이 없습니다\./);
 
   assert.match(studentHtml, /id="term-32"[^>]*term-current/);
   assert.match(studentHtml, /현재 학기/);
@@ -189,17 +202,17 @@ test('RoadmapBoard SSR: 이수 완료 학기는 기본 접힘으로 요약 표�
   assert.match(focusedHtml, /신입생 세미나/);
   assert.equal((focusedHtml.match(/공식 이수 완료/g) ?? []).length, 1);
 
-  // 3) 관리자 모드(admin=true)와 공유 로드맵 상세(onInspect)에서는 원장이 전달돼도 함부로 접지 않음
+  // 3) 관리자 모드(admin=true)와 공유 로드맵 상세(onInspect)에서는 token/records가 있어도 로딩 대기나 자동 접힘을 하지 않음
   const adminHtml = renderToStaticMarkup(createElement(Board, {
-    roadmapId: '10', terms, records, currentTerm, admin: true, refresh: () => {},
+    roadmapId: '10', terms, token: 'test-token', records, currentTerm, admin: true, refresh: () => {},
   }));
-  assert.doesNotMatch(adminHtml, /term-collapsed|aria-expanded=/);
+  assert.doesNotMatch(adminHtml, /term-collapsed|aria-expanded=|학기별 계획을 불러오는 중입니다/);
   assert.match(adminHtml, /신입생 세미나/);
 
   const sharedHtml = renderToStaticMarkup(createElement(Board, {
-    terms, records, onInspect: () => {},
+    terms, token: 'test-token', records, onInspect: () => {},
   }));
-  assert.doesNotMatch(sharedHtml, /term-collapsed|aria-expanded=|완료 학기 모두/);
+  assert.doesNotMatch(sharedHtml, /term-collapsed|aria-expanded=|완료 학기 모두|학기별 계획을 불러오는 중입니다/);
   assert.match(sharedHtml, /신입생 세미나/);
   assert.match(sharedHtml, /<span class="sr-only"> 상세<\/span>/);
 });

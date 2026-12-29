@@ -58,7 +58,7 @@ export function summarizeTerm(term, records = null, currentTerm = null) {
 
 export function termSummaryText(summary, incomplete = false) {
   if (incomplete) return `카드 ${summary.totalCount}개 · 합계 확인 필요`;
-  if (summary.totalCount === 0) return '등록된 계획 없음';
+  if (summary.totalCount === 0) return '';
   const parts = [];
   if (summary.courseCount > 0) {
     const creditText = summary.credits === null ? '학점 확인 필요' : `${summary.credits}학점`;

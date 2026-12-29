@@ -131,8 +131,8 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 }
 .year-jump.is-current .year-jump-tag { background: var(--blue); color: #fff; }
 .year-jump.is-completed .year-jump-tag { background: #e3f5ec; color: #146643; }
-.board-fold-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; margin-left: auto; }
-.plan-year { scroll-margin-top: 1rem; }
+.board-fold-toggle { margin-left: auto; }
+.plan-year { scroll-margin-top: 1rem; border-radius: 8px; }
 .plan-year h3 { color: var(--blue); margin-bottom: .38rem; }
 .term-column { display: grid; gap: .65rem; align-content: start; min-width: 0; }
 .roadmap-board .term { display: block; min-height: 0; }
@@ -222,7 +222,7 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   nav a, nav summary, .nav-disabled { padding: .4rem; }
   .profile, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compare-pickers, .compare-grid, .term-grid { grid-template-columns: 1fr; }
-  .board-fold-controls { margin-left: 0; width: 100%; justify-content: space-between; }
+  .board-fold-toggle { margin-left: 0; }
   .page-title > .button { margin-left: 0; }
 }
 @media (max-width: 480px) {

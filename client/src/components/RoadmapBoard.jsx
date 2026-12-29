@@ -71,6 +71,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add, summary, coll
   const { schedule } = React.useContext(BoardData);
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
   const bodyId = term ? `term-body-${term.id}` : undefined;
+  const summaryText = term ? termSummaryText(summary, term.incomplete) : '';
   const classes = [
     'panel', 'term',
     !regular && 'extra-term',
@@ -93,7 +94,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add, summary, coll
           {summary.isCompleted && <span className="term-badge official-done"><LockIcon />공식 이수 완료</span>}
           {summary.isCurrent && <span className="term-badge current-term">현재 학기</span>}
         </div>
-        {term && <span className="term-summary">{termSummaryText(summary, term.incomplete)}</span>}
+        {summaryText && <span className="term-summary">{summaryText}</span>}
       </div>
       {canToggle && <span className="term-toggle-cue" aria-hidden="true">{collapsed ? '펼치기 ▸' : '접기 ▾'}</span>}
     </div>
@@ -191,7 +192,11 @@ export default function RoadmapBoard({
   }
 
   function scrollToYear(year) {
-    document.getElementById('roadmap-year-' + year)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const target = document.getElementById('roadmap-year-' + year);
+    if (!target) return;
+    const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    target.scrollIntoView({ behavior, block: 'start' });
+    target.focus({ preventScroll: true });
   }
 
   function close(focusId) {
@@ -232,7 +237,7 @@ export default function RoadmapBoard({
         <h2>학기별 계획</h2>
         <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
       </div>
-      <div className="board-toolbar split">
+      {!historyLoading && <div className="board-toolbar split">
         <div className="year-nav" role="group" aria-label="학년 바로가기">
           {years.map(({ year, columns }) => {
             const yearSummary = summarizeYear(columns, records, activeCurrentTerm);
@@ -245,57 +250,52 @@ export default function RoadmapBoard({
             </button>;
           })}
         </div>
-        {completedIds.length > 0 && <div className="board-fold-controls">
-          <span className="muted">
-            {collapsedCompletedCount > 0
-              ? `이수 완료 ${completedIds.length}개 학기 중 ${collapsedCompletedCount}개 접힘`
-              : `이수 완료 ${completedIds.length}개 학기 모두 펼침`}
-          </span>
-          <button type="button" className="plan-action" onClick={toggleAllCompleted}>
-            {allCompletedExpanded ? '완료 학기 모두 접기' : '완료 학기 모두 펼치기'}
-          </button>
-        </div>}
-      </div>
+        {completedIds.length > 0 && <button type="button" className="plan-action board-fold-toggle" onClick={toggleAllCompleted}>
+          {allCompletedExpanded ? '완료 학기 모두 접기' : '완료 학기 모두 펼치기'}
+        </button>}
+      </div>}
     </div>
-    {historyNotice}
-    {schedule.error && <p role="alert">학사일정 조회 실패 · {schedule.error.message}{' '}
-      <button type="button" className="button secondary" onClick={schedule.reload}>다시 조회</button></p>}
-    {noEvents && <p className="muted">이 로드맵의 학기에 등록된 학사일정이 없습니다.</p>}
-    {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
-    {Object.entries(catalogs).map(([type, catalog]) => catalog.error && needed(type) && !adding &&
-      <p key={type} role="alert">{itemLabel(type)} 부가 정보 조회 실패 · {catalog.error.message}
-        <button type="button" className="button secondary" onClick={catalog.reload}>다시 조회</button>
-      </p>)}
-    <BoardData.Provider value={{ programs, records, schedule, unchosen }}>
-    {years.map(({ year, columns }) => {
-      const options = termOptions(terms, year);
-      return <section key={year} id={`roadmap-year-${year}`} className="plan-year">
-        <div className="split year-heading">
-          <h3>{year}학년</h3>
-          {!onInspect && openPlan && (options.some(o => !o.disabled)
-            ? <button type="button" className="plan-action" aria-label={year + '학년 학기 추가'}
-                onClick={() => { setNotice(''); openPlan({ year, options }); }}>+ 학기 추가</button>
-            : <small>추가 학기 모두 등록됨</small>)}
-        </div>
-        {planNotice?.year === year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{planNotice.message}</p>}
-        <div className="term-grid">
-          {columns.map(column => <div className="term-column" key={column[0].code}>
-            {column.map(slot => {
-              const summary = slot.term
-                ? termSummaries.get(slot.term.id)
-                : summarizeTerm(null);
-              const canToggle = Boolean(ownBoard && slot.term && !slot.term.incomplete && slot.term.items.length > 0);
-              const collapsed = canToggle && isCollapsed(slot.term.id);
-              return <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot}
-                summary={summary} collapsed={collapsed} canToggle={canToggle} onToggle={toggleTerm}
-                add={id => { setNotice(''); setKind('COURSE'); setAdding(id); }}
-                roadmapId={onInspect ? undefined : roadmapId} openPlan={onInspect ? undefined : openPlan}
-                open={onInspect ?? (refresh && editCard)} />;
-            })}
-          </div>)}
-        </div>
-      </section>;
-    })}
-    </BoardData.Provider>
+    {historyLoading ? <p role="status">학기별 계획을 불러오는 중입니다.</p> : <>
+      {historyNotice}
+      {schedule.error && <p role="alert">학사일정 조회 실패 · {schedule.error.message}{' '}
+        <button type="button" className="button secondary" onClick={schedule.reload}>다시 조회</button></p>}
+      {noEvents && <p className="muted">이 로드맵의 학기에 등록된 학사일정이 없습니다.</p>}
+      {issues.map(message => <p className="form-error" role="alert" key={message}>{message}</p>)}
+      {Object.entries(catalogs).map(([type, catalog]) => catalog.error && needed(type) && !adding &&
+        <p key={type} role="alert">{itemLabel(type)} 부가 정보 조회 실패 · {catalog.error.message}
+          <button type="button" className="button secondary" onClick={catalog.reload}>다시 조회</button>
+        </p>)}
+      <BoardData.Provider value={{ programs, records, schedule, unchosen }}>
+      {years.map(({ year, columns }) => {
+        const options = termOptions(terms, year);
+        return <section key={year} id={`roadmap-year-${year}`} tabIndex={-1} className="plan-year">
+          <div className="split year-heading">
+            <h3>{year}학년</h3>
+            {!onInspect && openPlan && (options.some(o => !o.disabled)
+              ? <button type="button" className="plan-action" aria-label={year + '학년 학기 추가'}
+                  onClick={() => { setNotice(''); openPlan({ year, options }); }}>+ 학기 추가</button>
+              : <small>추가 학기 모두 등록됨</small>)}
+          </div>
+          {planNotice?.year === year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{planNotice.message}</p>}
+          <div className="term-grid">
+            {columns.map(column => <div className="term-column" key={column[0].code}>
+              {column.map(slot => {
+                const summary = slot.term
+                  ? termSummaries.get(slot.term.id)
+                  : summarizeTerm(null);
+                const canToggle = Boolean(ownBoard && slot.term && !slot.term.incomplete && slot.term.items.length > 0);
+                const collapsed = canToggle && isCollapsed(slot.term.id);
+                return <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot}
+                  summary={summary} collapsed={collapsed} canToggle={canToggle} onToggle={toggleTerm}
+                  add={id => { setNotice(''); setKind('COURSE'); setAdding(id); }}
+                  roadmapId={onInspect ? undefined : roadmapId} openPlan={onInspect ? undefined : openPlan}
+                  open={onInspect ?? (refresh && editCard)} />;
+              })}
+            </div>)}
+          </div>
+        </section>;
+      })}
+      </BoardData.Provider>
+    </>}
   </section>;
 }
