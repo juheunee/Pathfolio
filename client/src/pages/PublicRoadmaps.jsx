@@ -152,7 +152,7 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
         <Link className="panel public-card" id={'public-map-' + map.id} to={base + '/' + map.id + (query ? '?' + query : '')}
           onClick={() => { position.current = { query, pages: page.count, id: map.id, y: window.scrollY }; }}>
           <MapInfo map={map} />
-          {map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
+          {map.isRecommended && map.recommendationNote && <p className="callout">{map.recommendationNote}</p>}
         </Link>
       </li>)}
     </ul>

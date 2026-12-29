@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { apiRequest, createRoadmap } from '../api.js';
-import { listQuery, publicFilters } from '../publicRoadmaps.js';
+import { authorTypes, listQuery, publicFilters, visibilityLabels } from '../publicRoadmaps.js';
 import { sharingError } from '../sharing.js';
 import PageTitle from '../components/PageTitle.jsx';
+import RecommendButton, { isOpen } from '../components/RecommendButton.jsx';
 import RoadmapActions from '../components/RoadmapActions.jsx';
 import SharingDialog from '../components/SharingDialog.jsx';
-import SharedRoadmap, { MapInfo } from './SharedRoadmap.jsx';
+import Tip from '../components/Tip.jsx';
+import SharedRoadmap from './SharedRoadmap.jsx';
 import { Filters, useOptions } from './PublicRoadmaps.jsx';
 import './publicRoadmaps.css';
+import './adminRoadmaps.css';
 
 const base = '/admin/roadmaps';
 
@@ -21,7 +24,7 @@ export default function AdminRoadmaps({ token, onUnauthenticated }) {
   const query = filters.toString();
   const auth = { token, onUnauthenticated };
 
-  if (id) return <SharedRoadmap key={id} id={id} auth={auth} canImport={false}
+  if (id) return <SharedRoadmap key={id} id={id} auth={auth} canImport={false} admin
     back={base + (query ? '?' + query : '')} backLabel="추천 로드맵 관리" />;
 
   function change(name, value) {
@@ -35,7 +38,6 @@ export default function AdminRoadmaps({ token, onUnauthenticated }) {
     <PageTitle title="추천 로드맵 관리">
       <button type="button" className="button" onClick={() => setCreating(true)}>새 로드맵 작성</button>
     </PageTitle>
-    <p>직접 작성한 로드맵과 학생, 졸업생의 공개 로드맵을 추천으로 지정하면 공개 로드맵 목록의 추천순에서 맨 앞에 표시됩니다.</p>
     <Filters {...{ filters, change, auth }} />
     <AdminList key={query} {...{ query, auth }} />
     {creating && <CreateDialog auth={auth} close={() => setCreating(false)} />}
@@ -48,7 +50,6 @@ function AdminList({ query, auth }) {
   const [request, setRequest] = useState({ cursor: null });
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [selected, setSelected] = useState(null);
 
   useEffect(() => {
     if (!request) return;
@@ -66,32 +67,38 @@ function AdminList({ query, auth }) {
     return () => controller.abort();
   }, [request, query, token, onUnauthenticated]);
 
-  function saved(map) {
+  function saved(map, message) {
     setPage(prev => ({ ...prev, items: prev.items.map(item => item.id === map.id ? map : item) }));
-    setNotice(map.isRecommended ? `'${map.title}'을(를) 추천 로드맵으로 저장했습니다.` : `'${map.title}'의 추천을 해제했습니다.`);
-    setSelected(null);
+    setNotice(message);
   }
 
   return <>
     {notice && <p role="status" className="callout">{notice}</p>}
-    <ul className="public-grid">
-      {page.items.map(map => {
-        const open = ['PUBLIC', 'ANONYMOUS'].includes(map.visibility);
-        return <li className="panel" key={map.id}>
-          <MapInfo map={map} />
-          {map.isRecommended && map.recommendationNote && <p className="callout">추천 이유 · {map.recommendationNote}</p>}
-          {!open && <small>{map.isRecommended ? '공개 범위가 바뀌어 추천 목록에 보이지 않습니다.' : '전체 공개 또는 익명 공개로 바꾸면 추천할 수 있습니다.'}</small>}
-          <div className="actions">
-            {map.isMine ? <Link className="button secondary" to={'/roadmaps/' + map.id + '/edit'} aria-label={map.title + ' 편집'}>편집</Link>
-              : <Link className="button secondary" to={base + '/' + map.id + (query ? '?' + query : '')} aria-label={map.title + ' 내용 보기'}>내용 보기</Link>}
-            <button type="button" className="button" disabled={!open && !map.isRecommended} aria-label={map.title + (map.isRecommended ? ' 추천 수정' : ' 추천 지정')}
-              onClick={() => setSelected(map)}>{map.isRecommended ? '추천 수정' : '추천 지정'}</button>
-          </div>
-          {map.isMine && <RoadmapActions roadmap={map} representable={false} auth={auth}
-            done={message => { setNotice(message); setRequest({ cursor: null }); }} />}
-        </li>;
-      })}
-    </ul>
+    {page.items.length > 0 && <section className="panel table-scroll"><table className="admin-maps">
+      <thead><tr><th scope="col">로드맵</th><th scope="col">희망 직무</th><th scope="col">작성자</th><th scope="col"><Tip text="익명 공개는 작성자의 이름과 이메일을 숨깁니다. '-'는 학생에게 보이지 않는 로드맵입니다.">공개 범위</Tip></th>
+        <th scope="col" className="wide"><Tip text="학생이 로드맵 전체나 카드를 자기 로드맵으로 복사한 횟수입니다.">가져오기</Tip></th><th scope="col" className="wide">수정일</th><th scope="col">관리</th></tr></thead>
+      <tbody>{page.items.map(map => {
+        const open = isOpen(map);
+        return <tr key={map.id}>
+          <td>
+            <div><Link to={map.isMine ? '/roadmaps/' + map.id + '/edit' : base + '/' + map.id + (query ? '?' + query : '')}>{map.title}</Link>
+              {map.isRecommended && <span className="badge">추천</span>}</div>
+            <small>{[map.primaryTrack, map.secondaryTrack].filter(Boolean).map(track => track.name).join(' / ')}</small>
+            {!open && map.isRecommended && <small>공개 범위가 바뀌어 추천 목록에 보이지 않습니다.</small>}
+          </td>
+          <td>{map.job?.name ?? '-'}</td>
+          <td>{authorTypes[map.author?.type] ?? '-'}{map.author?.type !== 'ADMIN' && map.author?.displayName && <small>{map.author.displayName}</small>}</td>
+          <td>{map.isMine && !open ? '-' : visibilityLabels[map.visibility]}</td>
+          <td className="wide">{map.importCount}회</td>
+          <td className="wide">{new Date(map.updatedAt).toLocaleDateString('ko-KR')}</td>
+          <td><div className="manage">
+            <RecommendButton map={map} auth={auth} saved={saved} />
+            {map.isMine && <RoadmapActions admin roadmap={map} auth={auth}
+              done={message => { setNotice(message); setRequest({ cursor: null }); }} />}
+          </div></td>
+        </tr>;
+      })}</tbody>
+    </table></section>}
     <div className="public-footer">
       {error ? <p role="alert">{error} <button type="button" className="button secondary"
         onClick={() => { setError(''); setRequest({ ...request }); }}>다시 시도</button></p>
@@ -99,43 +106,7 @@ function AdminList({ query, auth }) {
         : !page.items.length ? <section className="panel"><h2>조건에 맞는 로드맵이 없습니다.</h2></section>
         : page.next && <button type="button" className="button secondary" onClick={() => setRequest({ cursor: page.next })}>더 보기</button>}
     </div>
-    {selected && <RecommendDialog map={selected} auth={auth} saved={saved} close={() => setSelected(null)} />}
   </>;
-}
-
-function RecommendDialog({ map, auth, saved, close }) {
-  const [note, setNote] = useState(map.recommendationNote ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  async function save(isRecommended) {
-    setBusy(true);
-    setError('');
-    try {
-      saved(await apiRequest(base + '/' + map.id, { ...auth, method: 'PATCH',
-        body: JSON.stringify({ isRecommended, recommendationNote: isRecommended ? note : null }) }));
-    } catch (e) {
-      setError(sharingError(e));
-      setBusy(false);
-    }
-  }
-
-  return <SharingDialog busy={busy} onClose={close}>
-    <h2 id="sharing-title">{map.isRecommended ? '추천 수정' : '추천 지정'}</h2>
-    <form onSubmit={e => { e.preventDefault(); save(true); }}>
-      <strong>{map.title}</strong>
-      <label className="field">추천 이유 (선택)
-        <textarea rows={4} maxLength={1000} autoFocus disabled={busy} value={note} onChange={e => setNote(e.target.value)} />
-        <small>학생에게 그대로 보입니다. {note.length} / 1000</small>
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <div className="actions">
-        {map.isRecommended && <button type="button" className="button secondary danger" disabled={busy} onClick={() => save(false)}>추천 해제</button>}
-        <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
-        <button type="submit" className="button" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
-      </div>
-    </form>
-  </SharingDialog>;
 }
 
 function CreateDialog({ auth, close }) {
@@ -182,7 +153,7 @@ function CreateDialog({ auth, close }) {
       </label>
       {notice}
       {error && <p role="alert">{error}</p>}
-      <p className="callout">만든 뒤 편집 화면에서 과목과 활동을 추가하고, 전체 공개 또는 익명 공개로 바꾸면 추천할 수 있습니다.</p>
+      <small>추천으로 지정하기 전에는 학생에게 보이지 않습니다.</small>
       <div className="actions">
         <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
         <button type="submit" className="button" disabled={busy}>{busy ? '만드는 중…' : '만들기'}</button>

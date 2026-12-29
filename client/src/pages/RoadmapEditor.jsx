@@ -3,8 +3,10 @@ import { Link, useLocation, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import RemainingRequirements from '../components/RemainingRequirements.jsx';
 import { getRoadmap } from '../api.js';
+import { visibilityLabels } from '../publicRoadmaps.js';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import MilestoneSuggestions from '../components/MilestoneSuggestions.jsx';
+import RecommendButton, { isOpen } from '../components/RecommendButton.jsx';
 import RoadmapPlanDialog from '../components/RoadmapPlanDialog.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 import VisibilitySettings from '../components/VisibilitySettings.jsx';
@@ -19,6 +21,7 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
 
   const [selection, setSelection] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [recommended, setRecommended] = useState('');
   const [unchosen, setUnchosen] = useState([]);
   const trigger = React.useRef(null);
 
@@ -69,9 +72,19 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
   }
   return <div className="roadmap-detail">
     <PageTitle title={roadmap?.title ?? '로드맵 상세'}>
-      {roadmap && !admin && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업요건 자세히 보기</Link>}
-      <Link to={admin ? '/admin/roadmaps' : '/roadmaps'} className="button secondary">{admin ? '추천 로드맵 관리' : '내 로드맵 목록'}</Link>
+      {admin ? <div className="title-actions">
+        {roadmap && <RecommendButton primary map={{ ...roadmap, isMine: true }} auth={{ token, onUnauthenticated }}
+          saved={({ visibility, isRecommended, recommendationNote }, message) => {
+            setState(prev => ({ ...prev, data: { ...prev.data, visibility, isRecommended, recommendationNote } }));
+            setRecommended(message);
+          }} />}
+        <Link to="/admin/roadmaps" className="button secondary">추천 로드맵 관리</Link>
+      </div> : <>
+        {roadmap && <Link to={`/graduation?roadmapId=${id}`} className="button">졸업요건 자세히 보기</Link>}
+        <Link to="/roadmaps" className="button secondary">내 로드맵 목록</Link>
+      </>}
     </PageTitle>
+    {recommended && <p role="status" className="callout">{recommended}</p>}
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
       <h2>{saved ? "교과 카드는 저장됐지만 로드맵을 다시 불러오지 못했습니다." : "로드맵을 불러오지 못했습니다"}</h2>
@@ -89,7 +102,8 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
         </div>
         <div className="actions">
           {roadmap.isRepresentative && !admin && <span className="badge">대표 로드맵</span>}
-          <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />
+          {admin ? <span className="badge">{isOpen(roadmap) ? visibilityLabels[roadmap.visibility] : '비공개'}</span>
+            : <VisibilitySettings roadmap={roadmap} auth={{ token, onUnauthenticated }} update={refresh} />}
         </div>
       </section>
       {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} onUnchosen={setUnchosen} />}
