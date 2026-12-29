@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import PageTitle from '../components/PageTitle.jsx';
 import RoadmapActions from '../components/RoadmapActions.jsx';
+import Tip from '../components/Tip.jsx';
 import { apiRequest, getMyRoadmaps } from '../api.js';
 import { creditBar, graduationSummary } from '../homeSummary.js';
 
@@ -18,8 +19,8 @@ function RoadmapCredits({ id, token, onUnauthenticated }) {
   }, [id, token, onUnauthenticated]);
 
   const { summary, error } = state;
-  if (error) return <p className="muted">졸업 판정을 불러오지 못했습니다.</p>;
-  if (!summary) return <p className="muted" role="status">졸업 판정을 계산하는 중입니다.</p>;
+  if (error) return <p className="muted">졸업 판정을 불러오지 못했어요.</p>;
+  if (!summary) return <p className="muted" role="status">졸업 판정을 계산하는 중이에요.</p>;
   const bar = creditBar(summary);
   return <>
     <div>
@@ -61,24 +62,24 @@ export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
     setAttempt(value => value + 1);
   }
 
+  const empty = state.items?.length === 0;
+  const create = label => <Link className="button" to="/tracks/compare">{label}</Link>;
+
   return <>
-    <PageTitle title="내 로드맵">
-      <Link className="button" to="/tracks/compare">트랙 비교로 로드맵 만들기</Link>
-    </PageTitle>
+    <PageTitle title="내 로드맵">{!empty && create('새 로드맵 만들기')}</PageTitle>
     {notice && <p role="status" tabIndex={-1} ref={noticeRef} className="callout">{notice}</p>}
-    {state.status === 'loading' && <p role="status">로드맵을 확인하는 중입니다.</p>}
+    {state.status === 'loading' && <p role="status">로드맵을 불러오는 중이에요.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
-      <h2>로드맵을 불러오지 못했습니다</h2>
-      <p>{state.message}</p>
+      <h2>{state.message}</h2>
       <button type="button" className="button secondary" onClick={() => { setState({ status: 'loading' }); setAttempt(value => value + 1); }}>다시 시도</button>
     </section>}
-    {state.status === 'ready' && (state.items.length === 0
-      ? <section className="panel"><h2>아직 만든 로드맵이 없습니다</h2><p>두 트랙을 비교하고 첫 로드맵을 만들어 보세요.</p></section>
-      : <><ul className="records">{state.items.map(item => <li className="panel" key={item.id}>
+    {state.status === 'ready' && (empty
+      ? <section className="panel empty-maps"><h2>첫 로드맵을 만들어 보세요</h2><p>두 트랙을 고르면 1학년부터 졸업까지 학기별 계획을 세울 수 있어요.</p>{create('트랙 고르고 만들기')}</section>
+      : <><ul className="records my-maps">{state.items.map(item => <li className="panel" key={item.id}>
         <div className="roadmap-summary">
           <div>
             <h2><Link to={`/roadmaps/${encodeURIComponent(item.id)}/edit`}>{item.title}</Link></h2>
-            {item.isRepresentative && <span className="badge amber">대표</span>}
+            {item.isRepresentative && <span className="badge main-map"><Tip text="홈 화면의 기준이 되는 로드맵이에요.">대표</Tip></span>}
             <span className="badge">{visibilityLabels[item.visibility]}</span>
           </div>
           <p>{[item.primaryTrack, item.secondaryTrack, item.job].filter(Boolean).map(part => part.name).join(' / ')}</p>
@@ -86,6 +87,6 @@ export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
         </div>
         <RoadmapActions roadmap={item} others={state.items.length > 1} auth={{ token, onUnauthenticated }} done={changed} />
       </li>)}</ul>
-        {!alumni && <p className="muted">학점, 교양, 비교과로 계산한 결과이며 학교 공식 판정이 아닙니다.</p>}</>)}
+        {!alumni && <p className="muted">학점, 교양, 비교과로 계산한 결과예요. 학교의 공식 판정이 아니에요.</p>}</>)}
   </>;
 }

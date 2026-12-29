@@ -1,4 +1,4 @@
-.sharing-dialog { padding: 1.4rem; max-height: 90vh; }
+.sharing-dialog { padding: 1.4rem; max-height: 90vh; word-break: keep-all; }
 .sharing-dialog > * + * { margin-top: .9rem; }
 .sharing-dialog > strong { display: block; }
 .sharing-dialog fieldset { border: 1px solid var(--border); border-radius: 10px; padding: .8rem; }

@@ -8,9 +8,6 @@
 .admin-maps small { display: block; margin-top: .3rem; font-size: .85rem; }
 .admin-maps .manage, .admin-maps .manage > .actions { display: flex; flex-wrap: nowrap; align-items: center; gap: .15rem; margin: 0; }
 .admin-maps .manage { gap: .35rem; }
-.icon-button { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); }
-.icon-button:not(:disabled):hover { background: var(--light); color: var(--blue); }
-.icon-button.delete:not(:disabled):hover { background: #fbe9e9; color: #9b1c1c; }
 .admin-maps dialog { white-space: normal; }
 .sharing-dialog .unrecommend { margin-right: auto; }
 @media (max-width: 1250px) { .admin-maps .wide { display: none; } }
