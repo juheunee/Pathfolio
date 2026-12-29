@@ -1,0 +1,6 @@
+.tip-anchor { display: inline-flex; }
+.tip-term { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: .28em; }
+button.tip-term:not(:disabled) { cursor: help; }
+/* 버튼과 설명 사이를 투명한 여백으로 이어 마우스를 설명 위로 옮겨도 닫히지 않게 함 */
+.tip { position: fixed; inset: auto; margin: 0; padding: 6px 0; border: 0; background: none; overflow: visible; max-width: 17rem; }
+.tip > span { display: block; padding: .5rem .7rem; border-radius: 6px; background: #101f3e; color: #fff; font-size: .82rem; font-weight: 400; line-height: 1.55; letter-spacing: 0; text-align: left; white-space: normal; word-break: keep-all; }
