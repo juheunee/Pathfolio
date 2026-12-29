@@ -5,7 +5,7 @@ import { decideReport, listReports, reasonText } from '../src/adminReports.js';
 const item = { id: '7', status: 'OPEN', content: '내용', reasons: [{ reason: 'SPAM', count: 2 }], earlierVersions: [] };
 
 test('신고 사유는 한국어 이름과 건수로 표시', () => {
-  assert.equal(reasonText([{ reason: 'ABUSE', count: 2 }, { reason: 'OTHER', count: 1 }]), '욕설·비방 2건, 기타 1건');
+  assert.equal(reasonText([{ reason: 'ABUSE', count: 2 }, { reason: 'OTHER', count: 1 }]), '욕설/비방 2건, 기타 1건');
 });
 
 test('처리 요청은 화면이 보던 상태와 바꿀 상태를 함께 보냄', async t => {

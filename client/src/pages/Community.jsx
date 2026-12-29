@@ -22,11 +22,11 @@ export default function Community({ profile, token, onUnauthenticated }) {
   const props = { profile, auth, tracks, back, restricted: !!until };
   return <div className="community">
     {until && <p role="status" className="cm-restricted">
-      <strong>{date.format(new Date(until))}까지 글을 작성할 수 없습니다.</strong>
-      관리자가 커뮤니티에 맞지 않는 내용을 확인해 작성을 제한했습니다.</p>}
+      <strong>{date.format(new Date(until))}까지 글과 댓글을 쓸 수 없어요.</strong>
+      커뮤니티에 맞지 않는 내용이 확인되어 관리자가 제한했어요.</p>}
     {warning && <p role="status" className="cm-restricted">
-      <strong>내가 쓴 글을 관리자가 숨겼습니다.</strong>
-      커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글을 작성할 수 없습니다.</p>}
+      <strong>내가 쓴 글이나 댓글을 관리자가 숨겼어요.</strong>
+      커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글과 댓글을 쓸 수 없어요.</p>}
     <Routes>
       <Route path="friends/:friendshipId/roadmaps/:roadmapId?" element={
         <FriendRoadmaps key={profile.id + pathname} viewerId={profile.id} auth={auth} />} />
