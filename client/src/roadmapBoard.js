@@ -14,6 +14,86 @@ export function courseCredits(items) {
   return courses.reduce((sum, item) => sum + item.credits, 0);
 }
 
+const termRank = (planYear, termCode) => {
+  const index = order.indexOf(termCode);
+  return [1, 2, 3, 4].includes(planYear) && index >= 0 ? planYear * 10 + index : null;
+};
+
+// 공식 교과 원장(EARNED) 기준으로만 이수 완료 학기를 판정한다.
+// 계획 완료(isCompleted), 비어 있거나 교과가 없는 학기, 재수강 계획(isRetake), 현재·미래 학기, 원장 미조회 상태는 접지 않는다.
+export function isCompletedTerm(term, records, currentTerm = null) {
+  if (!term || term.incomplete || !Array.isArray(term.items) || !(records instanceof Map) || records.size === 0) return false;
+  const courses = term.items.filter(item => item.kind === 'COURSE');
+  if (courses.length === 0) return false;
+  const currentRank = currentTerm ? termRank(currentTerm.planYear, currentTerm.termCode) : null;
+  const rank = termRank(term.planYear, term.termCode);
+  if (currentRank !== null && (rank === null || rank >= currentRank)) return false;
+  return courses.every(item => item.isRetake !== true && records.get(item.courseId)?.status === 'EARNED');
+}
+
+export function summarizeTerm(term, records = null, currentTerm = null) {
+  if (!term) {
+    return {
+      totalCount: 0, courseCount: 0, activityCount: 0, credits: 0,
+      isCompleted: false, isCurrent: false,
+    };
+  }
+  const items = Array.isArray(term.items) ? term.items : [];
+  const courses = items.filter(item => item.kind === 'COURSE');
+  const currentRank = currentTerm ? termRank(currentTerm.planYear, currentTerm.termCode) : null;
+  const rank = termRank(term.planYear, term.termCode);
+  const hasInProgress = records instanceof Map && courses.some(item => {
+    const status = records.get(item.courseId)?.status;
+    return status === 'IN_PROGRESS' || status === 'RETAKING';
+  });
+  return {
+    totalCount: items.length,
+    courseCount: courses.length,
+    activityCount: items.length - courses.length,
+    credits: term.incomplete ? null : courseCredits(items),
+    isCompleted: isCompletedTerm(term, records, currentTerm),
+    isCurrent: currentRank !== null ? rank === currentRank : hasInProgress,
+  };
+}
+
+export function termSummaryText(summary, incomplete = false) {
+  if (incomplete) return `카드 ${summary.totalCount}개 · 합계 확인 필요`;
+  if (summary.totalCount === 0) return '';
+  const parts = [];
+  if (summary.courseCount > 0) {
+    const creditText = summary.credits === null ? '학점 확인 필요' : `${summary.credits}학점`;
+    parts.push(`교과 ${summary.courseCount}과목 · ${creditText}`);
+  }
+  if (summary.activityCount > 0) parts.push(`기타 활동 ${summary.activityCount}개`);
+  return parts.join(' · ');
+}
+
+export function summarizeYear(columns, records = null, currentTerm = null) {
+  const slots = columns.flat();
+  const summaries = slots.map(slot => ({ slot, summary: summarizeTerm(slot.term, records, currentTerm) }));
+  const hasCurrent = summaries.some(({ summary }) => summary.isCurrent);
+  const regularPresent = summaries.filter(({ slot }) => slot.regular).every(({ slot }) => slot.term && !slot.term.incomplete);
+  const terms = summaries.filter(({ slot }) => slot.term);
+  const allCompleted = regularPresent && terms.length > 0 && terms.every(({ summary }) => summary.isCompleted);
+  return { hasCurrent, allCompleted };
+}
+
+export function isTermCollapsed(termId, summary, overrides = {}, enabled = true) {
+  if (!enabled || !termId) return false;
+  if (Object.hasOwn(overrides, termId)) return overrides[termId];
+  return summary?.isCompleted === true;
+}
+
+export function findItemTermId(terms, itemId) {
+  if (!itemId || !Array.isArray(terms)) return null;
+  return terms.find(t => Array.isArray(t?.items) && t.items.some(i => i?.id === itemId))?.id ?? null;
+}
+
+export function expandTerm(overrides, termId) {
+  if (!termId || overrides[termId] === false) return overrides;
+  return { ...overrides, [termId]: false };
+}
+
 export function buildBoard(terms) {
   const slots = new Map();
   const termIds = new Set();
