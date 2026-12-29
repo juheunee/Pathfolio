@@ -48,9 +48,9 @@
 .grad-extra li small { color: #714000; font-weight: 700; }
 .grad-extra p { font-size: .9rem; color: var(--muted); }
 .grad-move summary small, .grad-move > .split p, .grad-move .callout p, .grad-move li small { font-size: .9rem; color: var(--muted); font-weight: 400; }
-.grad-move summary small { margin-left: .4rem; }
 .graduation .panel.grad-move > .grad-pair { margin-top: 1.5rem; }
 .grad-move-live { scroll-margin: 1rem; }
+.grad-move > .split p { flex: 1 1 20rem; }
 .grad-move > .split .button { flex: none; }
 .grad-move h3 { font-size: 1rem; }
 .grad-move ul { list-style: none; padding: 0; margin: .4rem 0 0; }

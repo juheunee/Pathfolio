@@ -55,10 +55,10 @@ export default function RecognitionSimulator({ roadmapId, token, onUnauthenticat
   const trackName = id => tracks.find(t => t.id === id)?.name;
 
   return <details className="panel grad-move">
-    <summary>인정 트랙 바꿔 보기{courses.length > 0 && <small> 옮길 수 있는 과목 {courses.length}개</small>}</summary>
+    <summary>인정 트랙 바꿔 보기</summary>
     <div className="split">
-      <p>두 트랙이 모두 인정하는 과목을 옮기면 졸업 요건이 어떻게 달라지는지 계산해요. 실제 인정 트랙은 바뀌지 않아요.</p>
-      {movedIds.length > 0 && <button className="button secondary" onClick={() => setMovedIds([])}>처음으로</button>}
+      <p>전공과목의 학점은 한 트랙(인정 트랙)에만 더해져요. 두 트랙이 모두 인정하는 과목을 옮기면 졸업 요건이 어떻게 달라지는지 계산해 볼 수 있어요.</p>
+      {movedIds.length > 0 && <button className="button secondary" onClick={() => setMovedIds([])}>모두 되돌리기</button>}
     </div>
     {error && <p role="alert" className="split form-error">계산하지 못했어요. {error.message}
       <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>}
@@ -98,17 +98,17 @@ function Result({ data, trackName }) {
   const from = verdictBadge(before, basis);
   const to = verdictBadge(after, basis);
   return <div className="grad-move-result">
-    <h3>{basis ? recognitionHeadline(data) : '입학년도에 맞는 기준이 없어 판단을 보류합니다'}</h3>
-    <p className="grad-verdict"><span className="grad-badge" data-tone={from.tone}>{from.label}</span>
-      {from.label !== to.label && <><span aria-label="바꾼 뒤">→</span><span className="grad-badge" data-tone={to.tone}>{to.label}</span></>}</p>
+    <h3>{basis ? recognitionHeadline(data) : '입학년도에 맞는 기준이 없어 판단을 보류해요'}</h3>
+    {from.label !== to.label && <p className="grad-verdict"><span className="grad-badge" data-tone={from.tone}>{from.label}</span>
+      <span aria-label="옮긴 뒤">→</span><span className="grad-badge" data-tone={to.tone}>{to.label}</span></p>}
     {reassigned.length > 0 && <div className="grad-auto">
       <strong>직접 옮기지 않은 계획 과목 {reassigned.length}개의 트랙도 자동으로 바뀌었어요</strong>
       <ul>{reassigned.map(r => <li key={r.itemId}><b>{r.name}</b> {trackName(r.fromTrackId)} → {trackName(r.toTrackId)}</li>)}</ul>
       <p>인정 트랙을 고르지 않은 계획 과목은 부족한 트랙에 자동으로 배정해요.
         직접 고르면 바뀌지 않아요. <Link to={'/roadmaps/' + roadmapId + '/edit'}>로드맵에서 고르기</Link></p>
     </div>}
-    {changes.length > 0 && <div className="grad-rows grad-scroll"><table aria-label="인정 트랙을 바꾸면 달라지는 졸업 요건">
-      <thead><tr>{['달라지는 요건', '필요 기준', '현재', '계획 반영', '바꾼 뒤 상태'].map(t => <th key={t}>{t}</th>)}</tr></thead>
+    {changes.length > 0 && <div className="grad-rows grad-scroll"><table aria-label="과목을 옮기면 달라지는 졸업 요건">
+      <thead><tr>{['달라지는 요건', '필요 기준', '현재', '계획 반영', '옮긴 뒤 상태'].map(t => <th key={t}>{t}</th>)}</tr></thead>
       <tbody>{changes.map(c => {
         const text = status(c.after.actual >= c.required, c.after.withPlan >= c.required);
         return <tr key={c.key} data-key={c.key}><th scope="row">{c.label}</th><td>{c.required}{unit(c.key)}</td>
