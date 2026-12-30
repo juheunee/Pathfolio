@@ -62,4 +62,68 @@ test('커뮤니티와 친구 관리 화면', async t => {
       assert.match(html, canCompare ? /시간표 비교/ : /친구 시간표/);
     }
   });
+  await t.test('네 가지 시간표 공유 상태를 텍스트 배지와 방향 문구로 구분해 표시한다', () => {
+    const cases = [
+      [{ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }, '서로 비공개', '내 시간표 비공개', '친구의 공유 대기 중'],
+      [{ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }, '나만 공유 중', '내 시간표 공유 중', '친구의 공유 대기 중'],
+      [{ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }, '친구만 공유 중', '내 시간표 비공개', '친구 공유 중'],
+      [{ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true }, '서로 공유 중', '내 시간표 공유 중', '시간표 비교 가능'],
+    ];
+    for (const [timetableSharing, badge, mineText, peerOrAccess] of cases) {
+      const html = row(FriendRow, { timetableSharing });
+      assert.match(html, new RegExp(badge));
+      assert.match(html, new RegExp(mineText));
+      assert.match(html, new RegExp(peerOrAccess));
+    }
+  });
+  await t.test('시간표 비교 보드는 공통 공강·함께 듣는 수업·겹치는 다른 수업·빈 시간표를 구분한다', async () => {
+    const { Board } = await server.ssrLoadModule('/src/pages/Timetable.jsx');
+    const { commonGaps } = await server.ssrLoadModule('/src/timetable.js');
+    const mine = {
+      academicYear: 2026, termCode: '2', coverage: 'COMPLETE', isSample: true,
+      items: [
+        { courseId: '1', courseCode: 'GEN0736', courseName: '철학의 이해', sectionId: '1', sectionNo: '01',
+          times: [{ dayOfWeek: 1, startTime: '09:00', endTime: '10:15' }] },
+        { courseId: '2', courseCode: 'GEN0738', courseName: '영어로 읽는 세계문학', sectionId: '2', sectionNo: '01',
+          times: [{ dayOfWeek: 2, startTime: '10:00', endTime: '10:50' }] },
+        { courseId: '3', courseCode: 'V020019', courseName: '컴퓨터비젼', sectionId: '7', sectionNo: '01',
+          times: [{ dayOfWeek: 1, startTime: '13:30', endTime: '14:45' }] },
+      ],
+    };
+    const friend = {
+      academicYear: 2026, termCode: '2', coverage: 'COMPLETE', isSample: true,
+      items: [
+        { courseId: '1', courseCode: 'GEN0736', courseName: '철학의 이해', sectionId: '1', sectionNo: '01',
+          times: [{ dayOfWeek: 1, startTime: '09:00', endTime: '10:15' }] },
+        { courseId: '2', courseCode: 'GEN0738', courseName: '영어로 읽는 세계문학', sectionId: '3', sectionNo: '02',
+          times: [{ dayOfWeek: 2, startTime: '13:00', endTime: '13:50' }] },
+        { courseId: '4', courseCode: 'GEN0924', courseName: '한성 이마기난스', sectionId: '8', sectionNo: '01',
+          times: [{ dayOfWeek: 1, startTime: '13:30', endTime: '14:45' }] },
+      ],
+    };
+    const access = { sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true };
+    const result = commonGaps(mine, friend, access);
+    const overlay = renderToStaticMarkup(h(Board, {
+      mine, friend, access, result, view: { mode: 'overlay' }, setView: () => {}, peerLabel: '사용자 1',
+    }));
+    assert.match(overlay, /가장 긴 공통 공강/);
+    assert.match(overlay, /함께 듣는 수업 \(같은 분반\)/);
+    assert.match(overlay, /다른 분반/);
+    assert.match(overlay, /data-overlap="true"/);
+    assert.match(overlay, /요일별 공통 공강/);
+
+    const side = renderToStaticMarkup(h(Board, {
+      mine, friend, access, result, view: { mode: 'side' }, setView: () => {}, peerLabel: '사용자 1',
+    }));
+    assert.match(side, /내 시간표/);
+    assert.match(side, /사용자 1 시간표/);
+    assert.match(side, /3과목/);
+
+    const emptyBoard = renderToStaticMarkup(h(Board, {
+      mine: { academicYear: 2026, termCode: '2', coverage: 'EMPTY', isSample: true, items: [] },
+      friend: null, access: null, result: null, view: { mode: 'mine' }, setView: () => {},
+    }));
+    assert.match(emptyBoard, /등록된 수업이 없어요/);
+    assert.match(emptyBoard, /표시할 수업이 없어요/);
+  });
 });

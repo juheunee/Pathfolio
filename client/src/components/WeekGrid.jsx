@@ -1,6 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { clock, days, lanes, range, windowRule } from '../timetable.js';
 
+const ownerText = {
+  나: '내 수업',
+  친구: '친구 수업',
+  함께: '함께 듣는 수업 (같은 분반)',
+};
+
 function Lesson({ block, close }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -9,11 +15,23 @@ function Lesson({ block, close }) {
     return () => dialog.close();
   }, []);
   const { item, owner } = block;
+  const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
   return <dialog ref={ref} className="tt-detail" aria-labelledby="lesson-title" onCancel={close}>
-    <span>{owner} 수업 · {item.courseCode} · {item.sectionNo}분반</span>
+    <div className="tt-detail-meta">
+      <span className={'tt-owner-badge ' + kind}>{ownerText[owner] ?? owner + ' 수업'}</span>
+      <span className="tt-detail-code">{item.courseCode} · {item.sectionNo}분반</span>
+    </div>
     <h2 id="lesson-title">{item.courseName}</h2>
-    {item.times.map((time, i) => time && <p key={i}>{days[time.dayOfWeek - 1]}요일　{time.startTime}–{time.endTime}</p>)}
-    <button className="button" onClick={close}>닫기</button>
+    {owner === '함께' && <p className="tt-detail-note">두 사람 모두 같은 분반으로 수강 중인 수업이에요.</p>}
+    <ul className="tt-detail-times">
+      {item.times.map((time, i) => time && <li key={i}>
+        <strong>{days[time.dayOfWeek - 1]}요일</strong>
+        <span>{time.startTime}–{time.endTime}</span>
+      </li>)}
+    </ul>
+    <div className="friend-actions friend-dialog-actions">
+      <button type="button" className="button" onClick={close}>닫기</button>
+    </div>
   </dialog>;
 }
 
@@ -29,14 +47,28 @@ function Day({ day, blocks, gaps, selected, start, inspect }) {
     </div>)}
     {lanes(blocks.filter(b => b.day === day)).map((b, i) => {
       const { item, owner } = b;
-      const label = owner + ' · ' + item.courseName + ' ' + item.sectionNo + '분반 · ' + days[day - 1] + ' ' + range(b);
+      const overlap = b.columns > 1;
+      const label = (ownerText[owner] ?? owner) + ' · ' + item.courseName + ' ' + item.sectionNo + '분반 · ' +
+        days[day - 1] + ' ' + range(b) + (overlap ? ' · 동시간대 겹침' : '');
       const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
-      return <button key={i} className={'tt-class ' + kind + (b.columns > 1 ? ' narrow' : '')}
+      const durationMin = b.end - b.start;
+      const tall = durationMin >= 70;
+      const short = durationMin < 65;
+      return <button key={i} type="button"
+        className={'tt-class ' + kind + (overlap ? ' narrow overlap' : '') + (short ? ' short' : '')}
+        data-overlap={overlap ? 'true' : undefined}
         aria-label={label} title={label} aria-haspopup="dialog" onClick={() => inspect(b)}
-        style={{ ...position(b), left: b.column * 100 / b.columns + '%', width: 100 / b.columns + '%' }}>
-        <strong>{owner} · {item.courseName}</strong>
-        <small>{clock(b.start)}<wbr />–{clock(b.end)}</small>
-        {b.end - b.start >= 70 && b.columns === 1 && <small>{item.sectionNo}분반</small>}
+        style={{
+          ...position(b),
+          left: `calc(${b.column * 100 / b.columns}% + 1px)`,
+          width: `calc(${100 / b.columns}% - 2px)`,
+        }}>
+        <span className="tt-class-top">
+          <span className="tt-owner">{owner}</span>
+          <strong className="tt-course-name">{item.courseName}</strong>
+        </span>
+        <small className="tt-time">{clock(b.start)}–{clock(b.end)}</small>
+        {tall && !overlap && <small className="tt-sec">{item.sectionNo}분반</small>}
       </button>;
     })}
   </div>;
@@ -50,17 +82,24 @@ export default function WeekGrid({ groups, gaps, selected }) {
   const columns = [...windowRule.weekdays, ...[6, 7].filter(d => blocks.some(b => b.day === d))];
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   return <>
-    <div className="tt-scroll" role="region" tabIndex={0} aria-label="주간 시간표, 가로 스크롤 가능">
-      <div className="tt-grids" style={{ '--days': columns.length, '--groups': groups.length }}>
-        {groups.map(group => <section key={group.title} className="tt-grid" aria-label={group.title}>
-          {groups.length > 1 && <h3>{group.title}</h3>}
-          <div className="tt-line tt-labels"><span>시간</span>{columns.map(d => <span key={d}>{days[d - 1]}</span>)}</div>
-          <div className="tt-line">
-            <div className="tt-axis">{hours.map(h => <span key={h}>{clock(h * 60)}</span>)}</div>
-            {columns.map(day => <Day key={day} day={day} blocks={group.blocks} gaps={gaps}
-              selected={selected} start={first * 60} inspect={setDetail} />)}
-          </div>
-        </section>)}
+    <div className="tt-scroll-wrap">
+      <p className="tt-scroll-hint" aria-hidden="true">좌우로 밀어 전체 요일을 확인하세요 ↔</p>
+      <div className="tt-scroll" role="region" tabIndex={0} aria-label="주간 시간표, 가로 스크롤 가능">
+        <div className="tt-grids" style={{ '--days': columns.length, '--groups': groups.length }}>
+          {groups.map(group => <section key={group.key ?? group.title}
+            className={'tt-grid' + (group.key ? ' is-' + group.key : '')} aria-label={group.title}>
+            {groups.length > 1 && <h3 className="tt-grid-head">
+              <span>{group.title}</span>
+              {group.count != null && <small>{group.count}과목</small>}
+            </h3>}
+            <div className="tt-line tt-labels"><span>시간</span>{columns.map(d => <span key={d}>{days[d - 1]}</span>)}</div>
+            <div className="tt-line">
+              <div className="tt-axis">{hours.map(h => <span key={h}>{clock(h * 60)}</span>)}</div>
+              {columns.map(day => <Day key={day} day={day} blocks={group.blocks} gaps={gaps}
+                selected={selected} start={first * 60} inspect={setDetail} />)}
+            </div>
+          </section>)}
+        </div>
       </div>
     </div>
     {detail && <Lesson block={detail} close={() => setDetail(null)} />}

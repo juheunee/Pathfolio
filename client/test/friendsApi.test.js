@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeRelation, comparison, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, validCode } from '../src/friendsApi.js';
+import { changeRelation, comparison, countLabel, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
 
 const auth = { token: 'test' };
 const code = 'aZ_-'.repeat(5) + '01';
@@ -64,6 +64,23 @@ test('공유 방향별 문구와 서버 비교 가능 플래그', () => {
   assert.match(state(false, true), /내 시간표/);
   assert.match(state(true, true, true), /비교 가능/);
   assert.doesNotMatch(state(true, true), /비교 가능/);
+
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }).badge, '서로 비공개');
+  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }).badge, '나만 공유 중');
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }).badge, '친구만 공유 중');
+  const mutual = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true });
+  assert.equal(mutual.badge, '서로 공유 중');
+  assert.equal(mutual.mineLabel, '내 시간표 공유 중');
+  assert.equal(mutual.peerLabel, '친구 공유 중');
+  assert.equal(mutual.accessLabel, '시간표 비교 가능');
+  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false }).accessLabel, '시간표 조회 불가');
+
+  assert.equal(countLabel(null), '');
+  assert.equal(countLabel({ items: [], loading: false, error: '' }), '');
+  assert.equal(countLabel({ items: [{ id: '1' }], loading: true, error: '' }), '');
+  assert.equal(countLabel({ items: [{ id: '1' }], loading: false, error: 'err' }), '');
+  assert.equal(countLabel({ items: [{ id: '1' }, { id: '2' }], nextCursor: null, loading: false, error: '' }), '2');
+  assert.equal(countLabel({ items: [{ id: '1' }], nextCursor: '1', loading: false, error: '' }), '1+');
 });
 
 test('관계 ID로 공유 상태를 확인하고 저장 실패를 호출자에게 전달한다', async t => {
