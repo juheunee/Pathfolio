@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { creditDisplay, getAcademicProgress } from '../academicProgress.js';
 import { getAcademicRecords, getExtracurricularRecords } from '../api.js';
 import { academicView, activityView, amount } from '../academicRecords.js';
 import PageTitle from '../components/PageTitle.jsx';
@@ -8,6 +10,8 @@ import ActivityRecords from '../components/ActivityRecords.jsx';
 import SemesterReflection from '../components/SemesterReflection.jsx';
 import './academic.css';
 
+
+const identity = data => data;
 
 function useLedger(token, onUnauthenticated, request, transform) {
   const [state, setState] = useState({});
@@ -34,38 +38,70 @@ function LedgerStatus({ label, ledger }) {
   </div> : <p role="status">{label} 내역을 불러오는 중입니다.</p>;
 }
 
+function CreditProgress({ progress, total }) {
+  const { map, report } = progress.data ?? {};
+  if (!progress.data) return <LedgerStatus label="학점 기준" ledger={progress} />;
+  if (!map) return <p>로드맵을 만들면 트랙별 이수 기준을 비교할 수 있어요. <Link to="/roadmaps">내 로드맵으로</Link></p>;
+  const rows = report.creditsByCategory;
+  if (!total) return <p role="status">적용할 졸업 학점 기준을 확인할 수 없습니다.</p>;
+  return <>
+    <div className="credit-heading">
+      <h2>취득 학점 <strong>{total.actual} / {total.required}학점</strong></h2>
+      <span>{total.percent}% 이수 · {total.left}학점 남음</span>
+      <Link className="button secondary" to={'/graduation?roadmapId=' + map.id}>졸업 시뮬레이션</Link>
+    </div>
+    <progress aria-label="졸업 기준 대비 취득 학점" max={total.required} value={Math.min(total.actual, total.required)} />
+    <div className="credit-areas">
+      {rows.filter(r => ['MAJOR_CREDITS', 'LIBERAL_CREDITS'].includes(r.key)).map(row => {
+        const area = creditDisplay(row);
+        return area && <span key={row.key}>{row.label} <b>{area.actual} / {area.required}</b>
+          {area.left > 0 && <em> {area.left}학점 부족</em>}</span>;
+      })}
+      <span>일반선택 <b>{amount(report.generalElective?.actual, '학점')}</b></span>
+    </div>
+    <p className="ledger-hint">{map.isRepresentative ? '대표 로드맵' : '로드맵'} ‘{map.title}’ 기준 · 수강 중인 학점과 계획은 취득 학점에서 제외됩니다.</p>
+  </>;
+}
+
 export default function Academic({ profile, token, onUnauthenticated }) {
   const academic = useLedger(token, onUnauthenticated, getAcademicRecords, academicView);
   const activity = useLedger(token, onUnauthenticated, getExtracurricularRecords, activityView);
+  const progress = useLedger(token, onUnauthenticated, getAcademicProgress, identity);
   const [tab, setTab] = useState('course');
   const [opened, setOpened] = useState(false);
   const showReflection = profile.role === 'STUDENT';
   const summary = academic.data?.summary;
-  const sample = profile.isSample || academic.data?.sample || activity.data?.sample;
+  const sample = profile.isSample || academic.data?.sample || activity.data?.sample || progress.data?.report?.basis?.isSample;
+  const report = progress.data?.report;
+  const total = report?.basis && creditDisplay(report.creditsByCategory.find(row => row.key === 'TOTAL_CREDITS'));
   const metrics = [
-    ['총 취득 학점', summary?.credits, '학점'],
     ['이수 완료', summary?.earned, '과목'],
-    ['수강 중', summary?.taking, '과목'],
+    ['수강 중', summary?.taking, '과목', report?.inProgressCredits],
     ['재수강 중', summary?.retaking, '과목'],
     ['비교과 인정', activity.data?.points.recognized, 'pt'],
   ];
 
+  if (!total || (summary?.credits != null && summary.credits !== total.actual)) {
+    metrics.unshift(['원장 취득 학점', summary?.credits, '학점']);
+  }
+
   return <div className="academic">
     <PageTitle title="학업 현황">
       <span className="badge">{tab === 'reflection' ? '나만 보기' : '조회 전용'}</span>
+      {sample && <span className="ledger-hint">시연용 가상 자료 · 공식 졸업 판정 아님</span>}
     </PageTitle>
-    {sample && <p className="sample-notice"><span className="badge amber">예시</span> 시연용 가상 정보가 포함되어 있습니다. 학교의 공식 학사 판정에 사용할 수 없습니다.</p>}
     {tab !== 'reflection' && <>
-      <ProfileStrip profile={profile} />
       <section className="panel" aria-label="전체 학업 요약">
+        <CreditProgress progress={progress} total={total} />
         <dl className="ledger-summary">
-          {metrics.map(([label, value, unit]) => <div key={label}>
-            <dt>{label}</dt><dd>{amount(value)} {Number.isFinite(value) && <small>{unit}</small>}</dd>
+          {metrics.map(([label, value, unit, credits]) => <div key={label}>
+            <dt>{label}</dt><dd>{amount(value)} {Number.isFinite(value) && <small>{unit}</small>}{Number.isFinite(credits) && <small> · {credits}학점</small>}</dd>
           </div>)}
         </dl>
-        <p className="ledger-hint">전체 원장 기준입니다. 수강 중과 재수강 중은 따로 집계하며, 로드맵 계획과 완료 표시는 취득 학점에 포함하지 않습니다.</p>
+        {!total && <p className="ledger-hint">수강 중인 학점과 계획은 취득 학점에서 제외됩니다.</p>}
         {academic.data && summary?.credits == null && <p role="status">과목별 확정 정보가 부족해 일부 합계를 표시할 수 없습니다.</p>}
       </section>
+      <details className="academic-profile"><summary>학적과 실제 트랙 확인</summary><ProfileStrip profile={profile} /></details>
     </>}
     <LedgerStatus label="교과" ledger={academic} />
     <LedgerStatus label="비교과" ledger={activity} />

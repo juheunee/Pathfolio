@@ -103,7 +103,11 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
     </div>;
   }
 
-  return <div className="public-explore">
+  const publicDetail = !admin && !friendsOnly;
+  const importButton = maps && !maps.some(m => m.id === id) && <button className="button"
+    onClick={() => setSelection({})}>{publicDetail ? '로드맵 전체 가져오기' : '내 로드맵으로 가져오기'}</button>;
+
+  return <div className={publicDetail ? 'public-explore public-read' : 'public-explore'}>
     {!admin && <Link to={back} state={backState}>← {backLabel}</Link>}
     <PageTitle title={map?.title || '공개 로드맵 상세'}>{admin
       ? <div className="title-actions">
@@ -113,7 +117,9 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
         }} />}
         <Link to={back} className="button secondary">{backLabel}</Link>
       </div>
-      : <span className="badge">읽기 전용</span>}</PageTitle>
+      : <span className="badge">읽기 전용</span>}
+      {publicDetail && map && !error && importButton}
+    </PageTitle>
     {notice && <p role="status" className="callout">{notice}</p>}
     {error ? <section className="panel" role="alert"><p>{error}</p>
       {error !== unavailable && <button className="button secondary" onClick={() => {
@@ -123,9 +129,8 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
       <section className="panel shared-summary"><MapInfo map={map} detail /></section>
       {listError && <p role="alert">내 로드맵 목록을 불러오지 못했습니다. <button className="button secondary"
         onClick={() => { setListError(false); setListRetry(n => n + 1); }}>다시 조회</button></p>}
-      {maps && !maps.some(m => m.id === id) && <div className="actions">
-        <button className="button" onClick={() => setSelection({})}>내 로드맵으로 가져오기</button>
-      </div>}
+      {!publicDetail && importButton && <div className="actions">{importButton}</div>}
+      {publicDetail && importButton && <p className="public-import-hint">전체는 비공개로 복사됩니다. 한 장만 가져오려면 학기별 카드를 선택하세요.</p>}
       <RoadmapBoard terms={map.terms} {...(canImport ? { onInspect: setSelection } : { token, onUnauthenticated })} />
       {selection && <ImportDialog {...{ map, maps, selection, refresh }} auth={{ token, onUnauthenticated }} onClose={closeImport} />}
       <CareerTimeline goals={map.milestones} />

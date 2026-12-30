@@ -30,9 +30,8 @@ export default function PublicRoadmaps({ token, onUnauthenticated }) {
     setParams(publicFilters(next));
   }
 
-  return <div className="public-explore">
+  return <div className="public-explore public-browse">
     <PageTitle title="공개 로드맵" />
-    <p>희망 직무와 트랙 조합으로 다른 사람의 학기별 계획과 졸업 후 진로를 살펴보세요.</p>
     <Filters {...{ filters, change, auth }} />
     <Results key={token + ':' + query} {...{ query, auth, position }} change={change} />
   </div>;
@@ -137,7 +136,11 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
 
   return <>
     <div className="split public-sort">
-      <div><h2>로드맵 둘러보기</h2><small>추천순은 관리자가 추천한 로드맵부터 보여드려요. 가져오기 수는 로드맵 전체와 카드 한 장을 가져온 횟수의 합계예요.</small></div>
+      <div>
+        <h2>탐색 결과 <small aria-live="polite">{page.count > 0 && (page.next ? '불러온 ' : '') + page.items.length + '개'}</small></h2>
+        <small>{filters.get('sort') === 'IMPORTS' ? '전체와 카드 가져오기를 합산합니다.'
+          : !filters.has('sort') && '관리자 추천을 먼저 표시합니다.'}</small>
+      </div>
       <select aria-label="정렬" value={filters.get('sort') || 'RECOMMENDED'} onChange={e => change('sort', e.target.value)}>
         <option value="RECOMMENDED">추천순</option>
         <option value="RECENT">최신순</option>
