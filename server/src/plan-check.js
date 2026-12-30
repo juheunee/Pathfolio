@@ -1,5 +1,5 @@
 // 로드맵 교과 카드 배치 검사(ROAD-02). 배치 전 확인(plan-check)과 카드 저장이 같은 규칙을 쓴다
-// - 막음: 그 학기에 열리지 않는 과목, 같은 로드맵 안 중복, 이미 이수했거나 수강 중인 과목(C+ 이하는 재수강 표시 시 허용)
+// - 막음: 그 학기에 열리지 않는 과목, 같은 로드맵 안 중복(재수강 카드는 다른 재수강 카드만), 이미 이수했거나 수강 중인 과목(C+ 이하는 재수강 표시 시 허용)
 // - 경고: 학기 학점 상한 초과, 그 학기의 개설 기록 없음
 // 학점 상한 초과를 막을지는 학교 확인 전이라 경고만 한다(AGENTS.md: 모호한 상한 규칙은 차단 정책을 새로 만들지 않음)
 import { badRequest, conflict, unprocessable } from "./errors.js";
@@ -222,9 +222,10 @@ export async function checkCoursePlacement(conn, { roadmapId, accountId, termId,
       ).rows.map((r) => r.credits)
     : [];
 
+  // 재수강 카드는 처음 수강한 카드와 같은 과목이라 다른 재수강 카드만 중복으로 봄
   const duplicate = (
     await conn.execute(
-      `SELECT 1 FROM roadmap_items WHERE roadmap_id = :roadmapId AND course_id = :courseId AND id <> :exclude`,
+      `SELECT 1 FROM roadmap_items WHERE roadmap_id = :roadmapId AND course_id = :courseId AND id <> :exclude${isRetake ? " AND is_retake = TRUE" : ""}`,
       { roadmapId, courseId, exclude },
     )
   ).rows.length > 0;

@@ -297,6 +297,17 @@ test("plan-check 와 카드 저장: 개설 학기, 이수 기록, 재수강, 중
   const retake = await addCourse(enrolled, roadmap.id, y1t2, "V020010", true);
   assert.equal(retake.status, 201);
   assert.equal(retake.body.isRetake, true);
+  // 같은 과목 재수강 카드는 하나만
+  assert.equal((await addCourse(enrolled, roadmap.id, y1t2, "V020010", true)).status, 409);
+
+  // 처음 수강한 카드가 있는 로드맵에도 재수강 카드를 넣을 수 있음(시연 계정 대표 로드맵의 2025-2 알고리즘 C+)
+  const mine = (await api(enrolled, "GET", "/roadmaps")).body.items.find((r) => r.isRepresentative);
+  const detail = (await api(enrolled, "GET", `/roadmaps/${mine.id}`)).body;
+  const original = detail.terms.flatMap((t) => t.items).find((i) => i.courseId === String(course.V020010));
+  assert.equal(original?.isRetake, false);
+  const later = await addCourse(enrolled, mine.id, termOf(detail, 4, "2"), "V020010", true);
+  assert.equal(later.status, 201);
+  assert.equal((await api(enrolled, "DELETE", `/roadmaps/${mine.id}/items/${later.body.id}`)).status, 204);
 
   // 처음 듣는 과목은 저장, 같은 로드맵에 다시 넣으면 409
   const first = await addCourse(enrolled, roadmap.id, y1t2, "V020016");
