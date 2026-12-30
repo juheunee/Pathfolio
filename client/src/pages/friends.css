@@ -118,11 +118,7 @@
 }
 .friend-switch span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: white; }
 .friend-switch[aria-checked="true"] span { background: var(--blue); justify-content: flex-end; }
-.community .friend-manage-actions .friend-danger-link {
-  color: var(--muted); font-size: .84rem; font-weight: 600;
-}
-.community .friend-manage-actions .friend-danger-link:hover,
-.community .friend-manage-actions .friend-danger-link:focus-visible { color: #9b1c1c; }
+.friend-manage-actions .cm-danger { font-size: .88rem; }
 .friend-roadmaps .public-author > :last-child { margin-left: 0; }
 .friend-actions button:disabled { opacity: .6; }
 .button.friend-remove { background: #a62121; border-color: #a62121; }

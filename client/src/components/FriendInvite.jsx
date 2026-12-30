@@ -67,8 +67,8 @@ function MyCode({ auth }) {
       {invite ? '코드가 만료됐어요. 새 코드를 발급해 주세요.' : '아직 발급된 코드가 없어요. 버튼을 눌러 초대 코드를 생성해 보세요.'}
     </p>}
     <div className="friend-actions">
-      {active && <button type="button" className="button" disabled={busy} onClick={copy}>코드 복사</button>}
-      <button type="button" className={active ? 'button secondary' : 'button'} disabled={busy} onClick={issue}>
+      {active && <button type="button" className="button secondary" disabled={busy} onClick={copy}>코드 복사</button>}
+      <button type="button" className="button secondary" disabled={busy} onClick={issue}>
         {busy ? '확인 중…' : active ? '코드 재확인' : invite ? '새 코드 발급' : '초대 코드 발급'}
       </button>
     </div>

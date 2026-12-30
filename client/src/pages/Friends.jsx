@@ -64,7 +64,7 @@ export function FriendRow({ item, disabled, busy, act, viewerId }) {
     </div>
     <div className="friend-controls">
       <div className="friend-actions friend-primary-actions">
-        {state.canView && !disabled && <Link className={state.canCompare ? 'button' : 'button secondary'}
+        {state.canView && !disabled && <Link className="button secondary"
           to={'/community/friends/' + item.id + '/timetable'}>
           {state.canCompare ? '시간표 비교' : '친구 시간표'}
         </Link>}
@@ -77,8 +77,8 @@ export function FriendRow({ item, disabled, busy, act, viewerId }) {
           onClick={() => act(item, state.sharingWithFriend ? 'OFF' : 'ON')}>
           {busy ? '변경 중…' : '내 시간표 공유'}<span />
         </button>
-        <button type="button" className="cm-link friend-danger-link" disabled={disabled}
-          onClick={() => act(item, 'REMOVE')}>친구 삭제</button>
+        <button type="button" className="cm-link cm-danger" aria-label={user.label + ' 친구 삭제'} disabled={disabled}
+          onClick={() => act(item, 'REMOVE')}>삭제</button>
       </div>
     </div>
   </li>;
@@ -152,28 +152,26 @@ export default function Friends({ auth, viewerId }) {
     };
   }, []);
 
-  useEffect(() => {
-    setDialog(null);
-    setProblem('');
-    if (view !== 'add') {
-      load(view);
-      if (view === 'friends') load('received', null, true);
-    }
+  // 받은 요청 건수는 모든 탭에 표시하므로 어느 탭에서든 함께 조회
+  const refresh = useCallback(() => {
+    if (view !== 'add') load(view);
+    if (view !== 'received') load('received', null, true);
   }, [view, load]);
 
   useEffect(() => {
-    if (view === 'add') return;
-    return refreshOnFocus(window, () => {
-      if (!actionController.current) {
-        load(view);
-        if (view === 'friends') load('received', null, true);
-      }
-    });
-  }, [view, load]);
+    setDialog(null);
+    setProblem('');
+    refresh();
+  }, [refresh]);
+
+  useEffect(() => refreshOnFocus(window, () => {
+    if (!actionController.current) refresh();
+  }), [refresh]);
 
   function invalidate() {
     Object.values(controllers.current).forEach(c => c.abort());
     setLists({});
+    load('received', null, true);
   }
 
   function openList(name, message = '') {
@@ -243,17 +241,13 @@ export default function Friends({ auth, viewerId }) {
       </div>
       <div className="friend-actions">
         <Link className="button secondary" to="/community/friends/timetable">내 시간표</Link>
-        <button type="button" className="button" disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
+        <button type="button" className={'button' + (view === 'received' || view === 'add' ? ' secondary' : '')} disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
       </div>
     </header>
     <div className="friend-tabs" role="group" aria-label="친구 목록 선택">
-      {['friends', 'received', 'sent'].map(name => {
-        const badge = countLabel(lists[name]);
-        return <button key={name} type="button" disabled={busy}
-          aria-pressed={name === view} onClick={() => openList(name)}>{views[name]}{badge && <span
-            className={'friend-tab-count' + (name === 'received' ? ' is-alert' : '')}
-            aria-label={badge + '건'}>{badge}</span>}</button>;
-      })}
+      {['friends', 'received', 'sent'].map(name => <button key={name} type="button" disabled={busy}
+        aria-pressed={name === view} onClick={() => openList(name)}>{views[name]}{name === 'received' && receivedCount && <span
+          className="friend-tab-count is-alert" aria-label={receivedCount + '건'}>{receivedCount}</span>}</button>)}
     </div>
     {view === 'friends' && receivedCount && !notice && <div className="friend-pending-banner" role="status">
       <span>확인할 받은 친구 요청이 <strong>{receivedCount}건</strong> 있어요.</span>
@@ -279,7 +273,7 @@ export default function Friends({ auth, viewerId }) {
             {view === 'friends' ? <>
               <strong>아직 등록된 친구가 없어요.</strong>
               <p>초대 코드를 주고받아 친구를 추가하면 시간표 비교와 친구 공개 로드맵을 이용할 수 있어요.</p>
-              <button type="button" className="button" onClick={() => openList('add')}>친구 추가</button>
+              <button type="button" className="button secondary" onClick={() => openList('add')}>친구 추가</button>
             </> : view === 'received' ? <>
               <strong>받은 친구 요청이 없어요.</strong>
               <p>내 초대 코드를 공유하면 친구가 요청을 보낼 수 있어요.</p>
