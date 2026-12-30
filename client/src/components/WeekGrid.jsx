@@ -35,7 +35,7 @@ function Lesson({ block, close }) {
   </dialog>;
 }
 
-function Day({ day, blocks, gaps, selected, start, inspect }) {
+function Day({ day, blocks, gaps, selected, start, inspect, showOwner }) {
   const position = slot => ({
     top: (slot.start - start) + 'px',
     height: (slot.end - slot.start) + 'px',
@@ -64,7 +64,7 @@ function Day({ day, blocks, gaps, selected, start, inspect }) {
           width: `calc(${100 / b.columns}% - 2px)`,
         }}>
         <span className="tt-class-top">
-          <span className="tt-owner">{owner}</span>
+          {showOwner && <span className="tt-owner">{owner}</span>}
           <strong className="tt-course-name">{item.courseName}</strong>
         </span>
         <small className="tt-time">{clock(b.start)}–{clock(b.end)}</small>
@@ -96,7 +96,7 @@ export default function WeekGrid({ groups, gaps, selected }) {
             <div className="tt-line">
               <div className="tt-axis">{hours.map(h => <span key={h}>{clock(h * 60)}</span>)}</div>
               {columns.map(day => <Day key={day} day={day} blocks={group.blocks} gaps={gaps}
-                selected={selected} start={first * 60} inspect={setDetail} />)}
+                selected={selected} start={first * 60} inspect={setDetail} showOwner={group.key === 'overlay'} />)}
             </div>
           </section>)}
         </div>
