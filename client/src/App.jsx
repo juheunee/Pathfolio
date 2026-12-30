@@ -24,6 +24,7 @@ import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
 import Icon from './components/Icon.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
+import ScreenSearch from './components/ScreenSearch.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
@@ -59,6 +60,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     <header className="site-header">
       <Link to={admin ? '/admin' : '/'} className="brand"><span aria-hidden="true">P</span> Pathfolio</Link>
       <span>{profile.displayName}</span>
+      <ScreenSearch role={profile.role} />
       <button type="button" className="button secondary logout" onClick={() => {
         onLogout();
         navigate('/login', { replace: true });
