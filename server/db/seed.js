@@ -77,6 +77,14 @@ async function insertMany(table, rows) {
 }
 
 try {
+  // 최초 시드만 상호 공유 예시를 만든다. 재적재 시 철회·삭제·재등록한 관계를 새 동의로 간주하지 않는다.
+  const [previous] = (await conn.execute(`
+    SELECT f.requester_timetable_term AS "enrolled", f.addressee_timetable_term AS "freshman"
+      FROM accounts a
+      LEFT JOIN accounts b ON b.login_id = 'demo-freshman' AND b.is_sample = TRUE
+      LEFT JOIN friendships f ON f.requester_id = a.id AND f.addressee_id = b.id AND f.status = 'ACCEPTED'
+     WHERE a.login_id = 'demo-enrolled' AND a.is_sample = TRUE`)).rows;
+
   // 0) 기존 행 삭제. 번호(id)를 되돌리는 ALTER TABLE 은 삭제까지 자동 커밋하므로 쓰지 않음
   for (const table of TABLES) {
     await conn.execute(`DELETE FROM ${table}`);
@@ -406,8 +414,23 @@ try {
   await insertMany("milestones", allRoadmaps.flatMap((r, n) => r.milestones.map(([year, kind, title, memo], i) => (
     { roadmap_id: roadmapIds[n], year_after_graduation: year, kind, title, memo: memo ?? null, sort_order: i }))));
 
-  // 12) 친구 관계(가상): 재학생과 신입생이 수락된 친구라 신입생은 재학생의 FRIENDS 로드맵 열람 가능
-  await insert("friendships", { requester_id: account["demo-enrolled"], addressee_id: account["demo-freshman"], status: "ACCEPTED" });
+  // 12) 가상 학생만 사용한다. 수락과 시간표 공유는 별개이며 대기 요청에는 동의를 넣지 않는다.
+  const enrolled = account["demo-enrolled"];
+  const term = "2026-2";
+  await conn.execute(`
+    INSERT INTO friendships (requester_id, addressee_id, status,
+      requester_timetable_term, requester_timetable_at, addressee_timetable_term, addressee_timetable_at)
+    VALUES (:enrolled, :freshman, 'ACCEPTED',
+      :sent, CASE WHEN :sent IS NOT NULL THEN SYSTIMESTAMP END,
+      :received, CASE WHEN :received IS NOT NULL THEN SYSTIMESTAMP END)`, {
+    enrolled, freshman: account["demo-freshman"],
+    sent: !previous || previous.enrolled === term ? term : null,
+    received: !previous || previous.freshman === term ? term : null,
+  });
+  await insertMany("friendships", [
+    { requester_id: account["sample-013"], addressee_id: enrolled, status: "PENDING" },
+    { requester_id: enrolled, addressee_id: account["sample-019"], status: "PENDING" },
+  ]);
 
   // 13) 비교과 활동(가상). 재학생은 학기당 200pt 상한과 이월(2024-2 의 합계 250pt), 두 계정 모두 800pt 달성
   //     { 계정: { "연도-학기": [프로그램 이름] } }, 포인트는 프로그램에 정한 값
@@ -482,7 +505,7 @@ try {
     `시드 완료: 계정 ${accounts.length}개(가상 ${dummy.accounts.length}명 별도), 학부 ${Object.keys(department).length}개, 트랙 ${data.tracks.length}개, ` +
       `과목 ${data.courses.length}개, 인정 규칙 ${data.rules.length}개, 졸업 요건 ${requirements.length}줄, ` +
       `이수 내역 ${records.length}개, 비교과 활동 ${pointRecords.length}개, 비교과 프로그램 ${Object.keys(program).length}개, ` +
-      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 친구 관계 1쌍, 학사일정 ${events.length}개`,
+      `직무 ${Object.keys(job).length}개, 로드맵 ${allRoadmaps.length}개(시연 ${demoRoadmaps.length}개), 수락 친구 1쌍, 대기 요청 2건, 학사일정 ${events.length}개`,
   );
 } catch (e) {
   await conn.rollback();
