@@ -63,6 +63,48 @@ const flags = (out, incoming) => ({
   sharingWithFriend: out, sharedByFriend: incoming, canView: incoming, canCompare: out && incoming,
 });
 
+test("재학생 시연 관계는 수락 1쌍과 양방향 대기 요청을 구분하고 공유 설정에 맞게 조회된다", async () => {
+  const incoming = await sample("sample-013");
+  const outgoing = await sample("sample-019");
+  const pairs = await query(
+    `SELECT id AS "id", requester_id AS "sender", addressee_id AS "receiver", status AS "status",
+            requester_timetable_term AS "sent", addressee_timetable_term AS "received",
+            requester_timetable_at AS "sentAt", addressee_timetable_at AS "receivedAt"
+       FROM friendships WHERE (requester_id = :me AND addressee_id IN (:freshman, :outgoing))
+          OR (requester_id = :incoming AND addressee_id = :me)`,
+    { me: a.id, freshman: c.id, outgoing: outgoing.id, incoming: incoming.id });
+  assert.equal(pairs.length, 3);
+  for (const [view, peer] of [["received", incoming], ["sent", outgoing]]) {
+    const row = pairs.find(r => r.sender === peer.id || r.receiver === peer.id);
+    assert.equal(row.status, "PENDING");
+    assert.deepEqual([row.sent, row.received, row.sentAt, row.receivedAt], [null, null, null, null]);
+    const { items } = await api(a, "/me/friends?view=" + view);
+    const request = items.find(i => i.id === String(row.id));
+    assert.equal(request.user.id, String(peer.id));
+    assert.equal(request.canAccept, view === "received");
+    assert.equal(request.canCancel, view === "sent");
+    assert.ok(!("timetableSharing" in request));
+    await api(a, friend(row.id), 404);
+  }
+
+  // 기존 비공개 DB에서 전체 시드를 다시 실행해도 철회한 방향은 꺼져 있다.
+  const pair = pairs.find(r => r.receiver === c.id);
+  assert.equal(pair.status, "ACCEPTED");
+  for (const [viewer, sent, received, time, count] of [
+    [a, pair.sent, pair.received, pair.sentAt, 4],
+    [c, pair.received, pair.sent, pair.receivedAt, 6],
+  ]) {
+    assert.ok(sent === null || (sent === "2026-2" && time));
+    const access = await api(viewer, settings(pair.id));
+    assert.deepEqual(access, { friendshipId: String(pair.id), ...term, ...flags(!!sent, !!received) });
+    const table = await api(viewer, friend(pair.id), received ? 200 : 404);
+    if (received) {
+      assert.equal(table.coverage, "COMPLETE");
+      assert.equal(table.items.length, count);
+    }
+  }
+});
+
 test("시연 3명의 실제 저장 시간·기존 과목·분반·학기·요일과 비중첩을 확인한다", async () => {
   const [mine, other, freshman] = await Promise.all([a, b, c].map((u) => api(u, own)));
   for (const [user, table, count] of [[a, mine, 6], [b, other, 4], [c, freshman, 4]]) {
