@@ -101,7 +101,7 @@ export default function TrackCompare({ token, onUnauthenticated }) {
       {saving.status === 'error' && <p role="alert" className="form-error">{saving.message}</p>}
       {[result.first, result.second].some(s => s.track.department.name === '컴퓨터공학부') && <p className="callout">
         컴퓨터공학부 트랙은 23학번부터 <strong>모바일소프트웨어·빅데이터는 컴퓨터프로그래밍(CTE0001)</strong>,{' '}
-        <strong>웹공학·디지털콘텐츠·가상현실은 웹프로그래밍기초(CTE0002)</strong>를 B0 이상 받아야 고를 수 있어요(학업이수가이드 37쪽).
+        <strong>웹공학·디지털콘텐츠·가상현실은 웹프로그래밍기초(CTE0002)</strong>를 B0 이상 받아야 고를 수 있어요(학업이수가이드 기준).
       </p>}
 
       {/* 희망 직무는 긴 과목 목록 아래에 두면 안 보여서 조합 요약 바로 아래로(UI 점검 13번) */}

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { apiRequest, getRoadmap } from '../api.js';
 import { activityPayload, programs, programMeta, typeLabel } from '../activityCards.js';
 import { TERM_LABELS } from '../trackInfo.js';
+import { withoutPages } from '../sourceText.js';
 import './activityDialog.css';
 
 export function usePrograms(kind, enabled, { token, onUnauthenticated }, query = '', categoryId = '') {
@@ -32,7 +33,7 @@ export function ProgramInfo({ program }) {
     <strong>{program.name}</strong>
     <div>{programMeta(program)}</div>
     {program.description && <p>{program.description}</p>}
-    {program.sourceNote && <small>출처 · {program.sourceNote}</small>}
+    {withoutPages(program.sourceNote) && <small>출처 · {withoutPages(program.sourceNote)}</small>}
   </div>;
 }
 

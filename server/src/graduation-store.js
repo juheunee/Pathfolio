@@ -287,7 +287,7 @@ export async function simulateTrackChange(conn, accountId, { newPrimaryTrackId, 
   if (ordinal == null || ordinal < TRACK_CHANGE_TERMS.from || ordinal > TRACK_CHANGE_TERMS.to) {
     throw unprocessable(
       "TRACK_CHANGE_NOT_ALLOWED",
-      `트랙 변경은 ${TRACK_CHANGE_TERMS.from}~${TRACK_CHANGE_TERMS.to}학기 재학생만 할 수 있습니다(학업이수가이드 38쪽).`,
+      `트랙 변경은 ${TRACK_CHANGE_TERMS.from}~${TRACK_CHANGE_TERMS.to}학기 재학생만 할 수 있습니다(학업이수가이드 기준).`,
       { currentTermOrdinal: ordinal },
     );
   }

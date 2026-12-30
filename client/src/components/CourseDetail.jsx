@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { LIBERAL_LABELS, offeredText, recognitionGroups, TERM_LABELS } from '../trackInfo.js';
 import { canAdd, coursePlacement } from '../courseApi.js';
+import { withoutPages } from '../sourceText.js';
 
 export function CourseInfo({ course, status }) {
   const record = course.myRecord;
@@ -93,7 +94,7 @@ export default function CourseDetail({ status, loading, course, auth, roadmapId,
       <button className="close" disabled={busy} aria-label="상세 닫기" onClick={close}>×</button>
     </div>
     <CourseInfo course={course} status={status} />
-    {course.sourceNote && <p>{course.sourceNote}</p>}
+    {withoutPages(course.sourceNote) && <p>{withoutPages(course.sourceNote)}</p>}
     {loading ? <p role="status">이수 상태 확인 중…</p> : status.reason ? <>
       <p id="course-restriction" className="callout">{status.reason}</p>
       <button className="button" disabled aria-describedby="course-restriction">계획에 추가</button>
