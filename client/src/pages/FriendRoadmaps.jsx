@@ -41,7 +41,6 @@ function List({ auth: { token, onUnauthenticated }, id, origin }) {
   return <div className="public-explore public-browse friend-roadmaps">
     <Link className="cm-back" to={friendsPath}>← 친구 관리로 돌아가기</Link>
     <PageTitle title={show && origin ? origin.label + '님의 로드맵' : '친구 공개 로드맵'}>
-      <span className="badge">친구 공개 전용</span>
       {count && <span className="friend-tab-count" aria-label={count + '개'}>{count}개</span>}
     </PageTitle>
     <p>친구에게 공개한 로드맵을 최신순으로 보여드려요. 시간표 공유 여부와 관계없이 열람할 수 있어요.</p>

@@ -71,7 +71,7 @@ test('공유 방향별 문구와 서버 비교 가능 플래그', () => {
   const mutual = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true });
   assert.equal(mutual.badge, '서로 공유 중');
   assert.equal(mutual.mineLabel, '내 시간표 공유 중');
-  assert.equal(mutual.peerLabel, '친구 공유 중');
+  assert.equal(mutual.peerLabel, '친구 시간표 공유 중');
   assert.equal(mutual.accessLabel, '시간표 비교 가능');
   assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false }).accessLabel, '시간표 조회 불가');
 

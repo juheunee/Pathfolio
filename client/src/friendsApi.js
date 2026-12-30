@@ -55,7 +55,7 @@ export function sharingSummary(state) {
     key,
     badge,
     mineLabel: mine ? '내 시간표 공유 중' : '내 시간표 비공개',
-    peerLabel: peer ? '친구 공유 중' : '친구의 공유 대기 중',
+    peerLabel: peer ? '친구 시간표 공유 중' : '친구 시간표 비공개',
     accessLabel: canCompare ? '시간표 비교 가능' : canView ? '친구 시간표 조회 가능' : '시간표 조회 불가',
     hint: comparison({ sharingWithFriend: mine, sharedByFriend: peer, canCompare }),
   };

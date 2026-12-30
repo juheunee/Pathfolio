@@ -263,7 +263,7 @@ export default function Timetable({ auth }) {
       </div>
       : access && !access.canView ? <div className="panel tt-blocked">
         <strong>친구의 시간표 공유가 필요해요.</strong>
-        <p>{summary?.hint ?? '친구가 시간표를 공유해야 볼 수 있어요. 서로 공유하면 비교할 수 있어요.'}</p>
+        {!access.sharingWithFriend && <p>{summary.hint}</p>}
         <div className="friend-actions">
           <Link className="button secondary" to={home}>친구 관리에서 공유 확인</Link>
         </div>

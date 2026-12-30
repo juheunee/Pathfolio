@@ -53,7 +53,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
     assert.match(out, /href="\/community\/friends\/81\/roadmaps"/);
     assert.match(out, /조회 불가/);
     assert.doesNotMatch(out, /비교 가능|상태 확인/);
-    assert.match(out, /친구 삭제/);
+    assert.match(out, /aria-label="사용자 12 친구 삭제"[^>]*>삭제</);
     assert.doesNotMatch(out, /timetable/);
     for (const canCompare of [true, false]) {
       const item = { ...base, timetableSharing: { canView: true, canCompare, sharedByFriend: true, sharingWithFriend: canCompare } };
@@ -64,9 +64,9 @@ test('커뮤니티와 친구 관리 화면', async t => {
   });
   await t.test('네 가지 시간표 공유 상태를 텍스트 배지와 방향 문구로 구분해 표시한다', () => {
     const cases = [
-      [{ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }, '서로 비공개', '내 시간표 비공개', '친구의 공유 대기 중'],
-      [{ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }, '나만 공유 중', '내 시간표 공유 중', '친구의 공유 대기 중'],
-      [{ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }, '친구만 공유 중', '내 시간표 비공개', '친구 공유 중'],
+      [{ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }, '서로 비공개', '내 시간표 비공개', '친구 시간표 비공개'],
+      [{ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }, '나만 공유 중', '내 시간표 공유 중', '친구 시간표 비공개'],
+      [{ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }, '친구만 공유 중', '내 시간표 비공개', '친구 시간표 공유 중'],
       [{ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true }, '서로 공유 중', '내 시간표 공유 중', '시간표 비교 가능'],
     ];
     for (const [timetableSharing, badge, mineText, peerOrAccess] of cases) {
@@ -118,6 +118,8 @@ test('커뮤니티와 친구 관리 화면', async t => {
     assert.match(side, /내 시간표/);
     assert.match(side, /사용자 1 시간표/);
     assert.match(side, /3과목/);
+    assert.match(overlay, /class="tt-owner"/);
+    assert.doesNotMatch(side, /class="tt-owner"/);
 
     const emptyBoard = renderToStaticMarkup(h(Board, {
       mine: { academicYear: 2026, termCode: '2', coverage: 'EMPTY', isSample: true, items: [] },
