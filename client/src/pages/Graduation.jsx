@@ -89,8 +89,7 @@ function Report({ id, trackCodes, ...props }) {
     {(p || s) && <>
       <section className="panel grad-summary">
         <div className="split">
-          <span>{basis ? basis.admissionYear + '학번 · ' + basis.curriculumType : '적용 기준 없음'}
-            {(props.profile.isSample || basis?.isSample) && ' · 시연 데이터'}</span>
+          <span>{basis ? basis.admissionYear + '학번 · ' + basis.curriculumType : '적용 기준 없음'}</span>
           <small>{(s || p).notice || '학교 공식 판정 아님'}</small>
         </div>
         {s && <p className="grad-verdict"><span className="grad-badge" data-tone={badge.tone}>{badge.label}</span>

@@ -3,6 +3,7 @@ import './insights.css';
 import { getRoadmap } from '../api.js';
 import { goalKinds } from '../roadmapPlans.js';
 import { addSuggestion, getMilestoneSuggestions, hiddenText, withoutExisting } from '../insightsApi.js';
+import { withSampleNote } from '../siteNotice.js';
 
 // ROAD-04 선배 마일스톤 추천: 로드맵의 희망 직무와 같은 졸업생들이 많이 넣은 졸업 후 마일스톤. 누르면 내 로드맵에 추가
 export default function MilestoneSuggestions({ roadmapId, job, goals, refresh, token, onUnauthenticated }) {
@@ -49,6 +50,6 @@ export default function MilestoneSuggestions({ roadmapId, job, goals, refresh, t
           {busy === m.title ? '추가 중…' : '내 로드맵에 추가'}</button>
       </li>)}</ul>)}
     {error && <p role="alert" className="form-error">{error}</p>}
-    {data && <p className="sample-notice">{data.notice}{data.isSample && ' 시연용 가상 데이터가 포함돼 있어요.'}</p>}
+    {data && <p className="sample-notice">{withSampleNote(data.notice, data.isSample)}</p>}
   </section>;
 }

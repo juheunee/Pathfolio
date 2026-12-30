@@ -10,7 +10,7 @@ export const GRADE_POINTS = { "A+": 4.5, A0: 4.0, "B+": 3.5, B0: 3.0, "C+": 2.5,
 export const MAX_RETAKE_GRADE = "A0";
 export const EXPECTED_GRADES = ["A0", "B+", "B0", "C+", "C0", "D+", "D0", "F"];
 export const RETAKE_LIMIT = { total: 12, perTerm: 3 };
-export const NOTICE = "학교 공식 판정 아님. 예상 성적으로 계산했으며 이수 원장은 바뀌지 않음";
+export const NOTICE = "학교 공식 판정 아님. 예상 성적으로 계산했으며 성적 기록은 바뀌지 않음";
 const SEASONAL = new Set(["SUMMER", "WINTER"]);
 const TERM_ORDER = { 1: 1, SUMMER: 2, SANGSANG: 3, 2: 4, WINTER: 5 };
 const byTerm = (a, b) => a.takenYear - b.takenYear || TERM_ORDER[a.termCode] - TERM_ORDER[b.termCode];

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { courseLabel } from '../graduation.js';
 import { loadSimulation, shortfalls, unchosenTrackItems } from '../remainingRequirements.js';
+import { OFFICIAL_NOTE } from '../siteNotice.js';
 
-export default function RemainingRequirements({ isSample, id, revision, token, onUnauthenticated, onUnchosen }) {
+export default function RemainingRequirements({ id, revision, token, onUnauthenticated, onUnchosen }) {
   const [retry, setRetry] = useState(0);
   const [result, setResult] = useState({});
   useEffect(() => {
@@ -28,7 +29,7 @@ export default function RemainingRequirements({ isSample, id, revision, token, o
           : data.eligibleWithPlan ? <span className="badge">계획 포함 · 조회 요건 충족</span>
           : <span className="badge amber">계획 포함 · 추가 이수 필요</span>}
       </div>
-      <small>{(isSample || data?.basis?.isSample) && '시연 데이터 · '}학교 공식 판정 아님</small>
+      <small>{OFFICIAL_NOTE}</small>
     </div>
     {data?.basis && !data.eligibleWithPlan && <Shortfalls data={data} />}
     {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. 카드를 열어 직접 고를 수 있습니다.</p>}

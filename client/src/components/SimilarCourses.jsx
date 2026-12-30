@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { emptyText, getSimilarCourses, plannedText, recognitionText } from '../similarCourses.js';
+import { withSampleNote } from '../siteNotice.js';
 
 // 재학생 홈 카드(RECO-02): 이수 과목이 비슷한 학생들이 많이 들은, 아직 안 듣고 대표 로드맵에도 없는 과목. 한 줄 전체 폭
 export default function SimilarCourses({ token, onUnauthenticated }) {
@@ -35,7 +36,7 @@ export default function SimilarCourses({ token, onUnauthenticated }) {
           })}
         </ol>
       </>}
-    {data && <small>{data.isSample ? '시연용 가상 학생 기록 기준 · ' : ''}{data.notice}</small>}
+    {data && <small>{withSampleNote(data.notice, data.isSample)}</small>}
     <Link to="/courses">교과목에서 계획에 담기 →</Link>
   </section>;
 }

@@ -148,7 +148,7 @@ function Summary({ data }) {
         </section>
       </div>
     </div>
-    {data.isSample && <p className="sample-notice">시연용 가상 데이터가 포함된 집계입니다.</p>}
+    {data.isSample && <p className="sample-notice">가상 데이터 포함</p>}
   </>;
 }
 

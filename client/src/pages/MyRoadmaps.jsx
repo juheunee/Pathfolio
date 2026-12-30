@@ -87,6 +87,6 @@ export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
         </div>
         <RoadmapActions roadmap={item} others={state.items.length > 1} auth={{ token, onUnauthenticated }} done={changed} />
       </li>)}</ul>
-        {!alumni && <p className="muted">학점, 교양, 비교과로 계산한 결과예요. 학교의 공식 판정이 아니에요.</p>}</>)}
+        {!alumni && <p className="muted">학점·교양·비교과 계산 기준 · 학교 공식 판정 아님</p>}</>)}
   </>;
 }
