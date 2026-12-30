@@ -31,3 +31,54 @@
 }
 
 .public-explore .career-goal:hover { border-color: var(--border); }
+
+/* 일반 공개 탐색에만 적용. 친구·관리자 목록과 커뮤니티 추천 카드는 기존 배치 유지 */
+.public-browse, .public-read { gap: .8rem; }
+.public-browse .panel, .public-read .shared-summary { padding: .9rem 1rem; }
+.public-browse .public-filters { gap: .65rem; }
+.public-browse .public-filters select:has(option:checked:not([value=""])) {
+  border-color: var(--blue); background: var(--light); font-weight: 700;
+}
+.public-browse .public-sort h2 { margin: 0; }
+.public-browse .public-sort small { font-size: .86rem; font-weight: 500; }
+.public-browse .public-grid { gap: .8rem; }
+.public-browse .public-card h3 { order: -2; font-size: 1.08rem; word-break: keep-all; }
+.public-browse .public-tracks { order: -1; }
+.public-browse .public-card.panel > :is(h3, div, p), .public-read .shared-summary.panel > :is(div, p) { margin-top: 0; }
+.public-browse .public-card, .public-read .shared-summary { display: flex; flex-direction: column; gap: .5rem; }
+.public-browse .public-card.panel .public-meta { order: 1; margin-top: auto; padding-top: .55rem; }
+.public-browse .public-card .callout, .public-read .shared-summary .callout { padding: .55rem .7rem; font-size: .9rem; line-height: 1.5; }
+:is(.public-browse, .public-read) .public-tracks { padding: 0; gap: .25rem .7rem; font-size: .9rem; }
+:is(.public-browse, .public-read) .public-author { gap: .3rem .5rem; }
+:is(.public-browse, .public-read) .public-author .badge { padding: .16rem .4rem; }
+:is(.public-browse, .public-read) :is(a, button, select):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.public-read .page-title h1 { min-width: 0; word-break: keep-all; }
+.public-read .page-title .button { margin-left: auto; }
+.public-read .shared-summary .public-meta { padding-top: .5rem; }
+.public-read .roadmap-board .term-heading-info { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.public-read .roadmap-board .term-heading { padding-block: .58rem; }
+.public-read .roadmap-board .plan-meta { overflow-wrap: anywhere; }
+.public-read .roadmap-board .plan-content p { white-space: normal; }
+@media (min-width: 1000px) {
+  .public-read .shared-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .public-read .shared-summary .public-meta { grid-column: 2; grid-row: 2; border: 0; padding: 0; gap: 1rem; }
+  .public-read .shared-summary .public-job { text-align: right; }
+  .public-read .shared-summary .callout { grid-column: 1 / -1; }
+  .public-read .shared-summary .public-author > :last-child { margin-left: 0; }
+}
+@media (min-width: 681px) and (max-width: 1250px) {
+  .public-browse .public-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .public-browse .public-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .public-browse .public-filters label:nth-child(-n+3):has(option:checked:not([value=""])) { grid-column: 1 / -1; }
+  .public-browse .public-filters select { padding-inline: .35rem; font-size: .875rem; }
+  .public-browse .public-sort select { font-size: .85rem; max-width: 46%; }
+  .public-browse .public-sort div > small { display: none; }
+  .public-browse .public-sort h2 { font-size: 1rem; }
+  .public-read .page-title .button { margin-left: 0; }
+  .public-read .sharing-dialog { max-width: calc(100vw - 1.5rem); max-height: 90dvh; overflow-y: auto; }
+  .public-read .sharing-dialog select { max-width: 100%; min-width: 0; }
+}
+
+.public-read .public-import-hint { font-size: .9rem; }
