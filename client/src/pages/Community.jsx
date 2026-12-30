@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { categories, currentTrack, emptyFeed, feedParams, feedPath, lengthOf, posts, roadmapPath } from '../communityApi.js';
+import { splitVisibleTags } from '../communityCourseTags.js';
 import CommunityRoadmaps from '../components/CommunityRoadmaps.jsx';
 import { Byline, date, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
+import CourseTagDialog from '../components/CourseTagDialog.jsx';
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
@@ -99,6 +101,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
   const [params, setParams] = useSearchParams();
   const { search, state, key } = useLocation();
   const [open, setOpen] = useState(false);
+  const [selectedTag, setSelectedTag] = useState(null);
   const [loading, setLoading] = useState('게시글을 불러오는 중…');
   const feed = useRead(feedPath(params), auth);
   const selected = feed.data ? feed.data.trackId ?? 'all' : currentTrack(profile, params);
@@ -176,14 +179,31 @@ function Feed({ auth, profile, tracks, position, restricted }) {
       </div>
       {tracks.error && <Feedback result={tracks} />}
       <Feedback result={feed} loading={loading} />
-      {page?.items.map(post => <Link className="cm-row" key={post.id} id={'post-' + post.id}
-        to={posts + '/' + post.id + search} state={{ trail }}
-        onClick={() => { position.current = { id: post.id, search, y: window.scrollY }; }}>
-        <Tags post={post} showTrack={all} />
-        <h2>{post.title}</h2>
-        <p>{post.preview}</p>
-        <div className="split"><Byline item={post} /><span className="cm-count">댓글 {post.commentCount}</span></div>
-      </Link>)}
+      {page?.items.map(post => {
+        const { visible, hiddenCount } = splitVisibleTags(post.courseTags, 3);
+        return <article className="cm-row" key={post.id}>
+          <Tags post={post} showTrack={all} />
+          <h2>
+            <Link className="cm-row-link" id={'post-' + post.id}
+              to={posts + '/' + post.id + search} state={{ trail }}
+              onClick={() => { position.current = { id: post.id, search, y: window.scrollY }; }}>
+              {post.title}
+            </Link>
+          </h2>
+          <p>{post.preview}</p>
+          {visible.length > 0 && <ul className="cm-course-tags compact" aria-label="관련 교과목">
+            {visible.map(tag => <li key={tag.id}>
+              <button type="button" className="cm-course-chip" aria-haspopup="dialog"
+                aria-label={`${tag.name} 교과목 상세 정보 확인`}
+                onClick={() => setSelectedTag(tag)}>
+                <span>{tag.name}</span>
+              </button>
+            </li>)}
+            {hiddenCount > 0 && <li className="cm-course-more" aria-label={`외 관련 교과목 ${hiddenCount}개`}>+{hiddenCount}</li>}
+          </ul>}
+          <div className="split"><Byline item={post} /><span className="cm-count">댓글 {post.commentCount}</span></div>
+        </article>;
+      })}
       {page?.items.length === 0 && <div className="cm-message">
         {!empty ? <><h2>조건에 맞는 게시글이 없어요.</h2>
           <button className="cm-link" onClick={reset}>검색 조건 초기화</button></> :
@@ -198,5 +218,6 @@ function Feed({ auth, profile, tracks, position, restricted }) {
           change({ cursor: page.nextCursor }, '다음 게시글을 불러오는 중…', [...trail, cursor])}>다음 페이지</button>}
       </div>}
     </section>
+    {selectedTag && <CourseTagDialog tag={selectedTag} auth={auth} close={() => setSelectedTag(null)} />}
   </>;
 }

@@ -73,11 +73,20 @@
 .cm-tools form { flex: 1 1 17rem; min-width: 0; }
 .cm-tools input { flex: 1; width: auto; }
 .cm-tools form .form-error { flex-basis: 100%; }
-.cm-row { display: grid; gap: .35rem; padding: 1rem 1.4rem; text-decoration: none; color: inherit; }
+.cm-row { position: relative; display: grid; gap: .35rem; padding: 1rem 1.4rem; color: inherit; }
 .cm-row + .cm-row, .cm-thread article + article, .cm-pages { border-top: 1px solid var(--border); }
 .cm-row:hover { background: #f7faff; }
-.cm-row:hover h2 { color: var(--blue); }
+.cm-row:hover h2, .cm-row:has(.cm-row-link:focus-visible) h2 { color: var(--blue); }
 .cm-row h2 { font-size: 1.08rem; line-height: 1.45; }
+.community .cm-row-link {
+  display: inline;
+  min-height: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.cm-row-link::after { content: ''; position: absolute; inset: 0; }
+.cm-row-link:focus-visible { outline: none; }
+.cm-row:has(.cm-row-link:focus-visible) { outline: 3px solid #1771d2; outline-offset: -3px; }
 .cm-row p {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -116,6 +125,7 @@
 @media (max-width: 620px) {
   .community { gap: .75rem; }
   .community :is(button, a, input, select) { min-height: 44px; }
+  .community .cm-row-link { min-height: 0; }
   .cm-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
   .cm-switch button { font-size: .86rem; padding: .45rem; }
   .cm-switch button > span:not([aria-hidden]) { display: block; margin-bottom: .15rem; font-size: .76rem; font-weight: 400; }
@@ -160,4 +170,225 @@
   .cm-maps > a { flex: 1 0 min(87%, 18rem); scroll-snap-align: start; }
   .cm-cases .split { flex-wrap: wrap; gap: 0 .5rem; }
   .cm-cases .cm-link { font-size: .83rem; }
+}
+
+/* COMM-03 커뮤니티 교과목 태그 */
+.cm-course-picker {
+  display: grid;
+  gap: .55rem;
+  padding-top: .85rem;
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.cm-course-picker-head label { font-weight: 700; display: inline; }
+.cm-course-counter {
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+}
+.cm-course-hint, .cm-course-limit {
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.5;
+}
+.cm-course-limit { color: #714000; background: #fff8e8; border: 1px solid #f0d394; border-radius: 8px; padding: .45rem .7rem; }
+.cm-selected-courses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.cm-selected-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  max-width: 100%;
+  padding: .22rem .35rem .22rem .68rem;
+  border-radius: 999px;
+  border: 1px solid #b9d7cf;
+  background: #edf8f4;
+  color: #124d3f;
+  font-size: .86rem;
+}
+.cm-selected-chip-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3rem;
+  min-width: 0;
+}
+.cm-selected-chip-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 14rem;
+}
+.cm-selected-chip-text small {
+  color: #36685b;
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.community .cm-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #124d3f;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.community .cm-chip-remove:hover:not(:disabled) { background: #d2eee4; }
+.cm-course-search-row {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.cm-course-search-row input { flex: 1; }
+.cm-course-results {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafcff;
+  max-height: 17rem;
+  overflow-y: auto;
+}
+.cm-course-results ul { list-style: none; margin: 0; padding: 0; }
+.cm-course-result-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .6rem .85rem;
+}
+.cm-course-result-item + .cm-course-result-item { border-top: 1px solid #e3eaf4; }
+.cm-course-result-info { display: grid; gap: .12rem; min-width: 0; }
+.cm-course-result-info strong { font-size: .92rem; }
+.cm-course-result-info small { color: var(--muted); font-size: .81rem; text-align: left; }
+.community .cm-course-result-item .button {
+  flex: none;
+  min-height: 34px;
+  padding: .3rem .72rem;
+  font-size: .84rem;
+}
+.cm-course-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .8rem .9rem;
+  color: var(--muted);
+  font-size: .88rem;
+}
+.cm-course-status.form-error { color: #9b1c1c; }
+
+/* 목록·상세 교과목 태그 */
+.cm-course-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+.cm-row .cm-course-tags.compact {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: .15rem;
+}
+.community .cm-course-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  max-width: 100%;
+  padding: .18rem .62rem;
+  border: 1px solid #c5dcd5;
+  border-radius: 999px;
+  background: #f1faf7;
+  color: #135444;
+  font-size: .82rem;
+  font-weight: 700;
+  transition: background .12s, border-color .12s;
+}
+.community .cm-course-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 13rem;
+}
+.community .cm-course-chip:hover {
+  background: #ddf2eb;
+  border-color: #7ab8a6;
+}
+.cm-course-more {
+  display: inline-flex;
+  align-items: center;
+  padding: .16rem .5rem;
+  border-radius: 999px;
+  background: #edf1f6;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.cm-post-courses {
+  display: grid;
+  gap: .55rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.cm-post-courses h2 { font-size: .95rem; color: var(--muted); }
+.cm-course-tags-detail { gap: .5rem; }
+.cm-course-tags-detail li { max-width: 100%; }
+.community .cm-course-card {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid #c5dcd5;
+  border-radius: 10px;
+  background: #f5fbf9;
+  color: #123e33;
+  text-align: left;
+  transition: background .12s, border-color .12s;
+}
+.community .cm-course-card:hover {
+  background: #e3f4ee;
+  border-color: #5ca590;
+}
+.cm-course-card-main { display: grid; gap: .08rem; min-width: 0; }
+.cm-course-card-main strong { font-size: .9rem; line-height: 1.3; }
+.cm-course-card-main small { color: #36685b; font-size: .79rem; font-variant-numeric: tabular-nums; }
+.cm-course-arrow { flex: none; color: #36685b; font-size: 1.05rem; font-weight: 700; line-height: 1; }
+
+/* 커뮤니티 교과목 상세 모달 */
+.cm-course-dialog .course-target { margin: 0; }
+.cm-course-dialog .cm-dialog-notice { padding: .6rem 1rem 0; color: #9b1c1c; font-size: .9rem; }
+.cm-course-dialog .cm-added-callout {
+  margin: .75rem 1rem 0;
+  display: grid;
+  gap: .55rem;
+}
+.cm-course-dialog .cm-added-callout .actions { justify-content: flex-start; }
+.cm-course-dialog .detail { margin-top: 0; }
+
+@media (max-width: 620px) {
+  .community .cm-course-chip { min-height: 34px; }
+  .community .cm-course-chip span { max-width: 11.5rem; }
+  .cm-selected-chip-text strong { max-width: 10.5rem; }
+  .cm-course-result-item { align-items: flex-start; }
+  .cm-course-tags-detail { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .community .cm-course-card { width: 100%; justify-content: space-between; }
 }

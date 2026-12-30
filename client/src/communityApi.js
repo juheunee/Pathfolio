@@ -77,13 +77,28 @@ function required(value, name, max) {
   return value.trim();
 }
 
-export function postBody({ trackId, relatedTrackId, category, title, content }, editing) {
+export function postBody({ trackId, relatedTrackId, category, title, content, courseIds }, editing) {
   if (!isRoadmapId(trackId)) throw new Error('게시할 트랙을 선택해 주세요.');
   if (!Object.hasOwn(categories, category)) throw new Error('카테고리를 선택해 주세요.');
   if (relatedTrackId && (!isRoadmapId(relatedTrackId) || trackId === relatedTrackId))
     throw new Error('관련 트랙은 게시 대상과 다르게 선택해 주세요.');
-  return { ...(!editing && { trackId }), category, relatedTrackId: relatedTrackId || null,
-    title: required(title, '제목', 100), content: required(content, '본문', 5000) };
+  let validatedCourseIds;
+  if (courseIds !== undefined) {
+    if (!Array.isArray(courseIds)) throw new Error('관련 교과목 형식을 확인해 주세요.');
+    if (courseIds.length > 5) throw new Error('관련 교과목은 최대 5개까지 선택할 수 있습니다.');
+    const normalized = courseIds.map(id => String(id));
+    if (!normalized.every(isRoadmapId)) throw new Error('올바르지 않은 교과목이 포함되어 있습니다.');
+    if (new Set(normalized).size !== normalized.length) throw new Error('같은 교과목을 중복 선택할 수 없습니다.');
+    if (editing || normalized.length > 0) validatedCourseIds = normalized;
+  }
+  return {
+    ...(!editing && { trackId }),
+    category,
+    relatedTrackId: relatedTrackId || null,
+    title: required(title, '제목', 100),
+    content: required(content, '본문', 5000),
+    ...(validatedCourseIds !== undefined && { courseIds: validatedCourseIds }),
+  };
 }
 
 export const commentBody = content => ({ content: required(content, '댓글', 1000) });

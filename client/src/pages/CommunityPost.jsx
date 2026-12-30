@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { isRoadmapId } from '../api.js';
 import { commentBody, lengthOf, mayDelete, mayEdit, posts } from '../communityApi.js';
+import { normalizeCourseTags } from '../communityCourseTags.js';
 import { Byline, Feedback, Tags, useRead, useWrite } from '../components/CommunityShared.jsx';
+import CourseTagDialog from '../components/CourseTagDialog.jsx';
 import ReportDialog from '../components/ReportDialog.jsx';
 
 export default function CommunityPost({ auth, back, restricted }) {
@@ -14,7 +16,9 @@ export default function CommunityPost({ auth, back, restricted }) {
   const replies = useRead(path && path + '/comments', auth);
   const remove = useWrite(auth);
   const [reporting, setReporting] = useState(null);
+  const [selectedTag, setSelectedTag] = useState(null);
   const post = detail.data;
+  const courseTags = normalizeCourseTags(post?.courseTags);
   const missing = !path || [detail, replies, remove].some(result => result.error?.status === 404);
   useEffect(() => { window.scrollTo(0, 0); }, []);
   function refresh() {
@@ -43,6 +47,24 @@ export default function CommunityPost({ auth, back, restricted }) {
         </div>
         {remove.error && <p role="alert" className="form-error">{remove.error.message}</p>}
         <p className="cm-body">{post.content}</p>
+        {courseTags.length > 0 && <section className="cm-post-courses" aria-label="관련 교과목">
+          <h2>관련 교과목</h2>
+          <ul className="cm-course-tags cm-course-tags-detail">
+            {courseTags.map(tag => <li key={tag.id}>
+              <button type="button" className="cm-course-card" aria-haspopup="dialog"
+                aria-label={`${tag.name} 교과목 상세 정보 확인`}
+                onClick={() => setSelectedTag(tag)}>
+                <span className="cm-course-card-main">
+                  <strong>{tag.name}</strong>
+                  {(tag.code || tag.credits != null) && <small>
+                    {[tag.code, tag.credits != null ? `${tag.credits}학점` : null].filter(Boolean).join(' · ')}
+                  </small>}
+                </span>
+                <span className="cm-course-arrow" aria-hidden="true">›</span>
+              </button>
+            </li>)}
+          </ul>
+        </section>}
       </article>}
       {post && <section className="cm-thread panel" aria-label="댓글">
         <h2>댓글 {replies.data?.items.length ?? post.commentCount}</h2>
@@ -51,6 +73,7 @@ export default function CommunityPost({ auth, back, restricted }) {
           restricted={restricted} report={commentId => setReporting({ commentId })} />}
       </section>}
       {reporting && <ReportDialog target={reporting} auth={auth} onClose={() => setReporting(null)} />}
+      {selectedTag && <CourseTagDialog tag={selectedTag} auth={auth} close={() => setSelectedTag(null)} />}
     </>}
   </>;
 }

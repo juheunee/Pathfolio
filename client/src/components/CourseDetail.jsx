@@ -21,7 +21,7 @@ export function CourseInfo({ course, status }) {
   </>;
 }
 
-function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) {
+function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake, onAdded }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -48,6 +48,12 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
     setBusy(true);
     try {
       await coursePlacement(auth, roadmapId, { ...placement, recognizedTrackId: trackId }, true);
+      if (onAdded) {
+        lock.current = false;
+        setBusy(false);
+        onAdded({ roadmapId, termId: placement.termId });
+        return;
+      }
       navigate('/roadmaps/' + roadmapId + '/edit', { replace: true, state: { courseSaved: true, focusTerm: placement.termId } });
     } catch (e) {
       lock.current = false;
@@ -75,7 +81,7 @@ function Placement({ auth, roadmapId, placement, busy, setBusy, switchRetake }) 
   </>;
 }
 
-export default function CourseDetail({ status, loading, course, auth, roadmapId, termId, close, busy, setBusy }) {
+export default function CourseDetail({ status, loading, course, auth, roadmapId, termId, close, busy, setBusy, onAdded }) {
   const [serverRetake, setRetake] = useState(false);
   const isRetake = status.retake || serverRetake;
   const heading = useRef(null);
@@ -93,7 +99,7 @@ export default function CourseDetail({ status, loading, course, auth, roadmapId,
       <button className="button" disabled aria-describedby="course-restriction">계획에 추가</button>
     </> : <>
       {isRetake && <p className="callout">재수강 가능한 과목입니다. 재수강 계획으로 추가합니다.</p>}
-      {termId ? <Placement switchRetake={setRetake} key={[roadmapId, termId, isRetake].join('-')} {...{ auth, roadmapId, placement, busy, setBusy }} />
+      {termId ? <Placement switchRetake={setRetake} key={[roadmapId, termId, isRetake].join('-')} {...{ auth, roadmapId, placement, busy, setBusy, onAdded }} />
         : <p className="callout">위에서 대상 로드맵과 학기를 선택해 주세요.</p>}
     </>}
   </aside>;

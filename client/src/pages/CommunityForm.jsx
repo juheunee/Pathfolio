@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { isRoadmapId } from '../api.js';
 import { categories, currentTrack, lengthOf, mayEdit, postBody, posts } from '../communityApi.js';
+import { normalizeCourseTags, sameCourseTagIds } from '../communityCourseTags.js';
 import { Feedback, TrackOptions, useRead, useWrite } from '../components/CommunityShared.jsx';
+import CourseTagPicker from '../components/CourseTagPicker.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 
 function useDraftWarning(dirty) {
@@ -64,23 +66,31 @@ function Editor({ auth, post, tracks, selected, back }) {
     trackId: post?.track.id ?? tracks.find(t => t.id === selected)?.id ?? '',
     category: post?.category ?? '', relatedTrackId: post?.relatedTrack?.id ?? '',
     title: post?.title ?? '', content: post?.content ?? '',
+    courseTags: normalizeCourseTags(post?.courseTags),
   };
   const [draft, setDraft] = useState(initial);
   const editing = !!post;
-  const dirty = Object.keys(initial).some(key => draft[key] !== initial[key]);
+  const tagsChanged = !sameCourseTagIds(draft.courseTags, initial.courseTags);
+  const dirty = ['trackId', 'category', 'relatedTrackId', 'title', 'content'].some(key => draft[key] !== initial[key]) || tagsChanged;
   useDraftWarning(dirty);
   const detail = posts + '/' + post?.id;
   function field(name) {
     return { value: draft[name], onChange: e => {
       const value = e.target.value;
       save.clear();
-      setDraft({ ...draft, [name]: value,
-        ...(name === 'trackId' && value === draft.relatedTrackId && { relatedTrackId: '' }) });
+      setDraft(prev => ({ ...prev, [name]: value,
+        ...(name === 'trackId' && value === prev.relatedTrackId && { relatedTrackId: '' }) }));
     } };
   }
   function submit(e) {
     e.preventDefault();
-    save.send(editing ? detail : posts, editing ? 'PATCH' : 'POST', () => postBody(draft, editing), data => {
+    save.send(editing ? detail : posts, editing ? 'PATCH' : 'POST', () => {
+      // 수정 시 태그를 바꾸지 않았으면 courseIds를 생략해 기존 태그를 보존하고, 전체 제거 시 빈 배열을 보낸다.
+      const courseIds = editing
+        ? (tagsChanged ? draft.courseTags.map(tag => tag.id) : undefined)
+        : (draft.courseTags.length ? draft.courseTags.map(tag => tag.id) : undefined);
+      return postBody({ ...draft, courseIds }, editing);
+    }, data => {
       const destination = editing ? search : '?trackId=' + draft.trackId;
       navigate(posts + '/' + data.id + destination, { replace: true, state: editing ? state : null });
     });
@@ -106,6 +116,11 @@ function Editor({ auth, post, tracks, selected, back }) {
         <small>{lengthOf(draft.title)} / 100자</small></label>
       <label>본문<textarea {...field('content')} rows={12} placeholder="나누고 싶은 내용을 작성해 주세요" />
         <small>{lengthOf(draft.content)} / 5,000자</small></label>
+      <CourseTagPicker auth={auth} value={draft.courseTags} disabled={save.busy}
+        onChange={courseTags => {
+          save.clear();
+          setDraft(prev => ({ ...prev, courseTags }));
+        }} />
     </fieldset>
     {save.error && <p role="alert" className="form-error">{save.error.message}</p>}
     <div className="actions">
