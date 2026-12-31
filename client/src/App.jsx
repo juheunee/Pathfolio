@@ -24,6 +24,7 @@ import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
 import Icon from './components/Icon.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
+import SiteNotice from './components/SiteNotice.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
@@ -120,6 +121,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <TrackDetail token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <SiteNotice />
       </main>
     </div>
   </>;

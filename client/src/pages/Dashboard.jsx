@@ -119,7 +119,6 @@ export default function Dashboard({ profile, token, onUnauthenticated }) {
   const content = modeContent[profile.effectiveMode];
   return <>
     <PageTitle title={profile.displayName ? `${profile.displayName}님의 홈` : '홈'} />
-    {profile.isSample && <p className="sample-notice">시연용 계정 정보입니다. 공식 학사 판정으로 사용할 수 없습니다.</p>}
     <ProfileStrip profile={profile} />
     {content ? <section className="callout split">
       <div><h2>{content.title}</h2><p>{content.detail}</p></div>

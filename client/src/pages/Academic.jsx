@@ -71,7 +71,6 @@ export default function Academic({ profile, token, onUnauthenticated }) {
   const [opened, setOpened] = useState(false);
   const showReflection = profile.role === 'STUDENT';
   const summary = academic.data?.summary;
-  const sample = profile.isSample || academic.data?.sample || activity.data?.sample || progress.data?.report?.basis?.isSample;
   const report = progress.data?.report;
   const total = report?.basis && creditDisplay(report.creditsByCategory.find(row => row.key === 'TOTAL_CREDITS'));
   const metrics = [
@@ -88,7 +87,6 @@ export default function Academic({ profile, token, onUnauthenticated }) {
   return <div className="academic">
     <PageTitle title="학업 현황">
       <span className="badge">{tab === 'reflection' ? '나만 보기' : '조회 전용'}</span>
-      {sample && <span className="ledger-hint">시연용 가상 자료 · 공식 졸업 판정 아님</span>}
     </PageTitle>
     {tab !== 'reflection' && <>
       <section className="panel" aria-label="전체 학업 요약">

@@ -129,7 +129,7 @@ export default function TrackCompare({ token, onUnauthenticated }) {
           <p>한 과목은 <strong>두 트랙 중 한 곳에만</strong> 인정되고 졸업 학점에도 한 번만 들어가요.</p>
           <ul className="chips">{result.sharedCourses.map(c => <li key={c.id} className="badge">{c.name}</li>)}</ul>
         </>}
-        <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점 · 학교 공식 판정이 아니라 참고용입니다.</p>
+        <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점</p>
       </section>
     </>}
   </>;

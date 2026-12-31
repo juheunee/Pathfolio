@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import './insights.css';
 import { getPopularJobs, hiddenText } from '../insightsApi.js';
+import { withSampleNote } from '../siteNotice.js';
 
 const Bars = ({ items }) => <ol className="insight-bars">{items.map(item => <li key={item.job.id}>
   <span>{item.job.name}</span>
@@ -43,6 +44,6 @@ export default function PopularJobs({ title, note, trackId, otherTrackId, fallba
         {d.isHidden ? <p className="empty">{hiddenText(d.minSample, '공개한 로드맵', '개')}</p> : <Bars items={d.items} />}
       </div>)}
     </>}
-    {data && <p className="sample-notice">{data.isHidden ? '' : `로드맵 ${data.sampleSize}개 기준 · `}{data.notice}{data.isSample && ' 시연용 가상 데이터가 포함돼 있어요.'}</p>}
+    {data && <p className="sample-notice">{data.isHidden ? '' : `로드맵 ${data.sampleSize}개 기준 · `}{withSampleNote(data.notice, data.isSample)}</p>}
   </section>;
 }

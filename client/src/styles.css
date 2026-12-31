@@ -44,6 +44,8 @@ nav details > a[aria-current] { color: var(--blue); font-weight: 700; }
 .nav-disabled small { font-size: .68rem; font-weight: 400; }
 main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align-content: start; gap: 1rem; padding: 1.5rem 2rem 2rem; }
 .sample-notice { color: var(--muted); font-size: .85rem; }
+.site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
 .login-panel form { display: grid; gap: .55rem; margin-top: 1rem; }
 .login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
@@ -87,10 +89,13 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 table { width: 100%; min-width: 310px; border-collapse: collapse; font-size: .9rem; }
 th, td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--border); }
 thead { background: #e3ebf6; }
-.view-controls { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 2px solid var(--blue); }
-.view-controls strong, .view-controls button { padding: .65rem 1rem; border-radius: 8px 8px 0 0; }
-.view-controls button { border: 1px solid var(--border); background: white; color: inherit; }
-.view-controls button[aria-pressed="true"], .view-controls strong { background: var(--blue); color: white; }
+/* 공통 밑줄 탭(12/30 회의 5-6): 선택된 탭은 파란 글자 + 파란 밑줄, 나머지는 회색 글자. 파란 버튼과 구분된다 */
+.view-controls { display: flex; flex-wrap: wrap; gap: .15rem; border-bottom: 1px solid var(--border); }
+.view-controls strong, .view-controls button { padding: .6rem .95rem; border-radius: 6px 6px 0 0; font-weight: 700; }
+.view-controls button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); }
+.view-controls button:hover { background: #f4f8fd; color: var(--blue); }
+.view-controls button[aria-pressed="true"], .view-controls strong { color: var(--blue); border-bottom: 3px solid var(--blue); background: transparent; }
+.view-controls button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .course-grid { display: grid; gap: 1rem; align-items: start; }
 .course-grid.detail-open { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .course-list { display: grid; gap: 1rem; }
