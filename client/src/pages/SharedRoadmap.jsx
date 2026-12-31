@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRoadmaps, isRoadmapId } from '../api.js';
+import { isFriendMapVisibility } from '../friendRoadmaps.js';
 import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, watchSharedRoadmap, visibilityLabels } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
@@ -9,10 +10,9 @@ import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
 
-export function MapInfo({ map, detail = false, compact = false }) {
+export function MapInfo({ map, detail = false, compact = false, showTime = false }) {
   const { author, visibility } = map;
   const date = new Date(map.updatedAt ?? NaN);
-  const showTime = !detail && visibility === 'FRIENDS';
   return <>
     <div className="actions public-author">
       {author && !(compact && map.isRecommended && author.type === 'ADMIN') &&
@@ -96,7 +96,7 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
   }, [id, token, onUnauthenticated, attempt, admin]);
 
   // 친구 목록에서 익명으로 바뀐 원본을 작성자와 연결하지 않는다.
-  if (friendsOnly && map && map.visibility !== 'FRIENDS') {
+  if (friendsOnly && map && !isFriendMapVisibility(map.visibility)) {
     return <div className="public-explore">
       <Link to={back} state={backState}>← {backLabel}</Link>
       <p role="alert">{unavailable}</p>

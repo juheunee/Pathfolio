@@ -116,7 +116,7 @@ export async function listFriendRoadmaps(conn, viewer, friendId, { cursor, limit
             s.id AS "secondaryId", s.code AS "secondaryCode", s.name AS "secondaryName",
             j.id AS "jobId", j.name AS "jobName"
        FROM (SELECT a.id ${accepted}) peer
-       LEFT JOIN roadmaps r ON r.owner_id = peer.id AND r.visibility = 'FRIENDS'
+       LEFT JOIN roadmaps r ON r.owner_id = peer.id AND r.visibility IN ('PUBLIC', 'FRIENDS')
          AND (:cursorId IS NULL OR r.id < :cursorId)
        LEFT JOIN tracks p ON p.id = r.primary_track_id
        LEFT JOIN tracks s ON s.id = r.secondary_track_id

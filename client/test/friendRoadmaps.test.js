@@ -16,7 +16,7 @@ const error = status => Response.json({ error: { code: 'TEST' } }, { status });
 const windowTarget = () => Object.assign(new EventTarget(), { document: new EventTarget() });
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-test('관계 ID와 서버 커서로만 조회하고 친구 공개 요약 이외의 정보를 버린다', async t => {
+test('관계 ID와 서버 커서로만 조회하고 전체 공개·친구 공개 요약 이외의 정보를 버린다', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => page([
     item('8'), item('7', 'ANONYMOUS'), item('6', 'PUBLIC'), item('5', 'PRIVATE'),
   ]));
@@ -24,7 +24,7 @@ test('관계 ID와 서버 커서로만 조회하고 친구 공개 요약 이외�
   const [url, options] = fetch.mock.calls[0].arguments;
   assert.equal(url, '/api/v1/friends/81/roadmaps?limit=20&cursor=9');
   assert.equal(options.headers.Authorization, 'Bearer session');
-  assert.deepEqual(result.items.map(m => m.id), ['8']);
+  assert.deepEqual(result.items.map(m => m.id), ['8', '6']);
   assert.ok(!('author' in result.items[0]) && !('ownerId' in result.items[0]));
   await assert.rejects(friendPage({}, '../12'));
   assert.equal(fetch.mock.callCount(), 1);
@@ -57,6 +57,25 @@ test('빈 목록과 권한 회수, 추가 조회 실패를 구분하고 재조�
   t.mock.timers.tick(100);
   await settle();
   assert.deepEqual(result, { status: 'denied' });
+});
+
+test('창 복귀 때 같은 로드맵의 변경된 범위를 표시하고 비공개 전환 뒤 제거한다', async t => {
+  const replies = [page([item('8')]), page([item('8', 'PUBLIC')]), page([])];
+  t.mock.method(globalThis, 'fetch', async () => replies.shift());
+  const target = windowTarget();
+  let result;
+  const watcher = watchFriendMaps(target, {}, '81', data => { result = data; });
+  t.after(watcher.stop);
+  await settle();
+  assert.equal(result.items[0].visibility, 'FRIENDS');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const expected of [['PUBLIC'], []]) {
+    target.dispatchEvent(new Event('focus'));
+    assert.equal(result.status, 'loading');
+    t.mock.timers.tick(100);
+    await settle();
+    assert.deepEqual(result.items.map(i => i.visibility), expected);
+  }
 });
 
 test('친구·로그인 변경 뒤 늦게 도착한 목록과 401을 무시한다', async t => {
@@ -100,13 +119,15 @@ test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상�
   const { default: Community } = await server.ssrLoadModule('/src/pages/Community.jsx');
   const render = items => renderToStaticMarkup(h(MemoryRouter, null, h(FriendCards, { page: { items }, id: '81' })));
   const { author, ownerId, ...summary } = item('7');
-  const html = render([summary]);
+  const html = render([summary, { ...summary, id: '6', visibility: 'PUBLIC' }]);
   assert.match(html, /href="\/community\/friends\/81\/roadmaps\/7"/);
   assert.match(html, /친구 공개/);
+  assert.match(html, /전체 공개/);
   assert.doesNotMatch(html, /가져오기|실명|탐색 조건/);
-  assert.match(render([]), /아직 친구에게 공개한 로드맵이 없어요/);
+  assert.match(render([]), /이 친구가 공개한 로드맵이 아직 없어요/);
   const route = path => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] },
     h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile: { id: '1' } }) }))));
+  assert.match(route(friendMapsPath('81')), /전체 공개 또는 친구 공개/);
   assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
   assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
 });

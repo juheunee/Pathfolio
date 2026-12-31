@@ -9,6 +9,8 @@ export function friendLabel(state, viewerId, friendshipId) {
     ? state.label : null;
 }
 
+export const isFriendMapVisibility = visibility => visibility === 'PUBLIC' || visibility === 'FRIENDS';
+
 export async function friendPage(auth, id, cursor) {
   if (!isRoadmapId(id)) throw new Error('잘못된 관계 ID');
   const query = new URLSearchParams({ limit: '20' });
@@ -17,7 +19,7 @@ export async function friendPage(auth, id, cursor) {
   if (!Array.isArray(page?.items) || (page.nextCursor !== null && !isRoadmapId(page.nextCursor))) {
     throw new Error('친구 로드맵 응답을 확인해 주세요.');
   }
-  const items = page.items.filter(item => item?.visibility === 'FRIENDS' && isRoadmapId(item.id))
+  const items = page.items.filter(item => isFriendMapVisibility(item?.visibility) && isRoadmapId(item.id))
     .map(({ id, title, visibility, primaryTrack, secondaryTrack, job, updatedAt }) =>
       ({ id, title, visibility, primaryTrack, secondaryTrack, job, updatedAt }));
   return { items, nextCursor: page.nextCursor === cursor ? null : page.nextCursor };

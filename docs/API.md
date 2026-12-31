@@ -53,7 +53,7 @@
 | GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
 | PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
 | DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
-| GET | `/api/v1/friends/{id}/roadmaps` | 친구 공개 로드맵 목록 | 수락된 친구 |
+| GET | `/api/v1/friends/{id}/roadmaps` | 친구의 전체 공개·친구 공개 로드맵 목록 | 수락된 친구 |
 | GET | `/api/v1/me/timetable` | 현재 시연 학기 내 시간표 | 학생·졸업생 |
 | GET, PATCH | `/api/v1/friends/{id}/timetable-sharing` | 관계별 시간표 공유 조회·내 방향 변경 | 수락된 친구 |
 | GET | `/api/v1/friends/{id}/timetable` | 상대가 공유한 현재 학기 시간표 | 공유받은 친구 |
@@ -923,7 +923,7 @@ GET /me/friends?view=received&limit=20 예시
 
 - `GET /api/v1/me/friends`의 `items[].id`(관계 ID)를 사용한다. `items[].user.id`는 상대 계정 ID다.
 - 페이지마다 활성 학생·졸업생인 두 당사자의 수락 관계를 확인한다. 요청 방향과 시간표 공유 여부는 무관하다.
-- 상대 소유의 FRIENDS만 반환한다. PRIVATE는 본인 전용이고 PUBLIC·ANONYMOUS는 기존 공개 목록에서 탐색한다. 작성자 정보는 포함하지 않는다.
+- 상대 소유의 PUBLIC·FRIENDS만 반환한다. PRIVATE는 본인 전용이고 ANONYMOUS는 작성자 추론을 막기 위해 친구별 목록에서 제외한다. 작성자 정보는 포함하지 않는다.
 - 생성 최신순(공개 목록 RECENT와 동일한 ID 내림차순). 선택 쿼리 `limit`은 1~50, 기본 20이다. 첫 요청은 `cursor`를 생략한다. 이후 직전 응답의 `nextCursor`(마지막 로드맵 ID, 1~10자리 양의 정수 문자열)보다 작은 ID부터 조회한다. null이면 종료한다.
 
 ```json

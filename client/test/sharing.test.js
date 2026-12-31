@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkImport, clearImports, importOperation, importRequest, saveVisibility, sharingError, visibilityBody } from '../src/sharing.js';
 
+test('공개 범위 저장은 서버의 변경 결과를 반환하고 실패 응답은 거부한다', async t => {
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => Response.json(JSON.parse(body)));
+  for (const visibility of ['FRIENDS', 'PUBLIC', 'PRIVATE', 'ANONYMOUS']) {
+    const result = await saveVisibility({}, '7', { visibility, showName: true });
+    assert.equal(result.visibility, visibility);
+  }
+  globalThis.fetch.mock.mockImplementation(async () => Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 }));
+  await assert.rejects(saveVisibility({}, '7', { visibility: 'PRIVATE' }), { status: 404 });
+});
+
 function storage() {
   const entries = new Map();
   return { getItem: key => entries.get(key), setItem: (key, value) => entries.set(key, value), removeItem: key => entries.delete(key) };
