@@ -102,7 +102,7 @@ test('이전 응답에 courseTags가 없어도 게시글 조회 파싱이 실패
   const legacyPost = {
     id: '41', track: { id: '1', name: '모바일' }, relatedTrack: null,
     category: 'ACADEMIC', title: '기존 글', content: '내용', commentCount: 0,
-    author: { displayName: '참여자' }, isMine: false, canEdit: false, canDelete: false,
+    author: { displayName: '익명', affiliation: '웹공학트랙' }, isMine: false, canEdit: false, canDelete: false,
     createdAt: '2026-12-23T07:00:00.000Z', updatedAt: '2026-12-23T07:00:00.000Z',
   };
   t.mock.method(globalThis, 'fetch', async () => Response.json(legacyPost));

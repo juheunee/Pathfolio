@@ -97,7 +97,9 @@
 }
 .cm-tags, .cm-byline, .cm-count { color: var(--muted); font-size: .84rem; }
 .cm-count { font-weight: 700; color: var(--blue); }
-.cm-byline span:first-child { font-weight: 700; }
+.cm-author { font-weight: 700; }
+/* 작성자 소속. 글 위의 파란 분류 배지와 구분되도록 회색 사용 */
+.cm-byline .badge { padding: .1rem .5rem; background: #eef0f3; color: #4a5361; font-size: .8rem; font-weight: 600; }
 .cm-pages { padding: 1rem; justify-content: center; }
 .cm-message { display: grid; justify-items: center; gap: .8rem; padding: 2.5rem 1rem; text-align: center; font-size: 1rem; }
 .cm-message[role=alert] { color: #9b1c1c; }
@@ -106,6 +108,9 @@
 .cm-options { overflow: auto; max-height: 50dvh; }
 .cm-options button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; border: 0; background: white; padding: .85rem .55rem; color: inherit; }
 .cm-options button[aria-pressed=true] { background: var(--light); color: var(--blue); font-weight: 700; }
+.cm-article .cm-title { flex-wrap: nowrap; align-items: flex-start; }
+.cm-title h1 { min-width: 0; overflow-wrap: anywhere; }
+.cm-title .actions { flex: none; }
 .cm-article h1 { font-size: clamp(1.35rem, 2.5vw, 1.8rem); line-height: 1.45; }
 .cm-body { white-space: pre-wrap; line-height: 1.8; }
 .cm-article .cm-body { border-top: 1px solid var(--border); padding: 1.4rem 0; }
