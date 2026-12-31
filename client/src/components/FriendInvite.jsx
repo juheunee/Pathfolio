@@ -39,7 +39,7 @@ function MyCode({ auth }) {
     if (!secondsLeft(invite.expiresAt, Date.now())) return setNow(Date.now());
     try {
       await navigator.clipboard.writeText(invite.inviteCode);
-      setFeedback({ type: 'ok', text: '초대 코드를 복사했어요. 친구에게 전달해 주세요.' });
+      setFeedback({ type: 'ok', text: '초대 코드를 복사했어요.' });
     } catch {
       field.current?.focus();
       field.current?.select();
@@ -49,23 +49,18 @@ function MyCode({ auth }) {
 
   return <section className="panel friend-stack friend-invite-card">
     <div className="friend-card-head">
-      <span className="friend-step">내 코드 보내기</span>
-      <h2>내 초대 코드 공유하기</h2>
+      <h2>내 초대 코드</h2>
       <p>발급 후 15분 동안 유효해요. 초대할 친구에게만 알려 주세요.</p>
     </div>
     {active ? <div className="friend-code-box">
       <div className="friend-code-meta">
-        <span>현재 유효한 코드</span>
         <span role="timer" className={'friend-timer' + (expiring ? ' is-warn' : '')}>
           남은 시간 {Math.floor(left / 60)}분 {String(left % 60).padStart(2, '0')}초
         </span>
       </div>
       <input aria-label="내 초대 코드" readOnly ref={field} value={invite.inviteCode}
         onFocus={e => e.target.select()} />
-      <p className="friend-hint">유효 시간 동안은 같은 코드가 유지되며, 만료 후 새로 발급할 수 있어요.</p>
-    </div> : <p className={'friend-code-empty' + (invite ? ' is-expired' : '')}>
-      {invite ? '코드가 만료됐어요. 새 코드를 발급해 주세요.' : '아직 발급된 코드가 없어요. 버튼을 눌러 초대 코드를 생성해 보세요.'}
-    </p>}
+    </div> : invite && <p className="friend-code-expired">코드가 만료됐어요. 새 코드를 발급해 주세요.</p>}
     <div className="friend-actions">
       {active && <button type="button" className="button secondary" disabled={busy} onClick={copy}>코드 복사</button>}
       <button type="button" className="button secondary" disabled={busy} onClick={issue}>
@@ -124,17 +119,16 @@ export default function FriendInvite({ auth, openList, invalidate }) {
     <MyCode auth={auth} />
     <section className="panel friend-stack friend-invite-card">
       <div className="friend-card-head">
-        <span className="friend-step">코드 입력하기</span>
-        <h2>받은 초대 코드로 친구 추가하기</h2>
-        <p>친구에게 받은 22자 코드를 입력해 상대방을 확인한 뒤 요청을 보내세요.</p>
+        <h2>초대 코드로 친구 추가</h2>
+        <p>친구에게 받은 코드를 입력해 주세요.</p>
       </div>
       <form className="friend-stack" onSubmit={e => { e.preventDefault(); submit(false); }}>
         <div className="friend-input-wrap">
           <div className="friend-code-meta">
-            <label htmlFor="friend-invite-input">초대 코드 (22자)</label>
+            <label htmlFor="friend-invite-input">초대 코드</label>
             <span className={'friend-char-count' + (ready ? ' is-ready' : '')}>{trimmed.length}/22자</span>
           </div>
-          <input id="friend-invite-input" aria-label="친구 초대 코드" placeholder="친구에게 받은 22자 코드 입력"
+          <input id="friend-invite-input" aria-label="친구 초대 코드"
             autoComplete="off" spellCheck={false} autoCapitalize="none" value={code} readOnly={busy}
             onChange={e => { setCode(e.target.value); setPreview(null); setError(''); }} />
         </div>
@@ -161,7 +155,7 @@ export default function FriendInvite({ auth, openList, invalidate }) {
             <button type="button" className="button secondary" onClick={() => openList(target[3])}>{target[2]}</button>
           </div>
         </> : preview.relation === 'NONE' && preview.requestable ? <>
-          <p>친구 요청을 보내면 상대방 수락 후 로드맵과 시간표 공유를 이용할 수 있어요.</p>
+          <p>상대방이 수락하면 서로의 이름이 보이고, 친구 공개 로드맵과 시간표 공유를 이용할 수 있어요.</p>
           <div className="friend-actions">
             <button type="button" className="button" disabled={busy} onClick={() => submit(true)}>
               {busy ? '전송 중…' : '친구 요청'}

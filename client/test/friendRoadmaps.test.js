@@ -4,7 +4,7 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { createServer } from 'vite';
-import { friendLabel, friendMapsPath, friendPage, watchFriendMaps } from '../src/friendRoadmaps.js';
+import { friendLabel, friendMapsPath, friendPage, friendRoadmapTitle, watchFriendMaps } from '../src/friendRoadmaps.js';
 import { roadmapReturn } from '../src/communityApi.js';
 
 const item = (id, visibility = 'FRIENDS') => ({
@@ -100,14 +100,34 @@ test('친구·로그인 변경 뒤 늦게 도착한 목록과 401을 무시한�
   assert.equal(expired, false);
 });
 
-test('상세와 목록은 내부 경로만 허용하고 다른 계정·관계의 가명은 복원하지 않는다', () => {
+test('상세와 목록은 내부 경로만 허용하고 다른 계정·관계의 이름은 복원하지 않는다', () => {
   const state = { viewerId: '1', friendshipId: '81', label: '사용자 12' };
   assert.equal(friendLabel(state, '1', '81'), '사용자 12');
+  for (const label of ['가상 재학생', 'Lee Min J', '김 민수']) {
+    assert.equal(friendLabel({ ...state, label: ' ' + label + ' ' }, '1', '81'), label);
+    assert.equal(friendLabel({ ...state, label }, '2', '81'), null);
+    assert.equal(friendLabel({ ...state, label }, '1', '82'), null);
+  }
+  for (const label of [null, 12, {}, ['이름'], '  ', 'A\nB', 'x'.repeat(101)]) {
+    assert.equal(friendLabel({ ...state, label }, '1', '81'), null);
+  }
   assert.equal(friendLabel(state, '2', '81'), null);
   assert.equal(friendLabel(state, '1', '82'), null);
   assert.equal(friendMapsPath('https://example.org'), '/community/friends');
   assert.equal(roadmapReturn(null, 'sort=RECENT').back, '/public/roadmaps?sort=RECENT');
   assert.equal(roadmapReturn({ pathname: '/community', key: 'entry', search: '' }, '').back, '/community');
+});
+
+test('관계 재확인 중이거나 삭제·오류·계정 전환으로 권한을 확인할 수 없으면 제목에서 이름을 지운다', () => {
+  const selection = { viewerId: '1', friendshipId: '81', label: '가상 재학생' };
+  const label = friendLabel(selection, '1', '81');
+  for (const status of ['ready', 'more']) {
+    assert.equal(friendRoadmapTitle(label, status), '가상 재학생님의 로드맵');
+    assert.equal(friendRoadmapTitle(friendLabel(selection, '2', '81'), status), '친구의 로드맵');
+  }
+  for (const status of ['loading', 'failed', 'denied']) {
+    assert.equal(friendRoadmapTitle(label, status), '친구의 로드맵');
+  }
 });
 
 test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상세와 친구 목록으로 연결한다', async t => {
@@ -127,7 +147,7 @@ test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상�
   assert.match(render([]), /이 친구가 공개한 로드맵이 아직 없어요/);
   const route = path => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] },
     h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile: { id: '1' } }) }))));
-  assert.match(route(friendMapsPath('81')), /전체 공개 또는 친구 공개/);
+  assert.match(route(friendMapsPath('81')), /<h1[^>]*>친구의 로드맵</);
   assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
   assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
 });

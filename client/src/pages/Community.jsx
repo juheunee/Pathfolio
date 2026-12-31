@@ -17,10 +17,16 @@ import './community.css';
 export default function Community({ profile, token, onUnauthenticated }) {
   const auth = { token, onUnauthenticated };
   const position = useRef(null);
+  // 선택한 친구는 화면 메모리에서만 전달한다. URL과 history.state에 이름을 남기지 않는다.
+  const [selection, setSelection] = useState(null);
   const { pathname, search } = useLocation();
   const back = '/community' + search;
   const tracks = useRead(/^\/community\/?$|\/(write|edit)\/?$/.test(pathname) ? '/tracks' : null, auth);
   const friends = /^\/community\/friends(?:\/|$)/.test(pathname);
+  useEffect(() => {
+    setSelection(prev => prev?.viewerId === profile.id &&
+      pathname.startsWith('/community/friends/' + prev.friendshipId + '/') ? prev : null);
+  }, [pathname, profile.id]);
   const status = useRead(friends ? null : '/community/status', auth);
   const until = status.data?.restrictedUntil;
   const props = { profile, auth, tracks, back, restricted: !!until };
@@ -28,10 +34,12 @@ export default function Community({ profile, token, onUnauthenticated }) {
     {status.data && <CommunityNotice status={status.data} auth={auth} onChange={status.retry} />}
     <Routes>
       <Route path="friends/:friendshipId/roadmaps/:roadmapId?" element={
-        <FriendRoadmaps key={profile.id + pathname} viewerId={profile.id} auth={auth} />} />
+        <FriendRoadmaps key={profile.id + pathname} auth={auth} viewerId={profile.id}
+          selection={selection} onSelect={setSelection} />} />
       <Route index element={<Feed {...props} position={position} />} />
-      <Route path="friends" element={<Friends key={profile.id} viewerId={profile.id} auth={auth} />} />
-      <Route path="friends/:friendshipId?/timetable" element={<Timetable key={profile.id + pathname} auth={auth} />} />
+      <Route path="friends" element={<Friends onSelect={setSelection} key={profile.id} viewerId={profile.id} auth={auth} />} />
+      <Route path="friends/:friendshipId?/timetable" element={<Timetable key={profile.id + pathname} auth={auth} viewerId={profile.id}
+          selection={selection} onSelect={setSelection} />} />
       <Route path="write" element={<CommunityForm {...props} />} />
       <Route path="posts/:postId" element={<CommunityPost key={pathname} auth={auth} back={back} restricted={!!until} />} />
       <Route path="posts/:postId/edit" element={<CommunityForm key={pathname} {...props} />} />
