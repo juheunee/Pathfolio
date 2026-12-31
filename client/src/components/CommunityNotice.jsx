@@ -7,14 +7,14 @@ import SharingDialog from './SharingDialog.jsx';
 import Tip from './Tip.jsx';
 
 // 커뮤니티 맨 위의 이용 정지, 숨겨진 내 글과 댓글, 소명 안내. status 는 GET /community/status 응답
-export default function CommunityNotice({ status, auth, onChange }) {
+export default function CommunityNotice({ status, auth, onChange, rules = true }) {
   const [target, setTarget] = useState(null);
   const notice = noticeText(status);
   if (!notice) return null;
   return <section className="cm-restricted" aria-label="신고와 이용 정지">
     <div className="split">
       <p role="status"><strong>{notice.title}</strong>{notice.detail}</p>
-      <ReportRules />
+      {rules && <ReportRules />}
     </div>
     {status.hides.length > 0 && <details>
       <summary>어떤 글인지 보기</summary>

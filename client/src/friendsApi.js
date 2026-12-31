@@ -16,6 +16,18 @@ export function listFriends(auth, view, cursor) {
   return apiRequest('/me/friends?' + query, auth);
 }
 
+// 전체 친구 수와 내 시간표를 볼 수 있는 친구 수. 목록이 나뉘어 와서 끝까지 조회
+export async function friendCounts(auth) {
+  const items = [];
+  let cursor;
+  do {
+    const page = await listFriends(auth, 'friends', cursor);
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return { total: items.length, sharing: items.filter(item => item.timetableSharing.sharingWithFriend).length };
+}
+
 // id는 목록의 관계 ID다. user.id는 표시 대상 계정이다.
 export function changeRelation(auth, id, action) {
   if (action === 'REMOVE') return apiRequest('/friends/' + id, { ...auth, method: 'DELETE' });

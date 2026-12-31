@@ -23,7 +23,10 @@ button:not(:disabled) { cursor: pointer; }
   padding: .75rem 1.75rem; background: white; border-bottom: 1px solid var(--border);
 }
 .site-header > span { color: var(--muted); border-left: 1px solid var(--border); padding-left: 1.25rem; }
-.site-header .logout { margin-left: auto; }
+.account { display: flex; align-items: center; gap: .6rem; margin-left: auto; }
+.account .icon-button { width: 2.6rem; height: 2.6rem; }
+.account .icon-button .icon { width: 28px; height: 28px; }
+.account .icon-button[aria-current] { background: var(--light); color: var(--blue); }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
 .brand span { color: var(--blue); font-weight: 900; font-style: italic; }
 .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100vh - 68px); }

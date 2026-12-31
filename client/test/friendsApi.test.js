@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeRelation, comparison, countLabel, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
+import { changeRelation, comparison, countLabel, friendCounts, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
 
 const auth = { token: 'test' };
 const code = 'aZ_-'.repeat(5) + '01';
@@ -111,4 +111,11 @@ test('포커스 복귀 시 목록 한 번으로 공유 철회를 반영하고 �
   target.dispatchEvent(new Event('focus'));
   t.mock.timers.tick(100);
   assert.equal(calls.length, 1);
+});
+
+test('친구 수와 내 시간표를 공유한 친구 수를 마지막 목록까지 센다', async t => {
+  const friend = sharingWithFriend => ({ timetableSharing: { sharingWithFriend } });
+  const calls = fixture(t, [[200, { items: [friend(true), friend(false)], nextCursor: '7' }], [200, { items: [friend(true)], nextCursor: null }]]);
+  assert.deepEqual(await friendCounts(auth), { total: 3, sharing: 2 });
+  assert.deepEqual(calls.map(([path]) => path), ['/api/v1/me/friends?view=friends', '/api/v1/me/friends?view=friends&cursor=7']);
 });
