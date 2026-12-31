@@ -66,6 +66,10 @@ export function countLabel(list) {
   return list.nextCursor ? list.items.length + '+' : String(list.items.length);
 }
 
+// 새로 받은 전체 목록에 없을 때만 끝난 관계로 판단. 다음 페이지가 남았으면 서버가 처리할 때 확인
+export const friendGone = (list, id) => Boolean(list) && !list.loading && !list.error && !list.nextCursor
+  && !list.items.some(row => row.id === id);
+
 export function friendError(error, invite = false) {
   if (error.status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.';
   if (error.status === 403) return '이 계정에서는 친구 기능을 사용할 수 없어요.';

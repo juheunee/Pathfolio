@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeRelation, comparison, countLabel, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
+import { changeRelation, comparison, countLabel, friendError, friendGone, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
 
 const auth = { token: 'test' };
 const code = 'aZ_-'.repeat(5) + '01';
@@ -93,6 +93,15 @@ test('관계 ID로 공유 상태를 확인하고 저장 실패를 호출자에�
 test('코드 원문을 포함할 수 있는 서버 메시지는 화면에 전달하지 않는다', () => {
   for (const status of [400, 404, 409, 429, 500, 0]) {
     assert.ok(!friendError({ status, message: code }, true).includes(code));
+  }
+});
+
+test('목록을 끝까지 받은 뒤 그 친구가 없을 때만 끝난 관계로 본다', () => {
+  const list = { items: [{ id: '81' }], nextCursor: null, loading: false, error: '' };
+  assert.equal(friendGone(list, '81'), false);
+  assert.equal(friendGone(list, '82'), true);
+  for (const unsure of [undefined, { ...list, loading: true }, { ...list, error: '오류' }, { ...list, nextCursor: '81' }]) {
+    assert.equal(friendGone(unsure, '82'), false);
   }
 });
 

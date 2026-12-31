@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import FriendInvite from '../components/FriendInvite.jsx';
-import { changeRelation, countLabel, friendError, listFriends, refreshOnFocus, sharing, sharingSummary } from '../friendsApi.js';
+import { changeRelation, countLabel, friendError, friendGone, listFriends, refreshOnFocus, sharing, sharingSummary } from '../friendsApi.js';
 import { friendMapsPath } from '../friendRoadmaps.js';
 import './friends.css';
 
@@ -12,6 +12,8 @@ const done = {
   CANCEL: '보낸 친구 요청을 취소했어요.',
   REMOVE: '친구 관계를 삭제했어요. 시간표와 친구 공개 로드맵 접근 권한이 회수됐어요.',
 };
+// 목록을 새로 불러온 뒤 보이므로 다시 확인하라는 안내는 제외
+const goneText = view => view === 'friends' ? '이미 삭제된 친구예요.' : '이미 처리된 요청이에요.';
 const empty = { items: [], nextCursor: null, loading: true, error: '' };
 const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
 
@@ -174,9 +176,15 @@ export default function Friends({ auth, viewerId, onSelect }) {
   }, () => {
     controllers.current.friends?.abort();
     setLists(prev => ({ ...prev, friends: undefined }));
-    setDialog(null);
     setNotice('');
   }), [refresh]);
+
+  // 확인 창은 창을 전환해도 유지하고, 그사이 친구 관계가 끝난 경우에만 닫음
+  useEffect(() => {
+    if (!dialog || busy || !friendGone(lists.friends, dialog.item.id)) return;
+    setDialog(null);
+    setProblem(goneText('friends'));
+  }, [dialog, busy, lists.friends]);
 
   function invalidate() {
     Object.values(controllers.current).forEach(c => c.abort());
@@ -205,6 +213,11 @@ export default function Friends({ auth, viewerId, onSelect }) {
     const controller = new AbortController();
     actionController.current = controller;
     const options = { ...auth, signal: controller.signal };
+    // 확인 창을 연 채 목록을 다시 받는 중이면 처리 전 상태가 늦게 덮어쓰지 않도록 처리 뒤에 다시 조회
+    if (current.loading) {
+      controllers.current[view]?.abort();
+      refreshAfterAction.current = true;
+    }
     setBusyId(id);
     try {
       if (action === 'ON' || action === 'OFF') {
@@ -235,7 +248,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
         setDialog(null);
         load(view);
       }
-      setProblem(friendError(error));
+      setProblem([404, 409].includes(error.status) ? goneText(view) : friendError(error));
     } finally {
       actionController.current = null;
       setBusyId(null);
