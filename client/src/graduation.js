@@ -49,6 +49,9 @@ export function validReport(path, data) {
     .every(key => Array.isArray(data[key]));
 }
 
+// "계획 반영"에 마우스를 올리면 뜨는 설명
+export const WITH_PLAN_HELP = '수강 중인 과목과 로드맵의 남은 계획까지 모두 마쳤을 때의 학점이에요.';
+
 // 졸업 판정 배지(TODO-02). 서버의 eligibleActual·eligibleWithPlan 값만 옮기고 화면에서 다시 계산하지 않는다.
 // 학점·교양·비교과 계산 요건 기준이라 캡스톤디자인·산학협력·트랙 졸업심사는 들어 있지 않다.
 export function verdictBadge(simulation, basis) {

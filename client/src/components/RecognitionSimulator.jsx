@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { status, unit, verdictBadge } from '../graduation.js';
+import { status, unit, verdictBadge, WITH_PLAN_HELP } from '../graduation.js';
 import { recognitionHeadline, simulateRecognition, trackColumns } from '../recognition.js';
 import { CATEGORY_LABELS } from '../trackInfo.js';
+import Tip from './Tip.jsx';
 
 // 인정 트랙 바꿔 보기(RESULT-01). 이수한 과목을 다른 트랙으로 옮겼다고 가정해 계산만 하고 저장하지 않음
 // 근거: 학업이수가이드 40쪽(선택 트랙 간 상호 전공과목 변경신청)
@@ -60,7 +61,7 @@ export default function RecognitionSimulator({ roadmapId, token, onUnauthenticat
       <p>전공과목의 학점은 한 트랙(인정 트랙)에만 더해져요. 두 트랙이 모두 인정하는 과목을 옮기면 졸업 요건이 어떻게 달라지는지 계산해 볼 수 있어요.</p>
       {movedIds.length > 0 && <button className="button secondary" onClick={() => setMovedIds([])}>모두 되돌리기</button>}
     </div>
-    {error && <p role="alert" className="split form-error">계산하지 못했어요. {error.message}
+    {error && <p role="alert" className="split form-error">{error.message}
       <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button></p>}
     <div className="grad-move-live" ref={result} aria-live="polite" aria-busy={Boolean(loading)}>
       {data && moved.length > 0 && <Result data={data} trackName={trackName} />}
@@ -108,7 +109,8 @@ function Result({ data, trackName }) {
         직접 고르면 바뀌지 않아요. <Link to={'/roadmaps/' + roadmapId + '/edit'}>로드맵에서 고르기</Link></p>
     </div>}
     {changes.length > 0 && <div className="grad-rows grad-scroll"><table aria-label="과목을 옮기면 달라지는 졸업 요건">
-      <thead><tr>{['달라지는 요건', '필요 기준', '현재', '계획 반영', '옮긴 뒤 상태'].map(t => <th key={t}>{t}</th>)}</tr></thead>
+      <thead><tr><th>달라지는 요건</th><th>필요 기준</th><th>현재</th>
+        <th><Tip text={WITH_PLAN_HELP}>계획 반영</Tip></th><th>옮긴 뒤 상태</th></tr></thead>
       <tbody>{changes.map(c => {
         const text = status(c.after.actual >= c.required, c.after.withPlan >= c.required);
         return <tr key={c.key} data-key={c.key}><th scope="row">{c.label}</th><td>{c.required}{unit(c.key)}</td>
