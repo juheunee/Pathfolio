@@ -22,7 +22,7 @@ export default function FriendRoadmaps({ auth, viewerId }) {
   const label = friendLabel(state, viewerId, friendshipId);
   const origin = label ? { viewerId, friendshipId, label } : null;
   if (roadmapId) return <SharedRoadmap id={roadmapId} auth={auth} friendsOnly
-    back={friendMapsPath(friendshipId)} backState={origin} backLabel="친구 공개 로드맵" />;
+    back={friendMapsPath(friendshipId)} backState={origin} backLabel="친구의 로드맵" />;
   return <List auth={auth} id={friendshipId} origin={origin} />;
 }
 
@@ -40,10 +40,10 @@ function List({ auth: { token, onUnauthenticated }, id, origin }) {
   const count = show && page.items.length > 0 ? (page.nextCursor ? page.items.length + '+' : String(page.items.length)) : '';
   return <div className="public-explore public-browse friend-roadmaps">
     <Link className="cm-back" to={friendsPath}>← 친구 관리로 돌아가기</Link>
-    <PageTitle title={show && origin ? origin.label + '님의 로드맵' : '친구 공개 로드맵'}>
+    <PageTitle title={show && origin ? origin.label + '님의 로드맵' : '친구의 로드맵'}>
       {count && <span className="friend-tab-count" aria-label={count + '개'}>{count}개</span>}
     </PageTitle>
-    <p>친구에게 공개한 로드맵을 최신순으로 보여드려요. 시간표 공유 여부와 관계없이 열람할 수 있어요.</p>
+    <p>친구가 전체 공개 또는 친구 공개로 설정한 로드맵을 최신순으로 보여드려요.</p>
     {show && <FriendCards page={page} id={id} origin={origin} />}
     <div className="public-footer">
       {page.status === 'failed' ? <div role="alert" className="panel friend-empty">
@@ -60,14 +60,13 @@ function List({ auth: { token, onUnauthenticated }, id, origin }) {
 
 export function FriendCards({ page, id, origin }) {
   if (!page.items.length && !page.nextCursor) return <section className="panel friend-empty">
-    <strong>아직 친구에게 공개한 로드맵이 없어요.</strong>
-    <p>친구가 로드맵 공개 범위를 ‘친구 공개’로 설정하면 이곳에 표시돼요.</p>
+    <strong>이 친구가 공개한 로드맵이 아직 없어요.</strong>
     <Link className="button secondary" to={friendsPath}>친구 목록으로 돌아가기</Link>
   </section>;
   return <ul className="public-grid">
     {page.items.map(map => <li key={map.id}>
       <Link className="panel public-card" to={friendMapsPath(id) + '/' + map.id} state={origin}>
-        <MapInfo map={map} />
+        <MapInfo map={map} showTime />
       </Link>
     </li>)}
   </ul>;
