@@ -41,8 +41,8 @@ export default function Community({ profile, token, onUnauthenticated }) {
 }
 
 function trackLabel(profile, id) {
-  if (profile.actualPrimaryTrack?.id === id) return '내 제1트랙';
-  if (profile.actualSecondaryTrack?.id === id) return '내 제2트랙';
+  if (profile.actualPrimaryTrack?.id === id) return '내 1트랙';
+  if (profile.actualSecondaryTrack?.id === id) return '내 2트랙';
   return '';
 }
 
@@ -69,7 +69,7 @@ function TrackDialog({ tracks, profile, selected, select, close }) {
     <div className="cm-options">
       {items?.map(t => <button key={t.id} type="button" aria-pressed={selected === t.id}
         onClick={() => { select(t.id); close(); }}>
-        {t.name} <small>{trackLabel(profile, t.id)} {selected === t.id && '선택됨'}</small>
+        {t.name} <small>{trackLabel(profile, t.id)}</small>
       </button>)}
       {items?.length === 0 && <p>일치하는 트랙이 없습니다.</p>}
     </div>
@@ -154,7 +154,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
     </header>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
       {mine.map(t => <button type="button" key={t.id} aria-pressed={selected === t.id}
-        onClick={() => select(t.id)}><span>{trackLabel(profile, t.id)}</span>{t.name}</button>)}
+        onClick={() => select(t.id)}>{t.name}</button>)}
       <button type="button" aria-pressed={all} onClick={() => select('all')}>전체 게시글</button>
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>트랙 둘러보기 <span aria-hidden="true">⌄</span></button>
     </div>

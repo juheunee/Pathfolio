@@ -71,8 +71,8 @@ export function Filters({ filters, change, auth }) {
 
   return <section className="panel" aria-label="탐색 조건">
     <div className="public-filters">
-      {field('primaryTrackId', '제1트랙', tracks)}
-      {field('secondaryTrackId', '제2트랙', tracks)}
+      {field('primaryTrackId', '1트랙', tracks)}
+      {field('secondaryTrackId', '2트랙', tracks)}
       {field('jobId', '희망 직무', jobs)}
       {field('authorType', '작성자', Object.entries(authorTypes).map(([id, name]) => ({ id, name })))}
       {field('recommended', '추천 여부', [{ id: 'true', name: '추천만' }])}
@@ -137,7 +137,7 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
   return <>
     <div className="split public-sort">
       <div>
-        <h2>탐색 결과 <small aria-live="polite">{page.count > 0 && (page.next ? '불러온 ' : '') + page.items.length + '개'}</small></h2>
+        <h2>탐색 결과 <small aria-live="polite">{page.total != null && page.total + '개'}</small></h2>
         <small>{filters.get('sort') === 'IMPORTS' ? '전체와 카드 가져오기를 합산합니다.'
           : !filters.has('sort') && '관리자 추천을 먼저 표시합니다.'}</small>
       </div>

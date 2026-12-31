@@ -17,7 +17,7 @@
 .grad-bar span:nth-child(2), .grad-credits li:nth-child(2)::before { background: #0c9484; }
 .grad-bar span:nth-child(3), .grad-credits li:nth-child(3)::before { background: repeating-linear-gradient(120deg,#679ae7 0 5px,#97bdf6 5px 8px); }
 .grad-scroll { overflow-x: auto; }
-.grad-rows table { min-width: 680px; width: 100%; font-size: .9rem; border-collapse: collapse; }
+.grad-rows table { min-width: 600px; width: 100%; font-size: .9rem; border-collapse: collapse; }
 .grad-rows :is(th,td) { padding: .65rem .6rem; text-align: right; border-bottom: 1px solid var(--border); }
 .grad-rows th:first-child { text-align: left; width: 31%; }
 .grad-rows td { white-space: nowrap; }
@@ -61,6 +61,7 @@
 .grad-move section li .button { flex: none; padding: .35rem .7rem; font-size: .88rem; }
 .grad-move-result { display: grid; gap: .8rem; padding: 1rem 1.2rem; border: 1px solid var(--border); border-left: 4px solid var(--blue); border-radius: 9px; }
 .grad-move-result h3 { font-size: 1.15rem; }
+.grad-move-result th:first-child { width: auto; }
 .grad-move-result .grad-verdict { margin: 0; }
 .grad-auto { padding: .9rem 1rem; background: #fff3df; border: 1px solid #e9b765; border-radius: 9px; color: #5c3300; }
 .grad-auto strong { font-size: 1.02rem; }

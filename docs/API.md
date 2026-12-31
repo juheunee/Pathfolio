@@ -395,10 +395,12 @@ POST 요청(종류별로 대상 칸 하나만):
       "importCount": 0, "updatedAt": "2026-12-14T10:02:19.940Z"
     }
   ],
-  "nextCursor": "1"
+  "nextCursor": "1",
+  "totalCount": 55
 }
 ```
 
+- `totalCount` 는 조건에 맞는 공개 로드맵 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
 - `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
@@ -791,7 +793,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ### GET /api/v1/admin/roadmaps
 
 - 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 `PUBLIC`, `ANONYMOUS` 로드맵. 다른 사람의 `FRIENDS`, `PRIVATE` 는 나오지 않는다.
-- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. 익명 로드맵의 작성자는 관리자에게도 null.
+- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. `totalCount` 는 이 목록에 나오는 로드맵 기준이다. 익명 로드맵의 작성자는 관리자에게도 null.
 - 공개 로드맵의 내용은 `GET /shared/roadmaps/{id}` 로 확인한다. 관리자도 남의 로드맵 내용은 고칠 수 없다.
 
 ### PATCH /api/v1/admin/roadmaps/{id}
@@ -1022,7 +1024,7 @@ GET /me/friends?view=received&limit=20 예시
 ### 피드와 검색
 
 - 모든 요청에 Bearer 토큰이 필요하다. 활성 STUDENT와 ALUMNI가 모든 트랙을 탐색하고 글·댓글을 쓸 수 있다. ADMIN은 이 학생용 API에서 403이다.
-- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 제1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
+- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
 - `trackId=all`은 전체, `trackId=2`는 지정 트랙이다. `relatedTrackId`는 글의 주제와 관련된 다른 트랙이다. 방향이 있는 조건으로 1→2와 2→1은 다르다. 전체에서 관련 트랙만 검색할 때도 `trackId=all`을 명시한다.
 - `category`는 ACADEMIC(수강·학업), CAREER(진로·취업), PROJECT(프로젝트·스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
 - `limit`은 1~50, 기본 20이다. 작성 시각 내림차순 후 ID 내림차순으로 조회한다. 응답의 `nextCursor`를 같은 조건의 다음 요청에 `cursor`로 보내고 null이면 끝낸다. 현재 커서는 마지막 글의 양의 정수 ID 문자열이다. 필터가 바뀌면 커서를 비운다.

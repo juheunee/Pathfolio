@@ -54,7 +54,7 @@ for (const [ids, expected] of [
   });
 }
 
-test('같은 조합이 추천과 전부 겹쳐도 제1트랙을 추가 조회하지 않는다', async t => {
+test('같은 조합이 추천과 전부 겹쳐도 1트랙을 추가 조회하지 않는다', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => result(recommendations));
   const page = await readCommunity(roadmapPath('6', '1', 'alumni'), {});
   assert.deepEqual(caseItems(page.items, recommendations), []);
