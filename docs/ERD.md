@@ -134,7 +134,7 @@ erDiagram
 | 공통 id, author_id | NUMBER(10) IDENTITY PK, NUMBER(10) FK → accounts.id |
 | 공통 created_at, updated_at | TIMESTAMP WITH TIME ZONE, 기본 SYSTIMESTAMP. PATCH 시 updated_at 갱신 |
 | 공통 deleted_at, hidden_at | nullable TIMESTAMP WITH TIME ZONE. 각각 작성자 삭제와 후속 관리자 숨김 |
-| 공통 fixture_key | nullable VARCHAR2(40) UNIQUE. 개발용 중복 방지와 정리 식별자. API로 설정 불가 |
+| 공통 fixture_key | nullable VARCHAR2(40) UNIQUE. 기본 시드(DEMO-)와 개인 개발용(D1V1-) 데이터를 구분하는 식별자. API로 설정 불가 |
 | community_posts.track_id, related_track_id | NUMBER(10) FK → tracks.id. 대상은 필수, 관련은 선택, 동일 값 금지 |
 | community_posts.category, title, content | VARCHAR2(20) CHECK 5종, VARCHAR2(100 CHAR), CLOB. API는 본문 5,000자까지 허용 |
 | community_comments.post_id, content | NUMBER(10) FK → community_posts.id, VARCHAR2(1000 CHAR) |
