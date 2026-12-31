@@ -47,8 +47,6 @@
 .credit-areas em { font-size: .86rem; color: var(--blue); font-style: normal; white-space: nowrap; }
 .academic .ledger-summary { border-top: 1px solid var(--border); padding-top: .65rem; }
 .academic .ledger-summary dd { font-size: 1.25rem; margin-top: .1rem; }
-.academic-profile summary { cursor: pointer; color: var(--blue); font-size: .9rem; font-weight: 700; width: fit-content; }
-.academic-profile .profile { margin-top: .5rem; }
 .academic .course-ledger :is(td, th) { padding: .52rem .55rem; }
 .academic .ledger-more { display: block; margin-inline: auto; }
 .academic .ledger-filters .field { min-width: 0; }
