@@ -61,12 +61,14 @@ function authorship(row, viewer) {
 const restrictionOf = async (accountId) =>
   (await withConnection((conn) => loadRestrictions(conn, [accountId]))).get(accountId);
 
-const koreanTime = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Seoul" });
+const deadline = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
+// 한국어인데도 AM, PM으로 표시하는 Node 버전(ICU 78)이 있어 직접 변경
+const koreanTime = (date) => deadline.format(date).replace("AM", "오전").replace("PM", "오후");
 
 // 글, 댓글의 작성과 수정 앞에 붙이는 검사. 기존 글을 고쳐 제한을 피하지 못하도록 수정도 막고 삭제, 조회, 신고는 허용
 async function requireWritable(req, res, next) {
   const { restrictedUntil } = await restrictionOf(req.accountId);
-  if (restrictedUntil) throw new HttpError(403, "COMMUNITY_RESTRICTED", `${koreanTime.format(restrictedUntil)}까지 글을 작성할 수 없습니다.`);
+  if (restrictedUntil) throw new HttpError(403, "COMMUNITY_RESTRICTED", `${koreanTime(restrictedUntil)}까지 글을 작성할 수 없습니다.`);
   next();
 }
 
