@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { app } from "../src/app.js";
-import { initPool, closePool, query } from "../src/db.js";
+import { initPool, closePool, inTransaction, query } from "../src/db.js";
 
 const TITLE = "공유 테스트";
 
@@ -312,6 +312,29 @@ test("가져온 카드의 인정 트랙: 통째 복사본은 유지, 카드 1장
   const other = await importTo(tracks[2]);
   assert.equal(other.status, 201);
   assert.equal(other.body.recognizedTrackId, null);
+});
+
+test("통째 가져오기: 처음 수강한 카드가 있는 과목의 재수강 카드는 빼고, 재수강 카드만 있으면 일반 카드로 복사", async () => {
+  // demo-enrolled 는 알고리즘(V020010)을 C+ 로 이수해 재수강 카드 추가 가능
+  const shared = await createShared("PUBLIC", { showName: true });
+  const termOf = (planYear) => shared.terms.find((t) => t.planYear === planYear && t.termCode === "2").id;
+  const algorithmId = String((await query(`SELECT id AS "id" FROM courses WHERE code = 'V020010'`))[0].id);
+  const addRetake = (termId) =>
+    api(owner, "POST", `/roadmaps/${shared.id}/items`, { termId, kind: "COURSE", courseId: algorithmId, isRetake: true });
+  const copiedCards = async () => {
+    const copy = await importRoadmap(stranger, shared.id, randomUUID());
+    assert.equal(copy.status, 201);
+    return copy.body.terms.flatMap((t) => t.items.map((i) => [t.planYear, i.courseId, i.isRetake]));
+  };
+
+  const card = await addRetake(termOf(2));
+  assert.equal(card.status, 201);
+  assert.deepEqual(await copiedCards(), [[2, algorithmId, false]]);
+
+  // 이미 이수한 과목은 API 로 일반 카드를 넣을 수 없어 처음 수강한 카드로 직접 바꿈
+  await inTransaction((conn) => conn.execute(`UPDATE roadmap_items SET is_retake = FALSE WHERE id = :id`, { id: Number(card.body.id) }));
+  assert.equal((await addRetake(termOf(4))).status, 201);
+  assert.deepEqual(await copiedCards(), [[2, algorithmId, false]]);
 });
 
 test("C+ 이하로 이수한 과목 카드는 재수강 카드로 가져오고, 이수 기록 없는 계정은 일반 카드로 가져옴", async () => {
