@@ -80,6 +80,32 @@ const create = (user) => api(user, "POST", "/roadmaps", {
 }, 201);
 const empty = { items: [], nextCursor: null };
 
+test("친구 전용 이름은 시간표와 무관하고 커뮤니티 글·댓글은 친구에게도 익명이다", async () => {
+  const a = await account(), b = await account();
+  const id = await request(a, b);
+  await decide(b, id);
+  const friend = async () => (await api(b, "GET", "/me/friends")).items.find(r => r.id === id);
+  const [track] = await query('SELECT name AS "name" FROM tracks WHERE id = :1', [tracks[0].id]);
+  await inTransaction(conn => conn.execute(
+    "UPDATE accounts SET actual_primary_track_id = :track WHERE id = :id", { track: tracks[0].id, id: a.id }));
+  const row = await friend();
+  assert.equal(row.timetableSharing.canView, false);
+  assert.deepEqual(row.user, { id: a.id, label: "테스트" });
+  const [course] = await query('SELECT id AS "id" FROM courses FETCH FIRST 1 ROW ONLY');
+  const post = await api(a, "POST", "/community/posts", {
+    trackId: String(tracks[0].id), category: "ACADEMIC", title: "학기 계획", content: "과목 추천", courseIds: [String(course.id)],
+  }, 201);
+  const path = "/community/posts/" + post.id;
+  await api(a, "POST", path + "/comments", { content: "추가 질문" }, 201);
+  const detail = await api(b, "GET", path);
+  assert.equal(detail.courseTags.length, 1);
+  const anonymous = { displayName: "익명", affiliation: track.name };
+  assert.deepEqual(detail.author, anonymous);
+  assert.deepEqual((await api(b, "GET", path + "/comments")).items[0].author, anonymous);
+  await inTransaction(conn => conn.execute("UPDATE accounts SET display_name = '   ' WHERE id = :1", [a.id]));
+  assert.deepEqual((await friend()).user, { id: a.id, label: "사용자 " + a.id });
+});
+
 test("관계 당사자와 수락 상태, 활성 계정, 요청 형식을 매번 확인한다", async () => {
   const a = await account(), b = await account(), c = await account();
   const old = await request(a, b);

@@ -19,6 +19,7 @@
   padding: .45rem .85rem; background: white; border: 1px solid var(--border); border-radius: 10px;
 }
 .tt-status-main { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; min-width: 0; }
+.tt-peer-name, .tt-key .peer, .tt-gap-kicker { overflow-wrap: anywhere; }
 .tt-peer-name { color: #101f3e; font-size: .92rem; }
 .tt-status-detail { color: var(--muted); font-size: .84rem; }
 .community .tt-status-link { min-height: 32px; font-size: .86rem; }

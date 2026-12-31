@@ -37,13 +37,24 @@ test('커뮤니티와 친구 관리 화면', async t => {
   await t.test('요청별로 서버가 허용한 조작만 노출한다', () => {
     const received = row(RequestRow, { canAccept: true, canReject: true });
     assert.doesNotMatch(received, /로드맵 보기/);
+    assert.match(received, /사용자 12/);
     assert.match(received, />수락</);
     assert.match(received, />거절</);
     assert.doesNotMatch(received, /요청 취소/);
     const sent = row(RequestRow, { canCancel: true });
+    assert.match(sent, /사용자 12/);
     assert.match(sent, /요청 취소/);
     assert.doesNotMatch(sent, />수락<|거절/);
     assert.doesNotMatch(row(RequestRow, {}), /<button/);
+  });
+  await t.test('수락한 친구의 이름은 화면과 접근성 문구에만 쓰고 링크는 관계 ID로 만든다', () => {
+    const html = row(FriendRow, { user: { id: '12', label: '가상 재학생' },
+      timetableSharing: { canView: true, canCompare: true, sharingWithFriend: true, sharedByFriend: true } });
+    assert.match(html, /<strong>가상 재학생<\/strong>/);
+    assert.match(html, /가상 재학생님의 로드맵 보기/);
+    assert.match(html, /가상 재학생님과 시간표 비교/);
+    assert.match(html, /가상 재학생 친구 삭제/);
+    assert.match(html, /href="\/community\/friends\/81\/roadmaps"/);
   });
   await t.test('스위치 방향과 조회·비교 권한을 구분한다', () => {
     const out = row(FriendRow, { timetableSharing: {
@@ -104,19 +115,20 @@ test('커뮤니티와 친구 관리 화면', async t => {
     const access = { sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true };
     const result = commonGaps(mine, friend, access);
     const overlay = renderToStaticMarkup(h(Board, {
-      mine, friend, access, result, view: { mode: 'overlay' }, setView: () => {}, peerLabel: '사용자 1',
+      mine, friend, access, result, view: { mode: 'overlay' }, setView: () => {}, peerLabel: 'Lee Min J',
     }));
-    assert.match(overlay, /가장 긴 공통 공강/);
+    assert.match(overlay, /Lee Min J님과의 가장 긴 공통 공강/);
+    assert.match(overlay, /Lee Min J님의 수업/);
     assert.match(overlay, /함께 듣는 수업 \(같은 분반\)/);
     assert.match(overlay, /다른 분반/);
     assert.match(overlay, /data-overlap="true"/);
     assert.match(overlay, /요일별 공통 공강/);
 
     const side = renderToStaticMarkup(h(Board, {
-      mine, friend, access, result, view: { mode: 'side' }, setView: () => {}, peerLabel: '사용자 1',
+      mine, friend, access, result, view: { mode: 'side' }, setView: () => {}, peerLabel: 'Lee Min J',
     }));
     assert.match(side, /내 시간표/);
-    assert.match(side, /사용자 1 시간표/);
+    assert.match(side, /Lee Min J님의 시간표/);
     assert.match(side, /3과목/);
     assert.match(overlay, /class="tt-owner"/);
     assert.doesNotMatch(side, /class="tt-owner"/);

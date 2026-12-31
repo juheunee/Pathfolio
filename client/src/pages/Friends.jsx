@@ -44,8 +44,9 @@ function Confirm({ item, remove, close, confirm, busy, error }) {
   </dialog>;
 }
 
-export function FriendRow({ item, disabled, busy, act, viewerId }) {
+export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {
   const { timetableSharing: state, user } = item;
+  const select = () => onSelect?.({ viewerId, friendshipId: item.id, label: user.label });
   const summary = sharingSummary(state);
   return <li className="friend-row">
     <div className="friend-info">
@@ -65,11 +66,13 @@ export function FriendRow({ item, disabled, busy, act, viewerId }) {
     <div className="friend-controls">
       <div className="friend-actions friend-primary-actions">
         {state.canView && !disabled && <Link className="button secondary"
+          onClick={select} aria-label={user.label + (state.canCompare ? '님과 시간표 비교' : '님의 시간표 보기')}
           to={'/community/friends/' + item.id + '/timetable'}>
           {state.canCompare ? '시간표 비교' : '친구 시간표'}
         </Link>}
         {!disabled && <Link className="button secondary" to={friendMapsPath(item.id)}
-          state={{ viewerId, friendshipId: item.id, label: user.label }}>로드맵 보기</Link>}
+          aria-label={user.label + '님의 로드맵 보기'}
+          onClick={select}>로드맵 보기</Link>}
       </div>
       <div className="friend-actions friend-manage-actions">
         <button type="button" className="friend-switch" role="switch" aria-checked={state.sharingWithFriend}
@@ -107,7 +110,7 @@ export function RequestRow({ item, disabled, busy, act }) {
   </li>;
 }
 
-export default function Friends({ auth, viewerId }) {
+export default function Friends({ auth, viewerId, onSelect }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
   const tab = params.get('view');
@@ -119,6 +122,7 @@ export default function Friends({ auth, viewerId }) {
   const [dialog, setDialog] = useState(null);
   const controllers = useRef({});
   const actionController = useRef(null);
+  const refreshAfterAction = useRef(false);
   const current = lists[view] ?? empty;
   const busy = busyId !== null;
   const { token, onUnauthenticated } = auth;
@@ -139,7 +143,7 @@ export default function Friends({ auth, viewerId }) {
       } }));
     } catch (error) {
       if (!signal.aborted && !silent) setLists(prev => ({ ...prev, [name]: {
-        ...(cursor ? prev[name] : empty), loading: false, error: friendError(error),
+        ...(cursor && name !== 'friends' ? prev[name] : empty), loading: false, error: friendError(error),
       } }));
     }
   }, [token, onUnauthenticated]);
@@ -165,7 +169,13 @@ export default function Friends({ auth, viewerId }) {
   }, [refresh]);
 
   useEffect(() => refreshOnFocus(window, () => {
-    if (!actionController.current) refresh();
+    if (actionController.current) refreshAfterAction.current = true;
+    else refresh();
+  }, () => {
+    controllers.current.friends?.abort();
+    setLists(prev => ({ ...prev, friends: undefined }));
+    setDialog(null);
+    setNotice('');
   }), [refresh]);
 
   function invalidate() {
@@ -204,23 +214,24 @@ export default function Friends({ auth, viewerId }) {
           items: prev.friends.items.map(row => row.id === id ? { ...row, timetableSharing: latest } : row),
         } });
         setNotice(latest.sharingWithFriend
-          ? item.user.label + '님에게 2026학년도 2학기 시간표를 공유했어요.'
-          : item.user.label + '님에게 내 시간표 공유를 중지했어요.');
+          ? '2026학년도 2학기 시간표를 공유했어요.'
+          : '내 시간표 공유를 중지했어요.');
       } else {
         await changeRelation(options, id, action);
         if (controller.signal.aborted) return;
-        setLists(prev => {
-          const next = { ...prev, [view]: { ...prev[view], items: prev[view].items.filter(row => row.id !== id) } };
-          if (action === 'ACCEPTED' && !next.friends?.loading) delete next.friends;
-          return next;
+        setLists(prev => !prev[view] ? prev : { ...prev,
+          [view]: { ...prev[view], items: prev[view].items.filter(row => row.id !== id) },
         });
-        setNotice(done[action]);
-        if (current.items.length === 1 && current.nextCursor) load(view);
+        if (action === 'ACCEPTED') openList('friends', done[action]);
+        else {
+          setNotice(done[action]);
+          if (current.items.length === 1 && current.nextCursor) load(view);
+        }
       }
       setDialog(null);
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error.status === 404 || error.status === 409) {
+      if ([401, 403, 404, 409].includes(error.status)) {
         setDialog(null);
         load(view);
       }
@@ -228,6 +239,10 @@ export default function Friends({ auth, viewerId }) {
     } finally {
       actionController.current = null;
       setBusyId(null);
+      if (refreshAfterAction.current && !controller.signal.aborted) {
+        refreshAfterAction.current = false;
+        refresh();
+      }
     }
   }
 
@@ -261,7 +276,7 @@ export default function Friends({ auth, viewerId }) {
         {view === 'received' && <p className="friend-policy">수락해도 비공개 로드맵은 볼 수 없어요. 시간표는 별도로 공유해야 해요.</p>}
         {view === 'sent' && <p className="friend-policy">상대방이 수락하면 ‘내 친구’ 목록에 표시돼요. 수락 전에는 언제든 취소할 수 있어요.</p>}
         {current.items.length > 0 && <ul className="friend-list">
-          {current.items.map(item => <Row key={item.id} viewerId={viewerId} item={item}
+          {current.items.map(item => <Row key={item.id} viewerId={viewerId} onSelect={onSelect} item={item}
             disabled={busy || current.loading} busy={busyId === item.id} act={act} />)}
         </ul>}
         {current.loading ? <p role="status">목록을 불러오는 중…</p>

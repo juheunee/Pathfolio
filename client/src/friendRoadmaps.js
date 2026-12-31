@@ -5,8 +5,15 @@ export const friendsPath = '/community/friends';
 export const friendMapsPath = id => isRoadmapId(id) ? friendsPath + '/' + id + '/roadmaps' : friendsPath;
 
 export function friendLabel(state, viewerId, friendshipId) {
-  return state?.viewerId === viewerId && state?.friendshipId === friendshipId && /^사용자 [1-9]\d{0,9}$/.test(state.label)
-    ? state.label : null;
+  if (!isRoadmapId(viewerId) || !isRoadmapId(friendshipId) ||
+      state?.viewerId !== viewerId || state.friendshipId !== friendshipId) return null;
+  const label = typeof state.label === 'string' ? state.label.trim() : '';
+  return label && Array.from(label).length <= 100 && !/[\u0000-\u001f\u007f]/.test(state.label) ? label : null;
+}
+
+// 목록 API가 관계를 다시 확인하기 전에는 이전 이름을 표시하지 않는다.
+export function friendRoadmapTitle(label, status) {
+  return label && (status === 'ready' || status === 'more') ? label + '님의 로드맵' : '친구의 로드맵';
 }
 
 export const isFriendMapVisibility = visibility => visibility === 'PUBLIC' || visibility === 'FRIENDS';

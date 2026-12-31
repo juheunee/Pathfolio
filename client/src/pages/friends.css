@@ -81,6 +81,7 @@
 .friend-row:last-child { padding-bottom: .1rem; }
 .friend-info { display: grid; gap: .26rem; min-width: 0; flex: 1 1 250px; }
 .friend-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; }
+.friend-title-line strong, .friend-confirm-meta strong, .friend-roadmaps h1 { overflow-wrap: anywhere; }
 .friend-title-line strong { font-size: 1.02rem; color: #101f3e; }
 .friend-state {
   display: inline-flex; align-items: center; padding: .16rem .52rem; border-radius: 999px;
