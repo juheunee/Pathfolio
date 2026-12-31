@@ -47,12 +47,13 @@ const found = { id: '7', visibility: 'PUBLIC' };
 const pair = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS');
 
 test('같은 조합이 없으면 다른 조건은 유지하고 1트랙이 같은 로드맵을 조회한다', async t => {
-  const calls = mockPages(t, { items: [], nextCursor: null }, { items: [found], nextCursor: '4_7' });
+  const calls = mockPages(t, { items: [], nextCursor: null, totalCount: 0 }, { items: [found], nextCursor: '4_7', totalCount: 3 });
   const page = await publicPage(pair, { cursor: null }, {});
   const { secondaryTrackId, ...rest } = calls[0];
   assert.equal(secondaryTrackId, '2');
   assert.deepEqual(calls[1], rest);
   assert.deepEqual([page.items.length, page.next, page.sameFirstTrack], [1, { cursor: '4_7', sameFirstTrack: true }, true]);
+  assert.equal(page.total, 3, '전체 개수는 화면에 보여 주는 대체 목록 기준');
 });
 
 test('대체 목록의 다음 쪽도 1트랙이 같은 조건으로 이어서 조회한다', async t => {

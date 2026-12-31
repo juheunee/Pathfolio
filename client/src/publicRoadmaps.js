@@ -65,7 +65,7 @@ export async function publicPage(filters, { cursor, sameFirstTrack = false, limi
     return publicPage(filters, { sameFirstTrack: true, limit }, auth);
   }
   const next = data.nextCursor && data.nextCursor !== cursor ? { cursor: data.nextCursor, sameFirstTrack } : null;
-  return { items: mergePublic([], data.items), next, sameFirstTrack };
+  return { items: mergePublic([], data.items), next, sameFirstTrack, total: data.totalCount };
 }
 
 // 편집용 보드에 개인 기록이 전달되지 않도록 공유 카드의 표시 필드만 선택한다.
