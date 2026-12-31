@@ -66,19 +66,26 @@ export const date = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
 });
 
-export function Byline({ item }) {
+// 작성자와 작성 시각. 글 상세처럼 둘을 다른 자리에 놓는 화면은 showAuthor, showDate로 하나만 표시
+export function Byline({ item, showAuthor = true, showDate = true }) {
   return <span className="cm-byline">
-    <span>{item.author.displayName}</span>
-    <time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time>
-    {item.updatedAt !== item.createdAt && <span>수정됨</span>}
+    {showAuthor && <>
+      <span className="cm-author">{item.author.displayName}</span>
+      {item.author.affiliation && <span className="badge">{item.author.affiliation}</span>}
+    </>}
+    {showDate && <>
+      <time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time>
+      {item.updatedAt !== item.createdAt && <span>수정됨</span>}
+    </>}
   </span>;
 }
 
 export function Tags({ post, showTrack }) {
+  // 관련 트랙 이름만 나오면 게시판 이름으로 보일 수 있어 항상 게시판과 함께 표시
+  const names = [post.track.name, post.relatedTrack?.name].filter(Boolean);
   return <div className="cm-tags">
     <span className="badge">{categories[post.category]}</span>
-    {showTrack && <span>{post.track.name}</span>}
-    {post.relatedTrack && <span>관련 · {post.relatedTrack.name}</span>}
+    {(showTrack || post.relatedTrack) && <span>{names.join(' | ')}</span>}
   </div>;
 }
 

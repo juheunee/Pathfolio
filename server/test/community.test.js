@@ -5,7 +5,7 @@ import oracledb from "oracledb";
 import { app } from "../src/app.js";
 import { initPool, closePool, inTransaction, query } from "../src/db.js";
 
-let server, base, a, b, admin, primary, secondary;
+let server, base, a, b, admin, primary, secondary, trackName, freshman;
 const created = [];
 const tag = randomUUID();
 const posts = "/community/posts";
@@ -39,6 +39,8 @@ before(async () => {
   const me = await get(a, "/me");
   primary = me.actualPrimaryTrack.id;
   secondary = me.actualSecondaryTrack.id;
+  trackName = me.actualPrimaryTrack.name;
+  freshman = (await get(b, "/me")).department.name + " 1학년";
 });
 
 after(async () => {
@@ -71,7 +73,7 @@ test("트랙 미배정은 전체, 기본은 실제 1트랙. 다른 트랙에 작
   const other = all.items.find(p => p.id === own.id);
   assert.equal(other.preview.length, 120);
   assert.ok(!("content" in other));
-  assert.deepEqual(other.author, { displayName: "참여자" });
+  assert.deepEqual(other.author, { displayName: "익명", affiliation: trackName });
   assert.equal(other.canEdit, false);
   assert.equal(other.canDelete, false);
   assert.equal((await get(a, "/me")).actualPrimaryTrack.id, me.actualPrimaryTrack.id);
@@ -90,7 +92,7 @@ test("댓글 등록·수정·삭제, 재로그인, 소유권과 공개 댓글 �
   const fresh = await login("demo-enrolled");
   const first = (await get(fresh, thread)).items[0];
   assert.equal(first.isMine, false);
-  assert.deepEqual(first.author, { displayName: "참여자" });
+  assert.deepEqual(first.author, { displayName: "익명", affiliation: freshman });
   for (const row of [first, await get(b, path)]) {
     for (const key of ["authorId", "accountId", "loginId", "email", "gradeLevel", "actualPrimaryTrack", "role"]) {
       assert.ok(!(key in row) && !(key in row.author));
@@ -128,6 +130,29 @@ test("댓글 등록·수정·삭제, 재로그인, 소유권과 공개 댓글 �
   assert.ok(!(await get(a, posts + "?query=" + tag)).items.some(row => row.id === p.id));
   assert.equal((await query("SELECT COUNT(*) AS N FROM community_posts WHERE id=:id AND deleted_at IS NOT NULL",
     { id: Number(p.id) }))[0].N, 1);
+});
+
+test("배지는 게시판과 관계없이 작성자의 실제 1트랙, 학적이 바뀌면 이전 글도 변경", async () => {
+  const other = await post({ trackId: secondary });
+  assert.deepEqual(other.author, { displayName: "나", affiliation: trackName });
+  await call(a, "POST", posts, 400, { ...draft(), affiliation: "다른 트랙" });
+
+  const { id } = await get(b, "/me");
+  const mine = await post({}, b);
+  const reply = await call(b, "POST", posts + "/" + mine.id + "/comments", 201, { content: "답변" });
+  assert.equal(reply.author.affiliation, freshman);
+  const shown = async () => [(await get(a, posts + "/" + mine.id)).author.affiliation,
+    (await get(a, posts + "/" + mine.id + "/comments")).items[0].author.affiliation];
+  const setAccount = (fields, binds) => sql(`UPDATE accounts SET ${fields} WHERE id = :id`, { id: Number(id), ...binds });
+  try {
+    await setAccount("actual_primary_track_id = :trackId", { trackId: Number(primary) });
+    assert.deepEqual(await shown(), [trackName, trackName]);
+    await setAccount("actual_primary_track_id = NULL, grade_level = NULL");
+    const department = freshman.replace(" 1학년", "");
+    assert.deepEqual(await shown(), [department, department]);
+  } finally {
+    await setAccount("actual_primary_track_id = NULL, grade_level = 1");
+  }
 });
 
 test("제목·본문 검색, 복합 조건, 동일 시각 정렬과 페이지 경계", async () => {

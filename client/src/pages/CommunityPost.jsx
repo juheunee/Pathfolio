@@ -35,10 +35,13 @@ export default function CommunityPost({ auth, back, restricted }) {
     {missing ? <h1 tabIndex={-1} className="cm-message">삭제되었거나 볼 수 없는 게시글입니다.</h1> : <>
       <Feedback result={detail} loading="게시글을 불러오는 중…" />
       {post && <article className="cm-article panel">
-        <Tags post={post} showTrack />
-        <h1 tabIndex={-1}>{post.title}</h1>
         <div className="split">
-          <Byline item={post} />
+          <Tags post={post} showTrack />
+          <Byline item={post} showAuthor={false} />
+        </div>
+        {!post.isMine && <Byline item={post} showDate={false} />}
+        <div className="split cm-title">
+          <h1 tabIndex={-1}>{post.title}</h1>
           <div className="actions">
             {!post.isMine && <button className="cm-link" onClick={() => setReporting({ postId: post.id })}>신고</button>}
             {mayEdit(post) && !restricted && !remove.busy && <Link className="cm-link" to={path + '/edit' + search} state={state}>수정</Link>}

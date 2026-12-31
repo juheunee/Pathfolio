@@ -41,10 +41,15 @@ const reportBody = z.strictObject({
 const visiblePost = "p.deleted_at IS NULL AND p.hidden_at IS NULL";
 const visibleComment = "c.deleted_at IS NULL AND c.hidden_at IS NULL";
 
+// 작성자 배지에 쓰는 실제 소속: 1트랙, 트랙이 없으면 학부(1학년은 학년 포함). 글에 저장하지 않고 조회할 때마다 학적에서 읽음
+const affiliationOf = (authorId) => `(SELECT NVL(t.name, TRIM(d.name || CASE a.grade_level WHEN 1 THEN ' 1학년' END))
+    FROM accounts a LEFT JOIN tracks t ON t.id = a.actual_primary_track_id
+    LEFT JOIN departments d ON d.id = a.department_id WHERE a.id = ${authorId}) AS "affiliation"`;
+
 function authorship(row, viewer) {
   const mine = row.authorId === viewer;
   return {
-    author: { displayName: mine ? "나" : "참여자" },
+    author: { displayName: mine ? "나" : "익명", affiliation: row.affiliation },
     isMine: mine, canEdit: mine, canDelete: mine,
     createdAt: row.createdAt, updatedAt: row.updatedAt,
   };
@@ -77,7 +82,7 @@ async function checkTracks(conn, trackId, relatedTrackId) {
   if (rows.length !== ids.length) throw badRequest("존재하지 않는 트랙입니다.");
 }
 
-const postFields = `p.id AS "id", p.author_id AS "authorId", p.category AS "category", p.title AS "title",
+const postFields = `p.id AS "id", p.author_id AS "authorId", ${affiliationOf("p.author_id")}, p.category AS "category", p.title AS "title",
   t.id AS "trackId", t.name AS "trackName", r.id AS "relatedId", r.name AS "relatedName",
   p.created_at AS "createdAt", p.updated_at AS "updatedAt",
   (SELECT COUNT(*) FROM community_comments c WHERE c.post_id = p.id AND ${visibleComment}) AS "commentCount"`;
@@ -236,7 +241,7 @@ communityRouter.delete("/posts/:postId", async (req, res) => {
 });
 
 const commentFields = `c.id AS "id", c.post_id AS "postId", c.author_id AS "authorId",
-  c.content AS "content", c.created_at AS "createdAt", c.updated_at AS "updatedAt"`;
+  ${affiliationOf("c.author_id")}, c.content AS "content", c.created_at AS "createdAt", c.updated_at AS "updatedAt"`;
 
 function commentDto(row, viewer) {
   return { id: String(row.id), postId: String(row.postId), content: row.content, ...authorship(row, viewer) };
