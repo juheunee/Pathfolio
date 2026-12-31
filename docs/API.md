@@ -1028,7 +1028,7 @@ GET /me/friends?view=received&limit=20 예시
 - 모든 요청에 Bearer 토큰이 필요하다. 활성 STUDENT와 ALUMNI가 모든 트랙을 탐색하고 글·댓글을 쓸 수 있다. ADMIN은 이 학생용 API에서 403이다.
 - `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
 - `trackId=all`은 전체, `trackId=2`는 지정 트랙이다. `relatedTrackId`는 글의 주제와 관련된 다른 트랙이다. 방향이 있는 조건으로 1→2와 2→1은 다르다. 전체에서 관련 트랙만 검색할 때도 `trackId=all`을 명시한다.
-- `category`는 ACADEMIC(수강·학업), CAREER(진로·취업), PROJECT(프로젝트·스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
+- `category`는 ACADEMIC(수강/학업), CAREER(진로/취업), PROJECT(프로젝트/스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
 - `limit`은 1~50, 기본 20이다. 작성 시각 내림차순 후 ID 내림차순으로 조회한다. 응답의 `nextCursor`를 같은 조건의 다음 요청에 `cursor`로 보내고 null이면 끝낸다. 현재 커서는 마지막 글의 양의 정수 ID 문자열이다. 필터가 바뀌면 커서를 비운다.
 - 예시 요청은 `GET /api/v1/community/posts?trackId=1&relatedTrackId=2&category=ACADEMIC&query=운영체제&limit=10`이다.
 
@@ -1045,7 +1045,7 @@ GET /me/friends?view=received&limit=20 예시
 }
 ```
 
-작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자의 `preview`를 준다.
+작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자(본문이 더 길면 끝에 `…` 포함)의 `preview`를 준다.
 
 ```json
 {

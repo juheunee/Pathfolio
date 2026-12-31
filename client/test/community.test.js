@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   commentBody, currentTrack, feedParams, feedPath, lengthOf, loadLatest,
-  appealBody, hideText, mayDelete, mayEdit, noticeText, postBody, posts, readCommunity, reportBody, writeCommunity,
+  appealBody, hideText, mayDelete, mayEdit, noticeText, postBody, posts, readCommunity, reportBody, writeCommunity, writtenAt,
 } from '../src/communityApi.js';
 
 const params = query => new URLSearchParams(query);
@@ -15,6 +15,17 @@ test('기본 피드는 실제 1트랙, 미배정은 전체, URL 선택 우선', 
   assert.equal(currentTrack(profile, params('trackId=all')), 'all');
   assert.equal(currentTrack(profile, params('trackId=4')), '4');
   assert.equal(feedPath(params()), posts);
+});
+
+test('작성 시각은 일주일 안이면 지난 시간, 올해면 연도 없이, 작년 이전이면 연도까지 표시', () => {
+  const at = (...parts) => new Date(...parts).toISOString();
+  const now = new Date(2027, 0, 20, 12, 0).getTime();
+  const cases = [[at(2027, 0, 20, 11, 59, 40), '방금 전'], [at(2027, 0, 20, 11, 1), '59분 전'], [at(2027, 0, 19, 12, 1), '23시간 전'],
+    [at(2027, 0, 19, 12, 0), '1일 전'], [at(2027, 0, 13, 12, 1), '6일 전'], [at(2027, 0, 13, 12, 0), '1. 13. 12:00'],
+    [at(2027, 0, 5, 14, 35), '1. 5. 14:35'], [at(2026, 11, 5, 21, 14), '2026. 12. 05. 21:14']];
+  for (const [time, expected] of cases) assert.equal(writtenAt(time, now), expected);
+  // 해가 바뀐 직후에도 일주일 안이면 지난 시간으로 표시
+  assert.equal(writtenAt(at(2026, 11, 30, 12, 0), new Date(2027, 0, 2, 12, 0).getTime()), '3일 전');
 });
 
 test('복합 검색은 예약 문자를 인코딩하고 조건 전환 시 커서와 중복 관련 트랙을 제거한다', () => {

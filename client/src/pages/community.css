@@ -22,7 +22,7 @@
 .cm-restricted { background: #fff8e8; border: 1px solid #f0d394; border-radius: 10px; padding: .85rem 1.1rem; font-size: .94rem; line-height: 1.6; }
 .cm-restricted strong { display: block; font-size: 1rem; }
 .cm-restricted > .split { flex-wrap: nowrap; }
-.community .cm-restricted .icon-button { flex: none; min-height: 0; }
+.community :is(.icon-button, .tip-term) { flex: none; min-height: 0; }
 .cm-restricted summary { width: fit-content; margin-top: .3rem; cursor: pointer; color: var(--blue); font-weight: 700; }
 .cm-restricted ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: .5rem 0 0; padding: .7rem 0 0; border-top: 1px solid #f0d394; list-style: none; }
 .cm-restricted li { display: flex; margin: 0; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
@@ -48,11 +48,12 @@
   font-weight: 700;
   font-size: .92rem;
 }
-.community .cm-link:hover, .cm-back:hover { text-decoration: underline; }
+.community .cm-link:hover, .cm-back:hover, .community .cm-more { text-decoration: underline; text-underline-offset: .2em; }
 .community .cm-danger { color: #9b1c1c; }
+/* 글과 댓글마다 반복되는 신고는 눈에 덜 띄는 회색으로 표시 */
+.community .cm-report { color: var(--muted); font-weight: 600; }
 .cm-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1rem; }
 .cm-head h1 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
-.cm-head > p { color: var(--muted); grid-column: 1 / -1; font-size: .94rem; }
 .cm-section { display: flex; gap: .65rem; align-items: center; font-weight: 700; color: var(--blue); font-size: .88rem; margin-bottom: .4rem; }
 .cm-switch, .cm-tabs, .cm-tools, .cm-tools form, .cm-pages, .cm-tags, .cm-byline {
   display: flex;
@@ -128,7 +129,7 @@
 .cm-thread small, .cm-editor small { color: var(--muted); font-weight: 400; }
 .cm-editor fieldset { min-width: 0; border: 0; margin: 0; padding: 0; gap: 1.25rem; }
 .cm-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
-.cm-editor label { display: grid; min-width: 0; gap: .4rem; font-weight: 700; }
+.cm-editor :is(label, .cm-field) { display: grid; min-width: 0; gap: .4rem; font-weight: 700; }
 .cm-editor small { text-align: right; }
 @media (max-width: 940px) {
   .cm-fields { grid-template-columns: 1fr; }
@@ -142,7 +143,6 @@
   .community .cm-row-link { min-height: 0; }
   .cm-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
   .cm-switch button { font-size: .86rem; padding: .45rem; }
-  .cm-head p { word-break: keep-all; }
   .cm-tabs { display: grid; grid-template-columns: 1.4fr 1fr 1fr; padding: .4rem; }
   .cm-tabs button { padding-inline: 0; font-size: .82rem; }
   .cm-tabs button[aria-pressed=true] { background: var(--light); border-radius: 6px; }
@@ -199,12 +199,11 @@
   color: var(--blue);
   font-variant-numeric: tabular-nums;
 }
-.cm-course-hint, .cm-course-limit {
+.cm-course-hint {
   color: var(--muted);
   font-size: .85rem;
   line-height: 1.5;
 }
-.cm-course-limit { color: #714000; background: #fff8e8; border: 1px solid #f0d394; border-radius: 8px; padding: .45rem .7rem; }
 .cm-selected-courses {
   list-style: none;
   margin: 0;
@@ -259,12 +258,6 @@
   line-height: 1;
 }
 .community .cm-chip-remove:hover:not(:disabled) { background: #d2eee4; }
-.cm-course-search-row {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-}
-.cm-course-search-row input { flex: 1; }
 .cm-course-results {
   border: 1px solid var(--border);
   border-radius: 10px;

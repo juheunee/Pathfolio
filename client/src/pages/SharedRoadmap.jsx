@@ -27,10 +27,11 @@ export function MapInfo({ map, detail = false, compact = false, showTime = false
     </div>
     {!detail && <h3>{map.title}</h3>}
     {(!compact || map.job?.name) && <p className="public-job">{map.job?.name || '희망 직무 미설정'}</p>}
-    <div className="public-tracks">
-      <span>1트랙 <b>{map.primaryTrack?.name || '정보 없음'}</b></span>
-      {(!compact || map.secondaryTrack) && <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>}
-    </div>
+    {compact ? <p className="public-tracks">{[map.primaryTrack, map.secondaryTrack].map(t => t?.name).filter(Boolean).join(', ')}</p>
+      : <div className="public-tracks">
+        <span>1트랙 <b>{map.primaryTrack?.name || '정보 없음'}</b></span>
+        <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>
+      </div>}
     {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">{map.recommendationNote}</p>}
     {!compact && <div className="split public-meta">
       {map.importCount != null && <span>가져오기 {map.importCount}회</span>}

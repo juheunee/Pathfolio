@@ -51,7 +51,9 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
   function select(course) {
     const result = addCourseTag(value, course);
     setNotice(result.error);
-    if (!result.error) onChange(result.items);
+    if (result.error) return;
+    onChange(result.items);
+    setQuery('');
   }
 
   function remove(courseId) {
@@ -59,19 +61,12 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
     onChange(removeCourseTag(value, courseId));
   }
 
-  function clearQuery() {
-    setQuery('');
-    setNotice('');
-    runner.current?.cancel();
-    setSearch({ status: 'idle', items: [], error: '' });
-  }
-
   return <section className="cm-course-picker" aria-labelledby="cm-course-picker-label">
     <div className="split cm-course-picker-head">
       <label id="cm-course-picker-label" htmlFor="cm-course-search">관련 교과목 (선택)</label>
       <span className="cm-course-counter" aria-live="polite">{value.length} / {MAX_COURSE_TAGS}</span>
     </div>
-    <p className="cm-course-hint">교양이나 다른 트랙 과목도 최대 {MAX_COURSE_TAGS}개까지 태그할 수 있어요. 이미 이수한 과목도 추천용으로 추가할 수 있습니다.</p>
+    <p className="cm-course-hint">글을 읽는 사람이 과목 정보를 보고 자기 로드맵에 추가할 수 있어요.</p>
     {value.length > 0 && <ul className="cm-selected-courses" aria-label="선택된 관련 교과목">
       {value.map(tag => <li key={tag.id} className="cm-selected-chip">
         <span className="cm-selected-chip-text">
@@ -82,20 +77,16 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
           aria-label={`${tag.name} 선택 해제`} onClick={() => remove(tag.id)}>×</button>
       </li>)}
     </ul>}
-    <div className="cm-course-search-row">
-      <input id="cm-course-search" type="search" maxLength={50} disabled={disabled}
-        placeholder="과목명 또는 과목 코드 검색 (예: 컴퓨터, CTE0001)"
-        value={query}
-        onCompositionStart={() => setComposing(true)}
-        onCompositionEnd={e => {
-          setComposing(false);
-          setQuery(e.target.value);
-        }}
-        onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
-        onChange={e => { setNotice(''); setQuery(e.target.value); }} />
-      {query && <button type="button" className="cm-link" disabled={disabled} onClick={clearQuery}>초기화</button>}
-    </div>
-    {full && <p role="status" className="cm-course-limit">최대 {MAX_COURSE_TAGS}개까지 선택할 수 있어요. 다른 교과목을 추가하려면 기존 태그를 해제해 주세요.</p>}
+    <input id="cm-course-search" type="search" maxLength={50} disabled={disabled || full}
+      placeholder={full ? '교과목은 ' + MAX_COURSE_TAGS + '개까지 넣을 수 있어요' : '과목명 또는 과목 코드 검색 (예: 컴퓨터, CTE0001)'}
+      value={query}
+      onCompositionStart={() => setComposing(true)}
+      onCompositionEnd={e => {
+        setComposing(false);
+        setQuery(e.target.value);
+      }}
+      onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
+      onChange={e => { setNotice(''); setQuery(e.target.value); }} />
     {notice && <p role="alert" className="form-error">{notice}</p>}
     {query.trim() && <div className="cm-course-results" aria-live="polite">
       {search.status === 'loading' && <p role="status" className="cm-course-status">교과목을 검색하는 중…</p>}
@@ -114,7 +105,7 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
               <strong>{course.name}</strong>
               {course.meta && <small>{course.meta}</small>}
             </div>
-            <button type="button" className={picked ? 'button secondary' : 'button secondary cm-course-add'}
+            <button type="button" className="button secondary"
               disabled={disabled || picked || full}
               aria-label={picked ? `${course.name} 선택됨` : `${course.name} 선택`}
               onClick={() => select(course)}>

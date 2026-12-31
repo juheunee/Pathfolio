@@ -187,9 +187,10 @@ communityRouter.get("/posts", async (req, res) => {
       `SELECT ${postFields}, DBMS_LOB.SUBSTR(p.content, 240, 1) AS "preview"
          FROM ${postTables} WHERE ${where.join(" AND ")}
          ORDER BY p.created_at DESC, p.id DESC FETCH FIRST :fetchRows ROWS ONLY`, binds);
-    const items = rows.slice(0, q.limit).map((row) => ({
-      ...postDto(row, req.accountId), preview: Array.from(row.preview).slice(0, 120).join(""),
-    }));
+    const items = rows.slice(0, q.limit).map((row) => {
+      const text = Array.from(row.preview);
+      return { ...postDto(row, req.accountId), preview: text.length > 120 ? text.slice(0, 119).join("").trimEnd() + "…" : row.preview };
+    });
     await attachCourses(conn, items);
     return { items, nextCursor: rows.length > q.limit ? items.at(-1).id : null,
       trackId: trackId == null ? null : String(trackId) };
