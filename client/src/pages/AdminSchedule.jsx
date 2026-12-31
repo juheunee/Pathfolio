@@ -51,8 +51,7 @@ export default function AdminSchedule({ token, onUnauthenticated }) {
     {notice && <p role="status" tabIndex={-1} ref={noticeRef} className="callout">{notice}</p>}
     {state.status === 'loading' && <p role="status">학사일정을 불러오는 중입니다.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
-      <h2>학사일정을 불러오지 못했습니다</h2>
-      <p>{state.message}</p>
+      <h2>{state.message}</h2>
       <button type="button" className="button secondary" onClick={() => { setState({ status: 'loading' }); setAttempt(v => v + 1); }}>다시 시도</button>
     </section>}
     {state.status === 'ready' && <section className="panel">

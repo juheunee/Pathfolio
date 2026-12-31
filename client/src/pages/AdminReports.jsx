@@ -52,7 +52,7 @@ export default function AdminReports({ token, onUnauthenticated }) {
 
   return <>
     <PageTitle title="신고 관리" />
-    <div className="report-tabs" role="group" aria-label="처리 상태">
+    <div className="view-controls" role="group" aria-label="처리 상태">
       {Object.entries(reportTabs).map(([status, label]) => <button key={status} type="button" disabled={busy}
         aria-pressed={status === tab} onClick={() => select(status)}>{label}</button>)}
     </div>
@@ -61,8 +61,7 @@ export default function AdminReports({ token, onUnauthenticated }) {
     {page?.items.length === 0 && <section className="panel"><p>{reportTabs[tab]}이 없습니다.</p></section>}
     {page?.items.map(item => <ReportItem key={item.id} {...{ item, busy, decide }} />)}
     {error && <section className="panel" role="alert">
-      <h2>신고를 불러오지 못했습니다</h2>
-      <p>{error}</p>
+      <h2>{error}</h2>
       <button type="button" className="button secondary" onClick={() => reload(request.cursor)}>다시 시도</button>
     </section>}
     {page?.next && !error && <div className="actions">
@@ -88,7 +87,7 @@ function ReportItem({ item, busy, decide }) {
     <div className="split">
       <div className="report-badges">
         <span className="badge">{name}</span>
-        {isAuto && <span className="badge">자동 숨김</span>}
+        {isAuto && <span className="badge"><Tip text="서로 다른 학생 5명이 신고해 자동으로 숨겼습니다.">자동 숨김</Tip></span>}
         {rejectedAt && <span className="badge">소명 거절</span>}
         {edited && <span className="badge amber"><Tip text="신고된 뒤에 작성자가 내용을 고쳤습니다.">신고 후 수정</Tip></span>}
         {item.isDeleted && <span className="badge amber">작성자가 삭제함</span>}
@@ -115,7 +114,7 @@ function ReportItem({ item, busy, decide }) {
         {item.status === 'APPEALED' && <>
           <Tip text={isAuto ? '숨김을 유지하고 지금부터 이용 정지 횟수에 넣습니다.' : '숨김과 이용 정지 횟수를 그대로 둡니다.'}><button type="button"
             className="button secondary" disabled={busy} onClick={() => decide(item, 'HIDDEN', '소명을 거절했습니다.')}>거절</button></Tip>
-          <Tip text="다시 보이게 하고 이용 정지 횟수에서 제외합니다."><button type="button" className="button" disabled={busy}
+          <Tip text="다시 보이게 하고 이용 정지 횟수에서 제외합니다."><button type="button" className="button secondary" disabled={busy}
             onClick={() => decide(item, 'DISMISSED', '소명을 승인해 ' + name + '을 다시 표시했습니다.')}>승인</button></Tip>
         </>}
         {item.status === 'OPEN' && <>
