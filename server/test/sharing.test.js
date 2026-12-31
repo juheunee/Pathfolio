@@ -194,6 +194,19 @@ test("공개 목록 커서: 쪽을 넘기는 사이 새 공개 로드맵이 생�
   assert.equal((await api(friend, "GET", "/public/roadmaps?sort=IMPORTS&cursor=12")).status, 400);
 });
 
+test("공개 목록 전체 개수: 쪽과 관계없이 조건에 맞는 공개 로드맵 수", async () => {
+  await createShared("ANONYMOUS");
+  await createShared("PRIVATE");
+  for (const params of ["", "&authorType=ALUMNI", `&primaryTrackId=${tracks[0]}&recommended=false`]) {
+    const expected = (await listAll(friend, params)).length;
+    const first = (await api(friend, "GET", "/public/roadmaps?limit=1" + params)).body;
+    assert.equal(first.totalCount, expected);
+    const second = (await api(friend, "GET", `/public/roadmaps?limit=1${params}&cursor=${first.nextCursor}`)).body;
+    assert.equal(second.totalCount, expected);
+  }
+  assert.equal((await api(friend, "GET", "/public/roadmaps?jobId=999999")).body.totalCount, 0);
+});
+
 test("통째 가져오기: PRIVATE 복사본, 원본 변경 없음, 가져오기 수 1 증가, 같은 키 재전송은 같은 결과", async () => {
   const source = await createShared("PUBLIC", { showName: true });
   const termId = source.terms[2].id;
