@@ -70,14 +70,14 @@ async function requireWritable(req, res, next) {
   next();
 }
 
-// GET /api/v1/community/status: 본인의 이용 정지 종료 시각, 최근 숨김에 대한 경고, 숨겨진 글과 댓글의 소명 상태
+// GET /api/v1/community/status: 본인의 이용 정지 종료 시각, 최근 1년 숨겨진 횟수, 최근 숨김에 대한 경고, 숨겨진 글과 댓글의 소명 상태
 communityRouter.get("/status", async (req, res) => {
   const { restriction, hides } = await withConnection(async (conn) => ({
     restriction: (await loadRestrictions(conn, [req.accountId])).get(req.accountId),
     hides: await loadOwnHides(conn, req.accountId),
   }));
-  const { restrictedUntil, recentlyHidden, nextRestrictDays } = restriction;
-  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null, hides });
+  const { hiddenCount, restrictedUntil, recentlyHidden, nextRestrictDays } = restriction;
+  res.json({ hiddenCount, restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null, hides });
 });
 
 // POST /api/v1/community/hides/:hideId/appeal: 숨겨진 본인 글이나 댓글의 소명 요청. 이용 정지 중에도 가능

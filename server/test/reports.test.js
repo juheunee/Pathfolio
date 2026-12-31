@@ -206,7 +206,7 @@ test("두 번째 숨김부터 작성과 수정을 막고, 잘못 숨긴 글을 �
   const targets = [await write(other), await write(other)];
   const status = () => api(other, "GET", "/community/status", 200);
   const { hides, ...none } = await status();
-  assert.deepEqual([none, hides], [{ restrictedUntil: null, warning: null }, []]);
+  assert.deepEqual([none, hides], [{ hiddenCount: 0, restrictedUntil: null, warning: null }, []]);
 
   const first = await hide();
   assert.equal(first.author.hiddenCount, 0);
@@ -215,7 +215,8 @@ test("두 번째 숨김부터 작성과 수정을 막고, 잘못 숨긴 글을 �
 
   const second = await hide();
   assert.equal(second.author.hiddenCount, 1);
-  const { restrictedUntil, warning } = await status();
+  const { hiddenCount, restrictedUntil, warning } = await status();
+  assert.equal(hiddenCount, 2);
   assert.ok(Math.abs(Date.parse(restrictedUntil) - Date.now() - 3 * 86400_000) < 60_000);
   assert.equal(warning, null);
   assert.equal((await find(second.id, "HIDDEN")).author.restrictedUntil, restrictedUntil);
