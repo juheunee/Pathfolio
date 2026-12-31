@@ -315,6 +315,7 @@ const importSchema = z.object({ sourceRoadmapId: idField }).strict();
 
 // POST /api/v1/roadmaps/imports: 원본의 학기 칸, 카드, 마일스톤을 내 새 로드맵으로 복사(PRIVATE, 대표 아님)
 // 완료 표시, 완료 메모, 재수강 표시는 원본 작성자 기준이라 복사하지 않음. 성공 1회당 원본에 FULL 기록 1건
+// 처음 수강한 카드가 있는 과목의 재수강 카드는 복사본에서 같은 과목 일반 카드 2장이 되므로 제외
 sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
   const requestKey = readIdempotencyKey(req);
   const { sourceRoadmapId } = parseOrThrow(importSchema, req.body ?? {});
@@ -359,7 +360,10 @@ sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
          FROM roadmap_items i
          JOIN roadmap_terms ot ON ot.id = i.term_id
          JOIN roadmap_terms nt ON nt.roadmap_id = :roadmapId AND nt.plan_year = ot.plan_year AND nt.term_code = ot.term_code
-        WHERE i.roadmap_id = :sourceRoadmapId`,
+        WHERE i.roadmap_id = :sourceRoadmapId
+          AND NOT (i.is_retake AND EXISTS (
+                SELECT 1 FROM roadmap_items o
+                 WHERE o.roadmap_id = i.roadmap_id AND o.course_id = i.course_id AND NOT o.is_retake))`,
       binds,
     );
     await conn.execute(
