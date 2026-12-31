@@ -127,7 +127,7 @@ erDiagram
 - `sort_order NUMBER(1)`는 0~4이며 글 안에서 유일해 최대 5개다. `created_at TIMESTAMP WITH TIME ZONE`은 연결 생성 시각이다. 네 칸 모두 필수다.
 - 글 숨김과 논리 삭제 시 연결은 유지하고 공개 조회에서 제외한다. 글 물리 삭제 시 연결만 CASCADE로 정리한다. 참조 중인 과목 삭제는 FK가 막는다. 과목명·코드·학점은 courses에서 읽는다.
 
-[0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 제1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
+[0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
 
 | 칸 | Oracle 자료형 및 관계 |
 | --- | --- |

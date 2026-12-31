@@ -38,7 +38,7 @@ export default function CommunityRoadmaps({ selected, related, result, alumni, f
       <h2>{alumni ? '선배들은 어떻게 계획했을까요?' : selected === 'all' ? '추천 로드맵' : '이 트랙의 추천 로드맵'}</h2>
       <Link className="cm-link" to={list}>관련 로드맵 더보기</Link>
     </div>
-    {data.sameFirstTrack && <p>선택한 조합의 사례가 없어 같은 제1트랙의 {label}을 보여드려요.</p>}
+    {data.sameFirstTrack && <p>선택한 조합의 사례가 없어 같은 1트랙의 {label}을 보여드려요.</p>}
     <div className="cm-maps" ref={cards}>
       {items.map(map => <Link key={map.id} state={{ community }} to={{ pathname: '/public/roadmaps/' + map.id, search }}>
         <MapInfo map={map} compact />

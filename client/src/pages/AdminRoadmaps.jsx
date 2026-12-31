@@ -143,8 +143,8 @@ function CreateDialog({ auth, close }) {
       <label className="field">로드맵 이름
         <input type="text" required maxLength={100} autoFocus disabled={busy} value={form.title} onChange={set('title')} />
       </label>
-      {track('primaryTrackId', '제1트랙', 'secondaryTrackId')}
-      {track('secondaryTrackId', '제2트랙', 'primaryTrackId')}
+      {track('primaryTrackId', '1트랙', 'secondaryTrackId')}
+      {track('secondaryTrackId', '2트랙', 'primaryTrackId')}
       <label className="field">희망 직무 (선택)
         <select disabled={busy} value={form.jobId} onChange={set('jobId')}>
           <option value="">선택 안 함</option>
