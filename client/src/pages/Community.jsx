@@ -3,7 +3,8 @@ import { Link, Route, Routes, useLocation, useSearchParams } from 'react-router'
 import { categories, currentTrack, emptyFeed, feedParams, feedPath, lengthOf, posts, roadmapPath } from '../communityApi.js';
 import { splitVisibleTags } from '../communityCourseTags.js';
 import CommunityRoadmaps from '../components/CommunityRoadmaps.jsx';
-import { Byline, date, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
+import CommunityNotice from '../components/CommunityNotice.jsx';
+import { Byline, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
 import CourseTagDialog from '../components/CourseTagDialog.jsx';
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
@@ -20,15 +21,11 @@ export default function Community({ profile, token, onUnauthenticated }) {
   const back = '/community' + search;
   const tracks = useRead(/^\/community\/?$|\/(write|edit)\/?$/.test(pathname) ? '/tracks' : null, auth);
   const friends = /^\/community\/friends(?:\/|$)/.test(pathname);
-  const { restrictedUntil: until, warning } = useRead(friends ? null : '/community/status', auth).data ?? {};
+  const status = useRead(friends ? null : '/community/status', auth);
+  const until = status.data?.restrictedUntil;
   const props = { profile, auth, tracks, back, restricted: !!until };
   return <div className="community">
-    {until && <p role="status" className="cm-restricted">
-      <strong>{date.format(new Date(until))}까지 글과 댓글을 쓸 수 없어요.</strong>
-      커뮤니티에 맞지 않는 내용이 확인되어 관리자가 제한했어요.</p>}
-    {warning && <p role="status" className="cm-restricted">
-      <strong>내가 쓴 글이나 댓글을 관리자가 숨겼어요.</strong>
-      커뮤니티에 맞지 않는 내용이 다시 확인되면 {warning.nextRestrictDays}일 동안 글과 댓글을 쓸 수 없어요.</p>}
+    {status.data && <CommunityNotice status={status.data} auth={auth} onChange={status.retry} />}
     <Routes>
       <Route path="friends/:friendshipId/roadmaps/:roadmapId?" element={
         <FriendRoadmaps key={profile.id + pathname} viewerId={profile.id} auth={auth} />} />

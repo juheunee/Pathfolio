@@ -20,7 +20,17 @@
   padding: .6rem .75rem;
 }
 .cm-restricted { background: #fff8e8; border: 1px solid #f0d394; border-radius: 10px; padding: .85rem 1.1rem; font-size: .94rem; line-height: 1.6; }
-.cm-restricted strong { display: block; }
+.cm-restricted strong { display: block; font-size: 1rem; }
+.cm-restricted > .split { flex-wrap: nowrap; }
+.community .cm-restricted .icon-button { flex: none; min-height: 0; }
+.cm-restricted summary { width: fit-content; margin-top: .3rem; cursor: pointer; color: var(--blue); font-weight: 700; }
+.cm-restricted ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: .5rem 0 0; padding: .7rem 0 0; border-top: 1px solid #f0d394; list-style: none; }
+.cm-restricted li { display: flex; margin: 0; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.cm-restricted li > div { min-width: 0; }
+.cm-restricted li > :not(div) { flex: none; }
+.cm-hidden-text { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.cm-hidden-text .badge { flex: none; }
+.cm-hidden-text > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .community .share-option { align-items: center; }
 .community .report-reasons { gap: .2rem; padding: 0; border: 0; }
 .community .share-option input { width: auto; min-height: 0; }

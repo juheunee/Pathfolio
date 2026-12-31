@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   commentBody, currentTrack, feedParams, feedPath, lengthOf, loadLatest,
-  mayDelete, mayEdit, postBody, posts, readCommunity, reportBody, writeCommunity,
+  appealBody, hideText, mayDelete, mayEdit, noticeText, postBody, posts, readCommunity, reportBody, writeCommunity,
 } from '../src/communityApi.js';
 
 const params = query => new URLSearchParams(query);
@@ -95,4 +95,37 @@ test('늦은 응답과 이전 세션의 만료 응답은 새 피드에 영향을
   await loadLatest(posts + '?trackId=3', auth, new AbortController().signal, r => seen.push(r));
   assert.equal(expired, 1);
   assert.deepEqual(seen, [{ data: next }]);
+});
+
+test('소명은 1~500자만 보냄', () => {
+  assert.deepEqual(appealBody(' 책 나눔 글이에요 '), { content: '책 나눔 글이에요' });
+  assert.throws(() => appealBody(' '), /500자/);
+  assert.throws(() => appealBody('가'.repeat(501)), /500자/);
+});
+
+test('커뮤니티 안내는 이용 정지, 숨겨진 글, 소명 결과 순으로 제목을 정하고 알릴 내용이 없으면 없음', () => {
+  const hide = (state, targetType = 'POST', appealUntil = null) => ({ state, targetType, appealUntil });
+  const none = { restrictedUntil: null, warning: null, hides: [] };
+  assert.equal(noticeText(none), null);
+  assert.match(noticeText({ ...none, restrictedUntil: '2027-01-03T06:04:00Z', hides: [hide('REJECTED')] }).title, /까지 이용이 정지됐어요$/);
+  assert.deepEqual(noticeText({ ...none, hides: [hide('PENDING'), hide('EXPIRED', 'COMMENT'), hide('RESTORED')] }),
+    { title: '내 게시글과 댓글이 숨겨졌어요', detail: '관리자가 소명을 확인하고 있어요.' });
+  assert.deepEqual(noticeText({ ...none, warning: { nextRestrictDays: 3 }, hides: [hide('REJECTED')] }),
+    { title: '내 게시글이 숨겨졌어요', detail: '한 번 더 숨겨지면 3일 동안 글과 댓글을 쓸 수 없어요.' });
+  assert.equal(noticeText({ ...none, hides: [hide('EXPIRED')] }).detail, '소명할 수 있는 기간이 지났어요.');
+  assert.equal(noticeText({ ...none, hides: [hide('RESTORED')] }).title, '소명 결과가 나왔어요');
+});
+
+test('소명할 수 있는 글이 여러 개면 가장 가까운 기한을 안내', () => {
+  const open = appealUntil => ({ state: 'OPEN', targetType: 'POST', appealUntil });
+  const { detail } = noticeText({ restrictedUntil: '2027-01-03T06:04:00Z', warning: null,
+    hides: [open('2027-01-09T06:04:00Z'), open('2027-01-07T06:04:00Z')] });
+  assert.match(detail, /^글과 댓글을 쓰거나 고칠 수 없어요\. 1월 7일 .+까지 소명할 수 있어요\.$/);
+});
+
+test('숨겨진 글은 숨긴 방식과 소명 기한을 함께 표시', () => {
+  const open = { state: 'OPEN', isAuto: true, appealUntil: '2027-01-07T06:04:00Z' };
+  assert.match(hideText(open), /^신고가 모여 자동으로 숨겨졌어요\. 1월 7일 .+까지 소명할 수 있어요\.$/);
+  assert.match(hideText({ ...open, isAuto: false }), /^관리자가 숨겼어요\./);
+  assert.equal(hideText({ state: 'PENDING' }), '관리자가 소명을 확인하고 있어요.');
 });
