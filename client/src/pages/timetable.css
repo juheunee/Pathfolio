@@ -19,9 +19,8 @@
   padding: .45rem .85rem; background: white; border: 1px solid var(--border); border-radius: 10px;
 }
 .tt-status-main { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .55rem; min-width: 0; }
-.tt-peer-name, .tt-key .peer, .tt-gap-kicker { overflow-wrap: anywhere; }
+.tt-peer-name, .tt-key .peer { overflow-wrap: anywhere; }
 .tt-peer-name { color: #101f3e; font-size: .92rem; }
-.tt-status-detail { color: var(--muted); font-size: .84rem; }
 .community .tt-status-link { min-height: 32px; font-size: .86rem; }
 .tt-blocked { display: grid; gap: .55rem; justify-items: start; }
 .tt-blocked strong { font-size: 1rem; color: #101f3e; }
@@ -70,13 +69,8 @@
   background: #d5f3e6; border-color: #1c7c59;
 }
 .tt-gap-duration { font-weight: 800; color: #156649; font-size: .84rem; }
-.tt-gap-meta, .tt-gap-empty { margin: 0; font-size: .82rem; color: #245a47; }
+.tt-gap-empty { margin: 0; font-size: .82rem; color: #245a47; }
 .tt-gap-side { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
-.tt-stat-pill {
-  display: inline-flex; align-items: center; gap: .2rem; padding: .24rem .6rem; border-radius: 999px;
-  background: #ffffffd6; border: 1px solid #b8e3d0; color: #1c4c3b; font-size: .82rem; font-weight: 600;
-}
-.tt-stat-pill b { color: #0e3d2d; }
 .community .tt-jump {
   display: none; min-height: 32px; padding: .22rem .6rem;
   border: 1px solid #74c4a2; border-radius: 8px; background: #fff; color: #124d39;

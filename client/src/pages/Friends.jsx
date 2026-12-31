@@ -7,10 +7,10 @@ import './friends.css';
 
 const views = { friends: '내 친구', received: '받은 요청', sent: '보낸 요청', add: '친구 추가' };
 const done = {
-  ACCEPTED: '친구 요청을 수락했어요. 시간표는 기본 비공개이며, 필요할 때 친구별로 공유할 수 있어요.',
+  ACCEPTED: '친구 요청을 수락했어요.',
   REJECTED: '친구 요청을 거절했어요.',
   CANCEL: '보낸 친구 요청을 취소했어요.',
-  REMOVE: '친구 관계를 삭제했어요. 시간표와 친구 공개 로드맵 접근 권한이 회수됐어요.',
+  REMOVE: '친구를 삭제했어요.',
 };
 // 목록을 새로 불러온 뒤 보이므로 다시 확인하라는 안내는 제외
 const goneText = view => view === 'friends' ? '이미 삭제된 친구예요.' : '이미 처리된 요청이에요.';
@@ -27,14 +27,10 @@ function Confirm({ item, remove, close, confirm, busy, error }) {
   return <dialog className="cm-dialog friend-confirm-dialog" ref={ref} aria-labelledby="friend-confirm"
     onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
     <div className="friend-stack">
-      <h2 id="friend-confirm">{remove ? '친구 관계를 삭제할까요?' : '내 시간표를 공유할까요?'}</h2>
-      <div className="friend-confirm-meta">
-        <strong>{item.user.label}</strong>
-        {!remove && <span className="badge">2026학년도 2학기 시연 시간표</span>}
-      </div>
+      <h2 id="friend-confirm">{item.user.label + (remove ? '님을 친구에서 삭제할까요?' : '님에게 시간표를 공유할까요?')}</h2>
       <p>{remove
-        ? '서로 공유하던 시간표와 친구 공개 로드맵에 접근할 수 없게 돼요. 계정과 기존 로드맵, 가져온 복사본은 그대로 남아요.'
-        : '이 친구 한 명에게만 내 2026학년도 2학기 시연 시간표를 공개해요. 친구 공개 로드맵 권한과는 별개이며, 언제든 공유를 끌 수 있어요.'}</p>
+        ? '서로의 시간표와 친구 공개 로드맵을 볼 수 없게 돼요. 이미 가져온 로드맵은 그대로 남아요.'
+        : '2026학년도 2학기 시간표가 이 친구에게만 보여요. 언제든 끌 수 있어요.'}</p>
       {error && <p role="alert" className="cm-danger">{error}</p>}
       <div className="friend-actions friend-dialog-actions">
         <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
@@ -56,13 +52,6 @@ export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {
         <strong>{user.label}</strong>
         <span className={'friend-state ' + summary.key}>{summary.badge}</span>
       </div>
-      <p className="friend-directions">
-        <span className={state.sharingWithFriend ? 'is-on' : 'is-off'}>{summary.mineLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span className={state.sharedByFriend ? 'is-on' : 'is-off'}>{summary.peerLabel}</span>
-        <span aria-hidden="true">·</span>
-        <span className={state.canCompare ? 'friend-ready' : ''}>{summary.accessLabel}</span>
-      </p>
       {!state.canCompare && <p className="friend-hint">{summary.hint}</p>}
     </div>
     <div className="friend-controls">
@@ -90,12 +79,11 @@ export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {
 }
 
 export function RequestRow({ item, disabled, busy, act }) {
-  const statusLabel = item.canAccept ? '받은 요청' : item.canCancel ? '수락 대기 중' : '';
   return <li className="friend-row">
     <div className="friend-info">
       <div className="friend-title-line">
         <strong>{item.user.label}</strong>
-        {statusLabel && <span className={'friend-state ' + (item.canAccept ? 'received' : 'sent')}>{statusLabel}</span>}
+        {item.canCancel && <span className="friend-state sent">수락 대기 중</span>}
       </div>
       <p className="friend-directions">
         <time dateTime={item.requestedAt}>{date.format(new Date(item.requestedAt))}</time> 요청
@@ -227,8 +215,8 @@ export default function Friends({ auth, viewerId, onSelect }) {
           items: prev.friends.items.map(row => row.id === id ? { ...row, timetableSharing: latest } : row),
         } });
         setNotice(latest.sharingWithFriend
-          ? '2026학년도 2학기 시간표를 공유했어요.'
-          : '내 시간표 공유를 중지했어요.');
+          ? '시간표를 공유했어요.'
+          : '시간표 공유를 껐어요.');
       } else {
         await changeRelation(options, id, action);
         if (controller.signal.aborted) return;
@@ -285,9 +273,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
     {problem && !dialog && <p role="alert" className="cm-danger friend-alert">{problem}</p>}
     {view === 'add' ? <FriendInvite auth={auth} openList={openList} invalidate={invalidate} />
       : <section className="panel friend-stack" aria-label={views[view]}>
-        {view === 'friends' && <p className="friend-policy">2026학년도 2학기 시연 시간표 · 시간표는 친구별로 개별 공유하며 친구 공개 로드맵과 별개예요.</p>}
-        {view === 'received' && <p className="friend-policy">수락해도 비공개 로드맵은 볼 수 없어요. 시간표는 별도로 공유해야 해요.</p>}
-        {view === 'sent' && <p className="friend-policy">상대방이 수락하면 ‘내 친구’ 목록에 표시돼요. 수락 전에는 언제든 취소할 수 있어요.</p>}
+        {view === 'received' && current.items.length > 0 && <p className="friend-policy">수락하면 서로의 이름이 보여요. 비공개 로드맵은 볼 수 없고, 시간표는 따로 공유해야 해요.</p>}
         {current.items.length > 0 && <ul className="friend-list">
           {current.items.map(item => <Row key={item.id} viewerId={viewerId} onSelect={onSelect} item={item}
             disabled={busy || current.loading} busy={busyId === item.id} act={act} />)}
@@ -300,7 +286,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
           : !current.items.length ? <div className="friend-empty">
             {view === 'friends' ? <>
               <strong>아직 등록된 친구가 없어요.</strong>
-              <p>초대 코드를 주고받아 친구를 추가하면 시간표 비교와 친구 공개 로드맵을 이용할 수 있어요.</p>
+              <p>친구를 추가하면 시간표를 비교하고 친구 공개 로드맵을 볼 수 있어요.</p>
               <button type="button" className="button secondary" onClick={() => openList('add')}>친구 추가</button>
             </> : view === 'received' ? <>
               <strong>받은 친구 요청이 없어요.</strong>
@@ -308,7 +294,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
               <button type="button" className="button secondary" onClick={() => openList('add')}>내 초대 코드 보기</button>
             </> : <>
               <strong>보낸 친구 요청이 없어요.</strong>
-              <p>친구에게 받은 22자 초대 코드로 요청을 보낼 수 있어요.</p>
+              <p>친구에게 받은 초대 코드로 요청을 보낼 수 있어요.</p>
               <button type="button" className="button secondary" onClick={() => openList('add')}>초대 코드 입력</button>
             </>}
           </div> : current.nextCursor && <button type="button" className="button secondary" disabled={busy}

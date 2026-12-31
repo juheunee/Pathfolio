@@ -29,7 +29,6 @@ test('커뮤니티와 친구 관리 화면', async t => {
     assert.match(page('/community/friends/81/timetable'), /주간 시간표/);
     const received = page('/community/friends?view=received');
     assert.match(received, /aria-pressed="true">받은 요청/);
-    assert.match(received, /비공개 로드맵은 볼 수 없어요.*시간표는 별도로/);
     const add = page('/community/friends?view=add');
     assert.match(add, /초대 코드 발급/);
     assert.doesNotMatch(add, /코드 복사|친구 요청<\/button>/);
@@ -62,7 +61,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
     } });
     assert.match(out, /role="switch" aria-checked="true" aria-label="사용자 12에게 내 시간표 공유"/);
     assert.match(out, /href="\/community\/friends\/81\/roadmaps"/);
-    assert.match(out, /조회 불가/);
+    assert.match(out, /지금은 시간표를 비교할 수 없어요/);
     assert.doesNotMatch(out, /비교 가능|상태 확인/);
     assert.match(out, /aria-label="사용자 12 친구 삭제"[^>]*>삭제</);
     assert.doesNotMatch(out, /timetable/);
@@ -73,18 +72,18 @@ test('커뮤니티와 친구 관리 화면', async t => {
       assert.match(html, canCompare ? /시간표 비교/ : /친구 시간표/);
     }
   });
-  await t.test('네 가지 시간표 공유 상태를 텍스트 배지와 방향 문구로 구분해 표시한다', () => {
+  await t.test('네 가지 시간표 공유 상태를 배지로 구분하고 비교할 수 없을 때만 안내한다', () => {
     const cases = [
-      [{ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }, '서로 비공개', '내 시간표 비공개', '친구 시간표 비공개'],
-      [{ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }, '나만 공유 중', '내 시간표 공유 중', '친구 시간표 비공개'],
-      [{ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }, '친구만 공유 중', '내 시간표 비공개', '친구 시간표 공유 중'],
-      [{ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true }, '서로 공유 중', '내 시간표 공유 중', '시간표 비교 가능'],
+      [{ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }, '시간표 비공개', '서로 시간표를 공유하면'],
+      [{ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }, '내 시간표만 공유 중', '친구가 시간표를 공유하면'],
+      [{ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }, '친구 시간표만 공유 중', '내 시간표도 공유하면'],
+      [{ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true }, '시간표 서로 공유 중', null],
     ];
-    for (const [timetableSharing, badge, mineText, peerOrAccess] of cases) {
+    for (const [timetableSharing, badge, hint] of cases) {
       const html = row(FriendRow, { timetableSharing });
-      assert.match(html, new RegExp(badge));
-      assert.match(html, new RegExp(mineText));
-      assert.match(html, new RegExp(peerOrAccess));
+      assert.match(html, new RegExp('>' + badge + '<'));
+      if (hint) assert.match(html, new RegExp(hint));
+      else assert.doesNotMatch(html, /friend-hint/);
     }
   });
   await t.test('시간표 비교 보드는 공통 공강·함께 듣는 수업·겹치는 다른 수업·빈 시간표를 구분한다', async () => {
@@ -117,7 +116,7 @@ test('커뮤니티와 친구 관리 화면', async t => {
     const overlay = renderToStaticMarkup(h(Board, {
       mine, friend, access, result, view: { mode: 'overlay' }, setView: () => {}, peerLabel: 'Lee Min J',
     }));
-    assert.match(overlay, /Lee Min J님과의 가장 긴 공통 공강/);
+    assert.match(overlay, /가장 긴 공통 공강/);
     assert.match(overlay, /Lee Min J님의 수업/);
     assert.match(overlay, /함께 듣는 수업 \(같은 분반\)/);
     assert.match(overlay, /다른 분반/);

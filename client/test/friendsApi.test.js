@@ -60,20 +60,20 @@ test('공유 방향별 문구와 서버 비교 가능 플래그', () => {
   const state = (sharingWithFriend, sharedByFriend, canCompare = false) =>
     comparison({ sharingWithFriend, sharedByFriend, canCompare });
   assert.match(state(false, false), /서로/);
-  assert.match(state(true, false), /상대방/);
+  assert.match(state(true, false), /친구가/);
   assert.match(state(false, true), /내 시간표/);
   assert.match(state(true, true, true), /비교 가능/);
   assert.doesNotMatch(state(true, true), /비교 가능/);
 
-  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }).badge, '서로 비공개');
-  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }).badge, '나만 공유 중');
-  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }).badge, '친구만 공유 중');
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }).badge, '시간표 비공개');
+  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }).badge, '내 시간표만 공유 중');
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }).badge, '친구 시간표만 공유 중');
   const mutual = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true });
-  assert.equal(mutual.badge, '서로 공유 중');
-  assert.equal(mutual.mineLabel, '내 시간표 공유 중');
-  assert.equal(mutual.peerLabel, '친구 시간표 공유 중');
-  assert.equal(mutual.accessLabel, '시간표 비교 가능');
-  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false }).accessLabel, '시간표 조회 불가');
+  assert.equal(mutual.badge, '시간표 서로 공유 중');
+  const unavailable = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false });
+  assert.equal(unavailable.key, 'unavailable');
+  assert.equal(unavailable.badge, '시간표 서로 공유 중');
+  assert.match(unavailable.hint, /비교할 수 없어요/);
 
   assert.equal(countLabel(null), '');
   assert.equal(countLabel({ items: [], loading: false, error: '' }), '');

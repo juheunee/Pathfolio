@@ -65,24 +65,21 @@ function FriendPicker({ auth, id, access, onPeerLabel, selectedLabel }) {
   </div>;
 }
 
-function GapBanner({ result, courses, selected, choose, onJump, peerLabel }) {
+function GapBanner({ result, selected, choose, onJump }) {
   const best = result?.longest;
-  const sameSectionCount = courses.filter(c => c.sameSection).length;
   return <section className="tt-gap-strip" aria-label="공통 공강 요약">
     <div className="tt-gap-main">
-      <span className="tt-gap-kicker">{peerLabel && peerLabel + '님과의 '}가장 긴 공통 공강</span>
+      <span className="tt-gap-kicker">가장 긴 공통 공강</span>
       {result ? (best ? <div className="tt-gap-best-row">
         <button type="button" className={'tt-gap-best-btn' + (selected === best ? ' is-selected' : '')}
           onClick={() => choose(best)}>
           <strong>{days[best.day - 1]}요일 {range(best)}</strong>
           <span className="tt-gap-duration">{duration(best.length)}</span>
         </button>
-        <span className="tt-gap-meta">총 {result.gaps.length}개 구간 · 수업이 없는 시간 기준</span>
-      </div> : <p className="tt-gap-empty">월–금 {range(windowRule)}에 30분 이상 공통 공강이 없어요.</p>)
+      </div> : <p className="tt-gap-empty">월~금 {range(windowRule)}에 30분 이상 공통 공강이 없어요.</p>)
         : <p className="tt-gap-empty">두 시간표의 수업 정보가 모두 확인되어야 공통 공강을 계산할 수 있어요.</p>}
     </div>
     <div className="tt-gap-side">
-      <span className="tt-stat-pill">같은 과목 <b>{courses.length}</b>개{sameSectionCount > 0 && ` (같은 분반 ${sameSectionCount}개)`}</span>
       {result && <button type="button" className="tt-jump" onClick={onJump}>요일별 공강 ↓</button>}
     </div>
   </section>;
@@ -112,11 +109,11 @@ function Summary({ result, courses, selected, choose }) {
         })}
       </div> : <p className="tt-empty-note">선택한 범위에서 30분 이상 함께 수업이 없는 시간이 없어요.</p>)
         : <p className="tt-empty-note">두 사람의 수업 정보가 모두 확인되어야 공통 공강을 계산할 수 있어요.</p>}
-      <p className="tt-basis">월–금 {range(windowRule)} · {windowRule.minimum}분 이상 · 수업이 없는 시간 기준이며 개인 일정은 포함되지 않아요.</p>
+      <p className="tt-basis">월~금 {range(windowRule)} 중 {windowRule.minimum}분 이상 함께 수업이 없는 시간이에요. 개인 일정은 빠져 있어요.</p>
     </section>
     <section className="tt-shared">
       <div className="tt-panel-head">
-        <h2>확인된 같은 과목</h2>
+        <h2>같은 과목</h2>
         <span className="tt-panel-count">{courses.length}개</span>
       </div>
       {courses.length > 0 ? <ul className="tt-shared-list">
@@ -178,7 +175,7 @@ export function Board({ mine, friend, access, result, view, setView, peerLabel }
       const reason = missing[g.table.coverage] ?? (!g.valid ? missing.PARTIAL : null);
       return reason && <p className="tt-note" key={g.key}>{g.title} · {reason}</p>;
     })}
-    {comparing && <GapBanner peerLabel={peerLabel} result={result} courses={courses} selected={selected} choose={choose}
+    {comparing && <GapBanner result={result} selected={selected} choose={choose}
       onJump={() => wrap.current?.querySelector('.tt-summary')?.scrollIntoView({ behavior: 'smooth' })} />}
     <div className={'tt-content' + (comparing ? ' compare' : '') + (mode === 'side' ? ' is-side' : '')}>
       {visible.some(g => g.blocks.length) ? <WeekGrid key={mode} groups={groups} gaps={comparing ? result?.gaps ?? [] : []}
@@ -251,7 +248,6 @@ export default function Timetable({ auth, viewerId, selection, onSelect }) {
       <div className="tt-status-main">
         {peerLabel && <strong className="tt-peer-name">{peerLabel}</strong>}
         <span className={'friend-state ' + summary.key}>{summary.badge}</span>
-        <span className="tt-status-detail">{summary.mineLabel} · {summary.peerLabel}</span>
       </div>
       <Link className="cm-link tt-status-link" to={home}>공유 설정</Link>
     </div>}

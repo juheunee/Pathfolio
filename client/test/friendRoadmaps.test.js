@@ -147,7 +147,7 @@ test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상�
   assert.match(render([]), /이 친구가 공개한 로드맵이 아직 없어요/);
   const route = path => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] },
     h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile: { id: '1' } }) }))));
-  assert.match(route(friendMapsPath('81')), /전체 공개 또는 친구 공개/);
+  assert.match(route(friendMapsPath('81')), /<h1[^>]*>친구의 로드맵</);
   assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
   assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
 });

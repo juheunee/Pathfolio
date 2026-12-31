@@ -41,11 +41,10 @@ function List({ auth: { token, onUnauthenticated }, id, label, onSelect }) {
   const show = page.status === 'ready' || page.status === 'more';
   const count = show && page.items.length > 0 ? (page.nextCursor ? page.items.length + '+' : String(page.items.length)) : '';
   return <div className="public-explore public-browse friend-roadmaps">
-    <Link className="cm-back" to={friendsPath}>← 친구 관리로 돌아가기</Link>
+    <Link className="cm-back" to={friendsPath}>← 친구 관리</Link>
     <PageTitle title={friendRoadmapTitle(label, page.status)}>
       {count && <span className="friend-tab-count" aria-label={count + '개'}>{count}개</span>}
     </PageTitle>
-    <p>친구가 전체 공개 또는 친구 공개로 설정한 로드맵을 최신순으로 보여드려요.</p>
     {show && <FriendCards page={page} id={id} />}
     <div className="public-footer">
       {page.status === 'failed' ? <div role="alert" className="panel friend-empty">
