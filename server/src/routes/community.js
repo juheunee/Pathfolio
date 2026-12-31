@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import oracledb from "oracledb";
 import { requireAuth } from "../auth.js";
-import { loadRestrictions } from "../community-restrictions.js";
+import { autoHide, loadOwnHides, loadRestrictions, submitAppeal } from "../community-restrictions.js";
 import { inTransaction, withConnection } from "../db.js";
 import { badRequest, conflict, forbidden, HttpError, notFound, parseOrThrow } from "../errors.js";
 import { atLeastOne, idField, newIdBind, toId } from "../roadmap-store.js";
@@ -38,6 +38,9 @@ const reportBody = z.strictObject({
 }).refine((b) => (b.postId === undefined) !== (b.commentId === undefined), "신고할 글이나 댓글을 하나만 보내 주세요.")
   .refine((b) => b.reason !== "OTHER" || b.detail, { path: ["detail"], message: "기타 사유는 내용을 입력해 주세요." });
 
+const appealBody = z.strictObject({ content: text(500) });
+const REPORTS_PER_DAY = 10;
+
 const visiblePost = "p.deleted_at IS NULL AND p.hidden_at IS NULL";
 const visibleComment = "c.deleted_at IS NULL AND c.hidden_at IS NULL";
 
@@ -67,10 +70,22 @@ async function requireWritable(req, res, next) {
   next();
 }
 
-// GET /api/v1/community/status: 본인의 작성 제한 종료 시각과 최근 숨김에 대한 경고
+// GET /api/v1/community/status: 본인의 이용 정지 종료 시각, 최근 숨김에 대한 경고, 숨겨진 글과 댓글의 소명 상태
 communityRouter.get("/status", async (req, res) => {
-  const { restrictedUntil, recentlyHidden, nextRestrictDays } = await restrictionOf(req.accountId);
-  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null });
+  const { restriction, hides } = await withConnection(async (conn) => ({
+    restriction: (await loadRestrictions(conn, [req.accountId])).get(req.accountId),
+    hides: await loadOwnHides(conn, req.accountId),
+  }));
+  const { restrictedUntil, recentlyHidden, nextRestrictDays } = restriction;
+  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null, hides });
+});
+
+// POST /api/v1/community/hides/:hideId/appeal: 숨겨진 본인 글이나 댓글의 소명 요청. 이용 정지 중에도 가능
+communityRouter.post("/hides/:hideId/appeal", async (req, res) => {
+  const id = toId(req.params.hideId);
+  const { content } = parseOrThrow(appealBody, req.body);
+  await inTransaction((conn) => submitAppeal(conn, id, req.accountId, content));
+  res.status(201).json({ id: String(id) });
 });
 
 async function checkTracks(conn, trackId, relatedTrackId) {
@@ -299,7 +314,18 @@ async function changeComment(req, res) {
 communityRouter.patch("/comments/:commentId", requireWritable, changeComment);
 communityRouter.delete("/comments/:commentId", changeComment);
 
-// POST /api/v1/community/reports: 글 또는 댓글 신고. 신고 당시 내용을 함께 저장하고 숨김은 관리자가 결정
+// 하루(한국 시각 자정부터) 신고 횟수 확인. 동시에 보낸 신고도 순서대로 세도록 신고자 계정을 잠금
+async function checkReportLimit(conn, viewer) {
+  await conn.execute("SELECT id FROM accounts WHERE id = :viewer FOR UPDATE", { viewer });
+  const { rows: [{ count }] } = await conn.execute(
+    `SELECT COUNT(*) AS "count" FROM community_reports WHERE reporter_id = :viewer
+        AND CAST(created_at AT TIME ZONE 'Asia/Seoul' AS DATE) >= TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'Asia/Seoul' AS DATE))`, { viewer });
+  if (count >= REPORTS_PER_DAY) {
+    throw new HttpError(429, "REPORT_LIMIT", `신고는 하루에 ${REPORTS_PER_DAY}번까지 할 수 있습니다. 내일 다시 시도해 주세요.`);
+  }
+}
+
+// POST /api/v1/community/reports: 글 또는 댓글 신고. 신고 당시 내용을 함께 저장하고 5건이 모이면 자동 숨김
 communityRouter.post("/reports", async (req, res) => {
   const { postId = null, commentId = null, reason, detail: note = null } = parseOrThrow(reportBody, req.body);
   const id = await inTransaction(async (conn) => {
@@ -308,18 +334,22 @@ communityRouter.post("/reports", async (req, res) => {
     const target = postId ? { ...(await detail(conn, postId, req.accountId)), authorId: post.authorId }
       : await readComment(conn, commentId);
     if (target.authorId === req.accountId) throw forbidden("본인이 쓴 글과 댓글은 신고할 수 없습니다.");
+    await checkReportLimit(conn, req.accountId);
+    let newId;
     try {
       const { outBinds } = await conn.execute(
         `INSERT INTO community_reports (reporter_id, author_id, post_id, comment_id, reason, detail, reported_title, reported_content)
          VALUES (:viewer, :authorId, :postId, :commentId, :reason, :note, :title, :content) RETURNING id INTO :newId`,
         { viewer: req.accountId, authorId: target.authorId, postId, commentId, reason, note,
           title: target.title ?? null, content: { type: oracledb.CLOB, val: target.content }, newId: newIdBind() });
-      return outBinds.newId[0];
+      newId = outBinds.newId[0];
     } catch (err) {
       // ORA-00001: 같은 사람의 같은 대상 신고
       if (err.errorNum === 1) throw conflict("ALREADY_EXISTS", "이미 신고한 글이나 댓글입니다.");
       throw err;
     }
+    await autoHide(conn, { postId, commentId });
+    return newId;
   });
   res.status(201).json({ id: String(id) });
 });

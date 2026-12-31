@@ -16,9 +16,11 @@ test('처리 요청은 화면이 보던 상태와 바꿀 상태를 함께 보냄
   });
   await decideReport({}, item, 'HIDDEN');
   await decideReport({}, { ...item, status: 'HIDDEN' }, 'DISMISSED');
+  await decideReport({}, { ...item, status: 'APPEALED' }, 'HIDDEN');
   assert.deepEqual(sent, [
     ['/api/v1/admin/reports/7', 'PATCH', { currentStatus: 'OPEN', status: 'HIDDEN' }],
     ['/api/v1/admin/reports/7', 'PATCH', { currentStatus: 'HIDDEN', status: 'DISMISSED' }],
+    ['/api/v1/admin/reports/7', 'PATCH', { currentStatus: 'APPEALED', status: 'HIDDEN' }],
   ]);
 });
 

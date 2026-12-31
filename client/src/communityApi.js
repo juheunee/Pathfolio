@@ -109,6 +109,38 @@ export function reportBody(target, reason, detail) {
   return { ...target, reason, detail: required(detail, '자세한 내용', 300) };
 }
 
+export const appealBody = content => ({ content: required(content, '소명', 500) });
+
+export const targetNames = { POST: '게시글', COMMENT: '댓글' };
+
+const deadline = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+const until = time => deadline.format(new Date(time)) + '까지';
+
+// 숨겨진 글 하나의 상태 문구
+export function hideText({ state, isAuto, appealUntil }) {
+  if (state === 'OPEN') return (isAuto ? '신고가 모여 자동으로 숨겨졌어요. ' : '관리자가 숨겼어요. ') + until(appealUntil) + ' 소명할 수 있어요.';
+  return {
+    PENDING: '관리자가 소명을 확인하고 있어요.', REJECTED: '소명이 받아들여지지 않았어요.',
+    EXPIRED: '소명할 수 있는 기간이 지났어요.', RESTORED: '소명이 받아들여져 다시 보여요.',
+  }[state];
+}
+
+// 커뮤니티 맨 위 안내의 제목과 설명. 숨겨진 글 목록은 접혀 있어 소명 기한과 진행 상태도 설명에 포함. 알릴 내용이 없으면 null
+export function noticeText({ restrictedUntil, warning, hides }) {
+  const hidden = hides.filter(hide => hide.state !== 'RESTORED');
+  if (!restrictedUntil && !hidden.length) return hides.length ? { title: '소명 결과가 나왔어요', detail: '숨겨졌던 글이 다시 보여요.' } : null;
+  const names = Object.keys(targetNames).filter(type => hidden.some(hide => hide.targetType === type)).map(type => targetNames[type]);
+  const [nearest] = hidden.filter(hide => hide.state === 'OPEN').map(hide => hide.appealUntil).sort();
+  const pending = hidden.find(hide => hide.state === 'PENDING');
+  const detail = [
+    restrictedUntil ? '글과 댓글을 쓰거나 고칠 수 없어요.' : warning && '한 번 더 숨겨지면 ' + warning.nextRestrictDays + '일 동안 글과 댓글을 쓸 수 없어요.',
+    nearest ? until(nearest) + ' 소명할 수 있어요.' : pending && hideText(pending),
+  ].filter(Boolean).join(' ');
+  return { title: restrictedUntil ? until(restrictedUntil) + ' 이용이 정지됐어요' : '내 ' + names.join('과 ') + '이 숨겨졌어요',
+    detail: detail || hideText(hidden[0]) };
+}
+
 function activeAuth({ token, onUnauthenticated }, signal) {
   return { token, onUnauthenticated: () => {
     if (!signal?.aborted) onUnauthenticated?.();

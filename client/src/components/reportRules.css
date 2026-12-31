@@ -1,0 +1,11 @@
+.sharing-dialog.report-rules { width: min(600px, calc(100% - 2rem)); padding-top: 0; font-size: .94rem; line-height: 1.6; }
+.report-rules > .split { position: sticky; top: 0; padding-block: 1.1rem .8rem; background: #fff; }
+.report-rules > .split + p { margin-top: 0; }
+.report-rules h3 { margin-top: 1.4rem; font-size: 1rem; }
+.report-rules h3 + * { margin-top: .4rem; }
+.report-rules ul { padding-left: 1.2rem; }
+.report-rules li + li { margin-top: .2rem; }
+.report-rules table { width: 100%; border-collapse: collapse; }
+.report-rules :is(th, td) { padding: .5rem .7rem; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+.report-rules th { background: var(--light); font-weight: 700; }
+.report-rules :is(th, td):first-child { width: 55%; }

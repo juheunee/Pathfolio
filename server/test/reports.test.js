@@ -1,15 +1,17 @@
 // 커뮤니티 신고와 관리자 처리. 작성 제한이 다른 테스트의 시연 계정에 걸리지 않도록 시드의 가상 학생 3명을 전용으로 사용
 // 계정을 새로 만들면 동시에 실행되는 관리자 집계 테스트의 인원이 달라짐
-import { after, before, test } from "node:test";
+import { after, before, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../src/app.js";
 import { signToken } from "../src/auth.js";
-import { restrictionFrom } from "../src/community-restrictions.js";
+import { countedAt, restrictionFrom } from "../src/community-restrictions.js";
 import { closePool, initPool, inTransaction, query } from "../src/db.js";
 
 // 시간표 테스트와 커뮤니티 예시 글이 쓰지 않는 가상 학생
 const LOGIN_IDS = ["sample-038", "sample-039", "sample-040"];
-let server, admin, writer, reader, other, trackId;
+// 자동 숨김에 필요한 신고자. 글을 쓰지 않고 신고만 함
+const REPORTER_IDS = ["sample-033", "sample-034", "sample-035", "sample-036", "sample-037"];
+let server, admin, writer, reader, other, reporters, trackId;
 
 async function api(user, method, path, status, body) {
   const res = await fetch(`http://localhost:${server.address().port}/api/v1${path}`, {
@@ -34,7 +36,7 @@ const decide = (item, status, expected = 200) =>
 const find = async (id, status = "OPEN") =>
   (await api(admin, "GET", `/admin/reports?limit=50&status=${status}`, 200)).items.find((i) => i.id === id);
 
-// 전용 학생의 신고, 댓글, 글 삭제. 중간에 멈춘 실행의 작성 제한이 남지 않도록 시작할 때도 실행
+// 전용 학생의 신고, 댓글, 글 삭제. 숨김 기록은 글, 댓글과 함께 삭제됨. 중간에 멈춘 실행의 작성 제한이 남지 않도록 시작할 때도 실행
 const clean = () => inTransaction(async (conn) => {
   const owners = "(SELECT id FROM accounts WHERE login_id IN (:1, :2, :3))";
   for (const sql of [`DELETE FROM community_reports WHERE author_id IN ${owners}`,
@@ -49,13 +51,19 @@ before(async () => {
   const [{ id }] = await query(`SELECT id AS "id" FROM accounts WHERE login_id = 'demo-admin'`);
   admin = { token: signToken(id) };
   [{ id: trackId }] = await query(`SELECT MIN(id) AS "id" FROM tracks`);
-  await clean();
-  const users = await query(
-    `SELECT id AS "id", login_id AS "loginId", display_name AS "displayName", email AS "email" FROM accounts
-      WHERE login_id IN (:1, :2, :3) ORDER BY login_id`, LOGIN_IDS);
-  assert.equal(users.length, LOGIN_IDS.length, "가상 학생이 없음. db:seed 필요");
-  [writer, reader, other] = users.map((u) => ({ ...u, token: signToken(u.id) }));
+  const load = async (ids) => {
+    const users = await query(
+      `SELECT id AS "id", login_id AS "loginId", display_name AS "displayName", email AS "email" FROM accounts
+        WHERE login_id IN (${ids.map((_, i) => ":" + (i + 1)).join(", ")}) ORDER BY login_id`, ids);
+    assert.equal(users.length, ids.length, "가상 학생이 없음. db:seed 필요");
+    return users.map((u) => ({ ...u, token: signToken(u.id) }));
+  };
+  [writer, reader, other] = await load(LOGIN_IDS);
+  reporters = await load(REPORTER_IDS);
 });
+
+// 하루 신고 횟수와 숨긴 횟수가 다음 테스트로 이어지지 않게 함
+beforeEach(clean);
 
 after(async () => {
   server?.close();
@@ -95,7 +103,7 @@ test("본인 글, 중복, 삭제되거나 숨긴 대상, 잘못된 입력의 신
   await report(other, { postId: post.id }, 404);
 });
 
-test("신고만으로는 숨기지 않고, 같은 글의 신고는 한 건으로 묶으며 신원은 응답에 없음", async () => {
+test("신고 5건 전에는 숨기지 않고, 같은 글의 신고는 한 건으로 묶으며 신원은 응답에 없음", async () => {
   const post = await write();
   await report(reader, { postId: post.id });
   const { id } = await report(other, { postId: post.id }, 201, { reason: "OTHER", detail: "수업과 관계없는 글" });
@@ -197,11 +205,12 @@ test("두 번째 숨김부터 작성과 수정을 막고, 잘못 숨긴 글을 �
   };
   const targets = [await write(other), await write(other)];
   const status = () => api(other, "GET", "/community/status", 200);
-  assert.deepEqual(await status(), { restrictedUntil: null, warning: null });
+  const { hides, ...none } = await status();
+  assert.deepEqual([none, hides], [{ restrictedUntil: null, warning: null }, []]);
 
   const first = await hide();
   assert.equal(first.author.hiddenCount, 0);
-  assert.deepEqual(await status(), { restrictedUntil: null, warning: { nextRestrictDays: 3 } });
+  assert.deepEqual((await status()).warning, { nextRestrictDays: 3 });
   await api(other, "PATCH", path, 200, { content: "경고만 받은 상태" });
 
   const second = await hide();
@@ -219,8 +228,134 @@ test("두 번째 숨김부터 작성과 수정을 막고, 잘못 숨긴 글을 �
   await decide(second, "HIDDEN", 400);
 
   await decide(first, "DISMISSED");
-  assert.deepEqual(await status(), { restrictedUntil: null, warning: { nextRestrictDays: 3 } });
+  const after = await status();
+  assert.deepEqual([after.restrictedUntil, after.warning], [null, { nextRestrictDays: 3 }]);
   await api(other, "PATCH", path, 200, { content: "고치기" });
+});
+
+const status = (user = writer) => api(user, "GET", "/community/status", 200);
+const appeal = (hide, expected = 201, user = writer, content = "광고가 아니라 책을 나누는 글입니다.") =>
+  api(user, "POST", `/community/hides/${hide.id}/appeal`, expected, { content });
+// 서로 다른 다섯 명의 신고로 자동 숨김. 마지막 신고 번호 반환
+async function hideByReports(target) {
+  let last;
+  for (const user of reporters) last = await report(user, target);
+  return last.id;
+}
+// 숨긴 시각을 과거로 옮겨 소명 기한이 지난 상황을 만듦
+const passDays = (hide, days) => inTransaction((conn) => conn.execute(
+  "UPDATE community_hides SET hidden_at = hidden_at - NUMTODSINTERVAL(:days, 'DAY') WHERE id = :id", { days, id: Number(hide.id) }));
+
+test("서로 다른 5명이 신고하면 글과 댓글을 자동으로 숨기고 정지 횟수에는 바로 넣지 않음", async () => {
+  const post = await write();
+  const comment = await reply(post);
+  for (const user of reporters.slice(0, 4)) await report(user, { commentId: comment.id });
+  assert.equal((await api(reader, "GET", posts + "/" + post.id, 200)).commentCount, 1);
+  await report(reporters[4], { commentId: comment.id });
+  assert.equal((await api(reader, "GET", posts + "/" + post.id, 200)).commentCount, 0);
+
+  const id = await hideByReports({ postId: post.id });
+  for (const user of [reader, writer]) await api(user, "GET", posts + "/" + post.id, 404);
+  await report(reader, { postId: post.id }, 404);
+  const item = await find(id, "HIDDEN");
+  assert.deepEqual([item.reportCount, item.hide.isAuto, item.hide.appeal, item.author.hiddenCount], [5, true, null, 0]);
+
+  const mine = await status();
+  assert.deepEqual([mine.restrictedUntil, mine.warning], [null, null]);
+  assert.deepEqual(mine.hides.map((h) => [h.targetType, h.text, h.isAuto, h.state]),
+    [["POST", "신고 시험 글", true, "OPEN"], ["COMMENT", "신고 시험 댓글", true, "OPEN"]]);
+  assert.ok(Math.abs(Date.parse(mine.hides[0].appealUntil) - Date.now() - 7 * 86400_000) < 60_000);
+  assert.deepEqual((await status(reader)).hides, []);
+  await write();
+});
+
+test("소명을 받아들이면 다시 보이고 횟수에서 빼며, 새 신고 5건이 모여야 다시 숨김", async () => {
+  const post = await write();
+  const id = await hideByReports({ postId: post.id });
+  const [hide] = (await status()).hides;
+  await appeal(hide, 404, reader);
+  await appeal(hide, 400, writer, "  ");
+  await appeal(hide, 400, writer, "가".repeat(501));
+  await appeal(hide);
+  await appeal(hide, 409);
+  assert.equal((await status()).hides[0].state, "PENDING");
+  // 관리자가 확인하는 동안 7일이 지나도 횟수에 넣지 않음
+  await passDays(hide, 8);
+  assert.equal((await status()).warning, null);
+
+  assert.equal(await find(id, "HIDDEN"), undefined);
+  const item = await find(id, "APPEALED");
+  assert.equal(item.hide.appeal, "광고가 아니라 책을 나누는 글입니다.");
+  await decide({ ...item, status: "HIDDEN" }, "DISMISSED", 409);
+  await decide(item, "DISMISSED");
+  await api(reader, "GET", posts + "/" + post.id, 200);
+  const mine = await status();
+  assert.deepEqual([mine.warning, mine.hides[0].state], [null, "RESTORED"]);
+
+  await report(reader, { postId: post.id });
+  await api(reader, "GET", posts + "/" + post.id, 200);
+});
+
+test("소명을 받아들이지 않으면 그때부터, 소명이 없으면 7일이 지난 때부터 횟수에 포함", async () => {
+  const first = await hideByReports({ postId: (await write()).id });
+  const [rejected] = (await status()).hides;
+  await appeal(rejected);
+  await passDays(rejected, 3);
+  await decide(await find(first, "APPEALED"), "HIDDEN");
+  assert.equal((await find(first, "HIDDEN")).author.hiddenCount, 1);
+  let mine = await status();
+  assert.deepEqual([mine.hides[0].state, mine.warning], ["REJECTED", { nextRestrictDays: 3 }]);
+  await appeal(rejected, 409);
+
+  await hideByReports({ postId: (await write()).id });
+  const [ignored] = (await status()).hides;
+  assert.equal((await status()).restrictedUntil, null);
+  await passDays(ignored, 8);
+  await appeal(ignored, 409);
+  mine = await status();
+  assert.equal(mine.hides[0].state, "EXPIRED");
+  // 8일 전에 숨겨 하루 전부터 셈. 받아들이지 않은 소명보다 앞이라 첫 번째 숨김이고 경고만 적용
+  const { restrictedUntil } = mine;
+  assert.ok(Math.abs(Date.parse(restrictedUntil) - Date.now() - 3 * 86400_000) < 60_000);
+});
+
+test("관리자가 직접 숨긴 글은 바로 횟수에 넣고, 이용 정지 중에도 소명할 수 있음", async () => {
+  for (let i = 0; i < 2; i++) await decide(await find((await report(reader, { postId: (await write()).id })).id), "HIDDEN");
+  const mine = await status();
+  assert.ok(mine.restrictedUntil);
+  assert.deepEqual(mine.hides.map((h) => [h.isAuto, h.state]), [[false, "OPEN"], [false, "OPEN"]]);
+  await appeal(mine.hides[0]);
+  assert.ok((await status()).restrictedUntil);
+  const { items } = await api(admin, "GET", "/admin/reports?status=APPEALED", 200);
+  await decide(items[0], "DISMISSED");
+  assert.equal((await status()).restrictedUntil, null);
+});
+
+test("숨김을 세는 시각: 관리자는 숨긴 때, 자동은 7일 뒤나 거절한 때, 확인 중이면 세지 않음", () => {
+  const now = Date.parse("2027-03-10T00:00:00Z");
+  const day = (d) => new Date(Date.parse("2027-03-01T00:00:00Z") + d * 86400_000);
+  assert.deepEqual(countedAt({ isAuto: false, hiddenAt: day(8) }, now), day(8));
+  assert.equal(countedAt({ isAuto: true, hiddenAt: day(3) }, now), null);
+  assert.deepEqual(countedAt({ isAuto: true, hiddenAt: day(1) }, now), day(8));
+  assert.equal(countedAt({ isAuto: true, hiddenAt: day(0), appealedAt: day(1), rejectedAt: null }, now), null);
+  assert.deepEqual(countedAt({ isAuto: true, hiddenAt: day(0), appealedAt: day(1), rejectedAt: day(5) }, now), day(5));
+});
+
+test("신고는 글과 댓글을 합쳐 하루 10번까지, 한국 시각으로 날이 바뀌면 다시 가능", async () => {
+  const post = await write();
+  const targets = [];
+  for (let i = 0; i < 12; i++) targets.push({ commentId: (await reply(post)).id });
+  for (const target of targets.slice(0, 9)) await report(reader, target);
+  // 한 번 남았을 때 동시에 보내도 하나만 접수
+  const send = (target) => fetch(`http://localhost:${server.address().port}/api/v1/community/reports`, { method: "POST",
+    headers: { Authorization: "Bearer " + reader.token, "Content-Type": "application/json" }, body: JSON.stringify({ ...target, reason: "SPAM" }) });
+  const codes = (await Promise.all(targets.slice(9, 11).map(send))).map((r) => r.status).sort();
+  assert.deepEqual(codes, [201, 429]);
+  assert.equal((await report(reader, targets[11], 429)).error.code, "REPORT_LIMIT");
+  await report(other, targets[11]);
+  await inTransaction((conn) => conn.execute(
+    "UPDATE community_reports SET created_at = created_at - INTERVAL '1' DAY WHERE reporter_id = :id", { id: reader.id }));
+  await report(reader, targets[11]);
 });
 
 test("신고 관리는 관리자만 사용하고 목록은 최근 신고 순으로 이어서 조회", async () => {
