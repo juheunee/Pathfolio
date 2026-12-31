@@ -25,7 +25,9 @@ button:not(:disabled) { cursor: pointer; }
 .site-header > span { color: var(--muted); border-left: 1px solid var(--border); padding-left: 1.25rem; }
 .site-header .logout { margin-left: auto; }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
-.brand span { color: var(--blue); font-weight: 900; font-style: italic; }
+.logo { display: block; height: .91em; }
+/* 고대비 모드에서는 파란 P가 배경에 묻히지 않도록 글자색 사용 */
+@media (forced-colors: active) { .logo path { stroke: currentColor; } }
 .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100vh - 68px); }
 nav { display: grid; align-content: start; gap: .35rem; word-break: keep-all; padding: 1.25rem .65rem; background: white; border-right: 1px solid var(--border); }
 nav a, nav summary, .nav-disabled { display: flex; align-items: center; gap: .65rem; padding: .7rem; color: inherit; text-decoration: none; border-radius: 8px; border-left: 4px solid transparent; font-weight: 700; }
@@ -47,9 +49,16 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
-.login-panel form { display: grid; gap: .55rem; margin-top: 1rem; }
+.login-page { width: min(452px, 100%); margin-top: 11vh; gap: 1.75rem; }
+.login-page .logo { height: 2.75rem; justify-self: center; }
+.login-page .login-panel { padding: 1.6rem; word-break: keep-all; }
+.login-panel h1 { font-size: 1.4rem; }
+.login-panel .page-title { margin-bottom: 1.25rem; }
+.login-panel form { display: grid; gap: .4rem; }
 .login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
-.login-panel .button { margin-top: .5rem; }
+.login-panel input + label { margin-top: .6rem; }
+.login-panel .button { margin-top: .9rem; }
+.login-panel .login-note { margin-top: 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
 .form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
 .split { justify-content: space-between; }

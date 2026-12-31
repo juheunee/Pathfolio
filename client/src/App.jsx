@@ -23,6 +23,7 @@ import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
 import Icon from './components/Icon.jsx';
+import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
 
@@ -58,7 +59,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
 
   return <>
     <header className="site-header">
-      <Link to={admin ? '/admin' : '/'} className="brand"><span aria-hidden="true">P</span> Pathfolio</Link>
+      <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
       <span>{profile.displayName}</span>
       <button type="button" className="button secondary logout" onClick={() => {
         onLogout();
