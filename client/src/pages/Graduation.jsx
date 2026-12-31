@@ -6,6 +6,7 @@ import { yearText } from '../trackInfo.js';
 import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
 import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge, verdictHeadline } from '../graduation.js';
 import { unchosenTrackItems } from '../remainingRequirements.js';
+import { withoutPages } from '../sourceText.js';
 import './graduation.css';
 
 function useReport(path, { token, onUnauthenticated }) {
@@ -108,7 +109,7 @@ function Report({ id, trackCodes, ...props }) {
       <details className="panel grad-source">
         <summary>적용 기준과 계산 근거</summary>
         {basis && <p>{basis.curriculumType} · {basis.admissionYearFrom}년{basis.admissionYearTo ? ' ~ ' + basis.admissionYearTo + '년' : ' 이후'} 입학자
-          <br />{basis.sourceNote}</p>}
+          <br />{withoutPages(basis.sourceNote)}</p>}
         <p>{(s || p).notice} · 개설 학기와 선수과목, 트랙 변경 시 재인정 및 일반선택의 자유선택 인정 여부는 학교에 확인해 주세요.</p>
         {basis && p?.generalElective && <p>일반선택 {p.generalElective.actual} → {p.generalElective.withPlan}학점 · 별도 필수 요건으로 판정하지 않습니다.</p>}
         {s?.convertedToGeneralElective.map(c => <p key={c.code}>{c.name} ({c.code}) · 일반선택 전환 {c.credits}학점</p>)}

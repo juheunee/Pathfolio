@@ -25,7 +25,7 @@ export function simulateTrackChange(auth, selection, signal) {
 export function trackChangeError(error) {
   if (error?.code === 'TRACK_CHANGE_NOT_ALLOWED') {
     const term = error.details?.currentTermOrdinal;
-    return '트랙 변경은 3~7학기 재학생만 신청할 수 있어요' + (Number.isInteger(term) ? ` (지금 ${term}학기)` : '') + '. 학업이수가이드 38쪽';
+    return '트랙 변경은 3~7학기 재학생만 신청할 수 있어요' + (Number.isInteger(term) ? ` (지금 ${term}학기)` : '') + '(학업이수가이드 기준).';
   }
   if (error?.code === 'NO_CURRENT_TRACKS') return '학적에 지금 1·2트랙 정보가 없어 계산할 수 없어요.';
   if (error?.code === 'SAME_TRACKS') return '지금과 같은 조합이에요. 다른 트랙을 골라 주세요.';

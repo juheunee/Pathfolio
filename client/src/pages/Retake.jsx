@@ -194,7 +194,7 @@ export default function Retake({ token, onUnauthenticated }) {
         <p>C+ 이하로 받은 과목이 없거나, 이미 재수강 중입니다.</p></section> : <>
         <section className="panel">
           <h2>재수강할 수 있는 과목</h2>
-          <p>C+ 이하로 받은 과목입니다. 재수강 최고 성적은 {options.data.maxGrade}이고, 재수강한 마지막 성적만 인정됩니다(학업이수가이드 11쪽).</p>
+          <p>C+ 이하로 받은 과목입니다. 재수강 최고 성적은 {options.data.maxGrade}이고, 재수강한 마지막 성적만 인정됩니다(학업이수가이드 기준).</p>
           <div className="table-scroll"><table className="retake-table">
             <thead><tr><th>과목</th><th>학점</th><th>받은 성적</th><th>이수 구분</th><th>예상 성적</th><th><span className="sr-only">로드맵</span></th></tr></thead>
             <tbody>{items.map(item => <tr key={item.courseId}>
