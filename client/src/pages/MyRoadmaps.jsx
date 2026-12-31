@@ -5,6 +5,7 @@ import PageTitle from '../components/PageTitle.jsx';
 import RoadmapActions from '../components/RoadmapActions.jsx';
 import Tip from '../components/Tip.jsx';
 import { apiRequest, getMyRoadmaps } from '../api.js';
+import { WITH_PLAN_HELP } from '../graduation.js';
 import { creditBar, graduationSummary } from '../homeSummary.js';
 
 // 로드맵별 졸업 판정과 학점 진행률. 하나를 불러오지 못해도 목록과 다른 로드맵은 그대로 표시
@@ -25,7 +26,7 @@ function RoadmapCredits({ id, token, onUnauthenticated }) {
   return <>
     <div>
       <span className="badge" data-verdict={summary.verdict}>{summary.verdict}</span>
-      {bar && <span>취득 <b>{summary.actual}</b> → 계획 반영 <b>{summary.withPlan}</b> / {summary.required}학점</span>}
+      {bar && <span>취득 <b>{summary.actual}</b> → <Tip text={WITH_PLAN_HELP}>계획 반영</Tip> <b>{summary.withPlan}</b> / {summary.required}학점</span>}
     </div>
     {bar && <div className="credit-bar" aria-hidden="true">
       <span style={{ width: bar.earned + '%' }} /><span style={{ width: bar.planned + '%' }} />
