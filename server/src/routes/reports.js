@@ -1,15 +1,15 @@
-// 관리자 신고 처리(/api/v1/admin/reports): 같은 글이나 댓글의 신고를 한 건으로 묶어 조회하고 숨김, 문제 없음 처리
+// 관리자 신고 처리(/api/v1/admin/reports): 같은 글이나 댓글의 신고를 한 건으로 묶어 조회하고 숨김, 문제 없음, 소명 처리
 import { Router } from "express";
 import oracledb from "oracledb";
 import { z } from "zod";
-import { loadRestrictions } from "../community-restrictions.js";
+import { hideTarget, loadRestrictions, targetOf } from "../community-restrictions.js";
 import { inTransaction, withConnection } from "../db.js";
 import { conflict, notFound, parseOrThrow } from "../errors.js";
 import { idField, toId } from "../roadmap-store.js";
 
 export const adminReportsRouter = Router();
 
-const statuses = z.enum(["OPEN", "HIDDEN", "DISMISSED"]);
+const statuses = z.enum(["OPEN", "HIDDEN", "APPEALED", "DISMISSED"]);
 const listSchema = z.strictObject({
   status: statuses.default("OPEN"),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -29,14 +29,14 @@ const LIST = `
          NVL2(t.post_id, p.deleted_at, c.deleted_at) AS "deletedAt",
          r.reason AS "reason", r.detail AS "detail", r.reported_title AS "reportedTitle",
          r.reported_content AS "reportedContent", r.created_at AS "createdAt", r.resolved_at AS "resolvedAt",
-         r.author_id AS "authorId"
+         r.author_id AS "authorId", t.post_id AS "postId", t.comment_id AS "commentId"
     FROM targets t
     JOIN community_reports r ON r.status = :status AND DECODE(r.post_id, t.post_id, 1) = 1 AND DECODE(r.comment_id, t.comment_id, 1) = 1
     LEFT JOIN community_comments c ON c.id = t.comment_id
     JOIN community_posts p ON p.id = NVL(t.post_id, c.post_id)
    ORDER BY t.last_id DESC, r.id`;
 
-function toItem(rows, status, { hiddenCount, restrictedUntil }) {
+function toItem(rows, status, { hiddenCount, restrictedUntil }, hide) {
   const [first] = rows;
   const isPost = first.targetType === "POST";
   const title = isPost ? first.postTitle : null;
@@ -61,20 +61,36 @@ function toItem(rows, status, { hiddenCount, restrictedUntil }) {
     details: rows.map((r) => r.detail).filter(Boolean),
     firstReportedAt: first.createdAt, resolvedAt: first.resolvedAt,
     author: { hiddenCount, restrictedUntil },
+    hide: hide ? { isAuto: hide.isAuto, appeal: hide.appeal, appealedAt: hide.appealedAt, rejectedAt: hide.rejectedAt } : null,
   };
+}
+
+// 신고 묶음 번호별 해제되지 않은 숨김
+async function loadHides(conn, rows) {
+  const hides = new Map();
+  for (const [column, key] of [["post_id", "postId"], ["comment_id", "commentId"]]) {
+    const groups = new Map(rows.filter((r) => r[key]).map((r) => [r[key], r.id]));
+    if (!groups.size) continue;
+    const { rows: found } = await conn.execute(
+      `SELECT ${column} AS "targetId", is_auto AS "isAuto", appeal AS "appeal", appealed_at AS "appealedAt", rejected_at AS "rejectedAt"
+         FROM community_hides WHERE released_at IS NULL AND ${column} IN (${[...groups].map((_, i) => ":" + (i + 1)).join(", ")})`,
+      [...groups.keys()]);
+    for (const hide of found) hides.set(groups.get(hide.targetId), hide);
+  }
+  return hides;
 }
 
 // GET /api/v1/admin/reports?status=OPEN: 처리 상태별 신고 목록. 최근 신고 순
 adminReportsRouter.get("/", async (req, res) => {
   const q = parseOrThrow(listSchema, req.query);
-  const { rows, authors } = await withConnection(async (conn) => {
+  const { rows, authors, hides } = await withConnection(async (conn) => {
     const { rows } = await conn.execute(LIST,
       { status: q.status, afterId: { type: oracledb.NUMBER, val: q.cursor ?? null }, fetchRows: q.limit + 1 },
       { fetchInfo: { postContent: { type: oracledb.STRING }, reportedContent: { type: oracledb.STRING } } });
-    return { rows, authors: await loadRestrictions(conn, rows.map((r) => r.authorId)) };
+    return { rows, authors: await loadRestrictions(conn, rows.map((r) => r.authorId)), hides: await loadHides(conn, rows) };
   });
   const groups = [...Map.groupBy(rows, (r) => r.id).values()];
-  const items = groups.slice(0, q.limit).map((group) => toItem(group, q.status, authors.get(group[0].authorId)));
+  const items = groups.slice(0, q.limit).map((group) => toItem(group, q.status, authors.get(group[0].authorId), hides.get(group[0].id)));
   res.json({ items, nextCursor: groups.length > q.limit ? items.at(-1).id : null });
 });
 
@@ -83,7 +99,7 @@ const decisionSchema = z.strictObject({
   status: z.enum(["HIDDEN", "DISMISSED"]),
 }).refine((d) => d.status !== d.currentStatus, { path: ["status"], message: "지금과 다른 상태를 보내 주세요." });
 
-// PATCH /api/v1/admin/reports/:reportId: 숨김(HIDDEN), 문제 없음 또는 숨김 해제(DISMISSED)
+// PATCH /api/v1/admin/reports/:reportId: 숨김 또는 소명을 받아들이지 않음(HIDDEN), 문제 없음 또는 숨김 해제(DISMISSED)
 adminReportsRouter.patch("/:reportId", async (req, res) => {
   const id = toId(req.params.reportId);
   const { currentStatus, status } = parseOrThrow(decisionSchema, req.body);
@@ -98,15 +114,20 @@ adminReportsRouter.patch("/:reportId", async (req, res) => {
       `SELECT status AS "status" FROM community_reports WHERE id = :id`, { id });
     if (now.status !== currentStatus) throw conflict("STATE_CONFLICT", "이미 처리된 신고입니다. 목록을 다시 확인해 주세요.");
 
-    const [table, targetId] = target.postId ? ["community_posts", target.postId] : ["community_comments", target.commentId];
-    await conn.execute(
-      `UPDATE ${table} SET hidden_at = ${status === "HIDDEN" ? "NVL(hidden_at, SYSTIMESTAMP)" : "NULL"} WHERE id = :targetId`,
-      { targetId });
-    // 문제 없음은 관리자가 본 신고까지만 처리. 그 사이 들어온 신고는 처리 전으로 유지
-    await conn.execute(
-      `UPDATE community_reports SET status = :status, resolved_at = SYSTIMESTAMP
-        WHERE ${target.postId ? "post_id" : "comment_id"} = :targetId AND (:status = 'HIDDEN' OR id <= :id)`,
-      { status, targetId, id });
+    const { table, column, targetId } = targetOf(target);
+    if (status === "DISMISSED") {
+      await conn.execute(`UPDATE ${table} SET hidden_at = NULL WHERE id = :targetId`, { targetId });
+      await conn.execute(
+        `UPDATE community_hides SET released_at = SYSTIMESTAMP WHERE ${column} = :targetId AND released_at IS NULL`, { targetId });
+      // 문제 없음은 관리자가 본 신고까지만 처리. 그 사이 들어온 신고는 처리 전으로 유지
+      await conn.execute(
+        `UPDATE community_reports SET status = 'DISMISSED', resolved_at = SYSTIMESTAMP WHERE ${column} = :targetId AND id <= :id`,
+        { targetId, id });
+    } else if (currentStatus === "APPEALED") {
+      await conn.execute(
+        `UPDATE community_hides SET rejected_at = SYSTIMESTAMP WHERE ${column} = :targetId AND released_at IS NULL`, { targetId });
+      await conn.execute(`UPDATE community_reports SET status = 'HIDDEN' WHERE ${column} = :targetId`, { targetId });
+    } else await hideTarget(conn, target, false);
   });
   res.json({ id: String(id), status });
 });

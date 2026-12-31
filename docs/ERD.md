@@ -151,6 +151,17 @@ erDiagram
 | post_id, comment_id | NUMBER(10) FK. 둘 중 하나만 필수 |
 | reason, detail | ABUSE, SPAM, PRIVACY, OTHER / VARCHAR2(300 CHAR). OTHER는 detail 필수 |
 | reported_title, reported_content | 신고 당시 제목과 내용(CLOB). 작성자가 고치거나 삭제해도 관리자가 확인하는 용도 |
-| status, resolved_at | OPEN(처리 전), HIDDEN(숨김), DISMISSED(문제 없음 또는 숨김 해제)와 처리 시각 |
+| status, resolved_at | OPEN(처리 전), HIDDEN(숨김), APPEALED(소명 확인 전), DISMISSED(문제 없음 또는 숨김 해제)와 처리 시각 |
 
-대상별 신고자 유일 인덱스로 중복 신고를 막는다. 글의 공개 여부는 기존 `hidden_at`이 정하고, 작성 제한은 저장하지 않고 작성자별 HIDDEN 대상의 수와 `resolved_at`으로 계산한다(`server/src/community-restrictions.js`). 숨김을 해제하면 횟수와 제한도 다시 계산된다.
+대상별 신고자 유일 인덱스로 중복 신고를 막는다. 글의 공개 여부는 기존 `hidden_at`이 정하고, 이용 정지는 저장하지 않고 아래 community_hides로 계산한다(`server/src/community-restrictions.js`).
+
+[0013_community_hides.sql](../server/db/migrations/0013_community_hides.sql)의 `community_hides`는 숨김 1건당 1행이다. 숨긴 방식과 소명을 남기고 이용 정지 횟수를 세는 기준이 된다.
+
+| 칸 | 자료형 및 용도 |
+| --- | --- |
+| author_id, post_id, comment_id | NUMBER(10) FK. 작성자와 숨긴 대상(둘 중 하나만 필수). 글, 댓글, 계정을 물리 삭제하면 함께 삭제 |
+| is_auto, hidden_at | 신고 누적 자동 숨김 여부와 숨긴 시각 |
+| appeal, appealed_at, rejected_at | 소명 내용 VARCHAR2(500 CHAR), 보낸 시각, 받아들이지 않은 시각 |
+| released_at | 숨김 해제 시각. 값이 있으면 횟수에서 제외 |
+
+같은 대상의 해제되지 않은 숨김은 유일 인덱스로 하나만 허용한다. 자동 숨김의 7일은 조회할 때 계산하므로 정해진 시각에 실행하는 작업이 없다.
