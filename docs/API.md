@@ -1051,7 +1051,7 @@ GET /me/friends?view=received&limit=20 예시
   "category": "ACADEMIC", "title": "운영체제 수강 전에 무엇을 복습할까요?",
   "content": "다음 학기 수강을 고민하고 있습니다.", "commentCount": 0,
   "courseTags": [{ "id": "372", "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3 }],
-  "author": { "displayName": "나" }, "isMine": true, "canEdit": true, "canDelete": true,
+  "author": { "displayName": "나", "affiliation": "모바일소프트웨어트랙" }, "isMine": true, "canEdit": true, "canDelete": true,
   "createdAt": "2026-12-23T07:00:00.000Z", "updatedAt": "2026-12-23T07:00:00.000Z"
 }
 ```
@@ -1072,14 +1072,14 @@ GET /me/friends?view=received&limit=20 예시
 {
   "items": [{
     "id": "221", "postId": "41", "content": "저는 포인터를 먼저 복습했습니다.",
-    "author": { "displayName": "참여자" }, "isMine": false, "canEdit": false, "canDelete": false,
+    "author": { "displayName": "익명", "affiliation": "컴퓨터공학부 1학년" }, "isMine": false, "canEdit": false, "canDelete": false,
     "createdAt": "2026-12-23T07:05:00.000Z", "updatedAt": "2026-12-23T07:05:00.000Z"
   }],
   "nextCursor": null
 }
 ```
 
-작성자는 토큰 계정에서 정한다. 본인은 ‘나’, 타인은 ‘참여자’로 표시한다. 계정 ID, 실명, 학번, 이메일과 실제 트랙을 응답에 넣지 않는다. 수정·삭제는 본인만 가능하며 서버가 매 요청 검사한다. 댓글 수는 삭제·숨김 없는 댓글만 집계한다. 글 삭제·숨김 후에는 소유자를 포함해 상세, 댓글 조회·작성·수정·삭제가 모두 차단된다.
+작성자는 토큰 계정에서 정한다. 본인은 ‘나’, 타인은 ‘익명’으로 표시한다. `affiliation`은 작성자의 실제 1트랙 이름이며, 트랙이 없으면 학부 이름(1학년은 뒤에 ‘1학년’)이고 둘 다 없으면 null이다. 글에 저장하지 않고 조회할 때 학적에서 읽으므로 학적이 바뀌면 이전 글의 표시도 바뀐다. 클라이언트가 보낸 값은 400이다. 계정 ID, 실명, 학번, 이메일, 2트랙은 응답에 넣지 않는다. 수정·삭제는 본인만 가능하며 서버가 매 요청 검사한다. 댓글 수는 삭제·숨김 없는 댓글만 집계한다. 글 삭제·숨김 후에는 소유자를 포함해 상세, 댓글 조회·작성·수정·삭제가 모두 차단된다.
 
 | 상태 | 코드 | 처리 기준 |
 | --- | --- | --- |
