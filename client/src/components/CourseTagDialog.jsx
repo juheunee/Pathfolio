@@ -145,8 +145,8 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
         <h2>{tag.name}</h2>
         <button type="button" className="close" aria-label="상세 닫기" onClick={close}>×</button>
       </div>
-      <p>{[tag.code, Number.isFinite(tag.credits) ? `${tag.credits}학점` : null].filter(Boolean).join(' · ')}</p>
-      <p role="alert">해당 교과목의 상세 정보를 찾을 수 없습니다.</p>
+      <p>{[tag.code, Number.isFinite(tag.credits) ? `${tag.credits}학점` : null].filter(Boolean).join(' / ')}</p>
+      <p role="alert">교과목 상세 정보를 찾을 수 없어요.</p>
       <div className="actions">
         <button type="button" className="button secondary" onClick={close}>닫기</button>
       </div>

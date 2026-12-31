@@ -40,13 +40,7 @@ export default function Community({ profile, token, onUnauthenticated }) {
   </div>;
 }
 
-function trackLabel(profile, id) {
-  if (profile.actualPrimaryTrack?.id === id) return '내 1트랙';
-  if (profile.actualSecondaryTrack?.id === id) return '내 2트랙';
-  return '';
-}
-
-function TrackDialog({ tracks, profile, selected, select, close }) {
+function TrackDialog({ tracks, selected, select, close }) {
   const ref = useRef(null);
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -62,16 +56,16 @@ function TrackDialog({ tracks, profile, selected, select, close }) {
   const items = tracks.data?.items.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <dialog className="cm-dialog" ref={ref} onCancel={close} aria-labelledby="cm-tracks">
     <div className="split"><h2 id="cm-tracks">트랙 둘러보기</h2>
-      <button type="button" className="cm-link" onClick={close}>닫기</button></div>
+      <button type="button" className="button secondary" onClick={close}>닫기</button></div>
     <input type="search" aria-label="트랙명 검색" placeholder="트랙명 검색" value={query}
       onChange={e => setQuery(e.target.value)} />
     <Feedback result={tracks} loading="트랙을 불러오는 중…" />
     <div className="cm-options">
       {items?.map(t => <button key={t.id} type="button" aria-pressed={selected === t.id}
         onClick={() => { select(t.id); close(); }}>
-        {t.name} <small>{trackLabel(profile, t.id)}</small>
+        {t.name}
       </button>)}
-      {items?.length === 0 && <p>일치하는 트랙이 없습니다.</p>}
+      {items?.length === 0 && <p>일치하는 트랙이 없어요.</p>}
     </div>
   </dialog>;
 }
@@ -85,10 +79,6 @@ function Search({ initial, change }) {
   }}>
     <input type="search" placeholder="제목 또는 본문 검색" aria-label="제목 또는 본문 검색"
       value={query} onChange={e => setQuery(e.target.value)} />
-    {(query || initial) && <button className="cm-link" type="button" onClick={() => {
-      setQuery('');
-      if (initial) change({ query: '' });
-    }}>지우기</button>}
     <button className="button secondary" disabled={tooLong}>검색</button>
     {tooLong && <span className="form-error" role="alert">검색어는 50자 이내로 입력해 주세요.</span>}
   </form>;
@@ -143,22 +133,21 @@ function Feed({ auth, profile, tracks, position, restricted }) {
   const write = '/community/write' + search;
   return <>
     <header className="cm-head">
-      <div><div className="cm-section">커뮤니티 {trackLabel(profile, selected) && <span className="badge">{trackLabel(profile, selected)}</span>}</div>
+      <div><div className="cm-section">커뮤니티</div>
         <h1 tabIndex={-1}>{all ? '전체 게시글' : name ?? (tracks.data ? '트랙 확인 필요' : '트랙 게시판')}</h1>
       </div>
       <div className="friend-actions">
         <Link className="button secondary" to="/community/friends" state={{ boardSearch: search }}>친구 관리</Link>
         {!restricted && <Link className="button" to={write}>글쓰기</Link>}
       </div>
-      <p>수강 정보부터 프로젝트와 진로 고민까지 함께 나눠보세요.</p>
     </header>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
       {mine.map(t => <button type="button" key={t.id} aria-pressed={selected === t.id}
         onClick={() => select(t.id)}>{t.name}</button>)}
       <button type="button" aria-pressed={all} onClick={() => select('all')}>전체 게시글</button>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>트랙 둘러보기 <span aria-hidden="true">⌄</span></button>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>트랙 둘러보기</button>
     </div>
-    {open && <TrackDialog {...{ tracks, profile, selected, select }} close={() => setOpen(false)} />}
+    {open && <TrackDialog {...{ tracks, selected, select }} close={() => setOpen(false)} />}
     <CommunityRoadmaps {...links} result={featured} />
     <section className="cm-list" aria-label="게시글 목록">
       <div className="cm-tabs" role="group" aria-label="카테고리">
@@ -172,7 +161,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
           <TrackOptions tracks={options} exclude={selected} />
         </select>
         <Search key={search} initial={query} change={change} />
-        {filtered && <button className="cm-link" onClick={reset}>필터 초기화</button>}
+        {filtered && <button type="button" className="button secondary" onClick={reset}>조건 초기화</button>}
       </div>
       {tracks.error && <Feedback result={tracks} />}
       <Feedback result={feed} loading={loading} />
@@ -202,9 +191,8 @@ function Feed({ auth, profile, tracks, position, restricted }) {
         </article>;
       })}
       {page?.items.length === 0 && <div className="cm-message">
-        {!empty ? <><h2>조건에 맞는 게시글이 없어요.</h2>
-          <button className="cm-link" onClick={reset}>검색 조건 초기화</button></> :
-          <><h2>아직 작성된 게시글이 없어요.</h2>{!restricted && <Link to={write}>이 트랙의 첫 번째 이야기를 남겨보세요.</Link>}</>}
+        <h2>{empty ? '아직 작성된 게시글이 없어요.' : '조건에 맞는 게시글이 없어요.'}</h2>
+        {empty && !restricted && <Link className="button secondary" to={write}>첫 글 쓰기</Link>}
       </div>}
       {candidate && related && board.error && <Feedback result={board} />}
       {empty && <CommunityRoadmaps {...links} result={alumni} alumni featured={featured.data} />}

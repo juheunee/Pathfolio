@@ -21,7 +21,7 @@ export default function CommunityRoadmaps({ selected, related, result, alumni, f
 
   if (error) return <div className="cm-cases split" role="alert">
     <span>{label}을 불러오지 못했어요.</span>
-    <button className="cm-link" type="button" onClick={retry}>다시 시도</button>
+    <button className="button secondary" type="button" onClick={retry}>다시 시도</button>
   </div>;
   if (!data) return <p role="status" className="cm-cases">{label}을 불러오는 중…</p>;
   if (!items.length) return null;
@@ -35,8 +35,8 @@ export default function CommunityRoadmaps({ selected, related, result, alumni, f
       }
     }}>
     <div className="split">
-      <h2>{alumni ? '선배들은 어떻게 계획했을까요?' : selected === 'all' ? '추천 로드맵' : '이 트랙의 추천 로드맵'}</h2>
-      <Link className="cm-link" to={list}>관련 로드맵 더보기</Link>
+      <h2>{alumni ? '선배들은 어떻게 계획했을까요?' : label}</h2>
+      <Link className="cm-link cm-more" to={list}>관련 로드맵 더보기</Link>
     </div>
     {data.sameFirstTrack && <p>선택한 조합의 사례가 없어 같은 1트랙의 {label}을 보여드려요.</p>}
     <div className="cm-maps" ref={cards}>

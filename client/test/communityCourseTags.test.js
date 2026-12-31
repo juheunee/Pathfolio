@@ -24,8 +24,8 @@ test('교과목 검색 결과를 변환하고 전공·교양 부가 정보를 �
   const items = mapCourseSearchItems({ items: [major, major, liberal, { id: 'bad', name: '무효' }] });
   assert.equal(items.length, 2);
   assert.equal(items[0].id, '10');
-  assert.equal(items[0].meta, 'CTE0001 · 3학점 · 전공기초 · 모바일소프트웨어트랙 외 1개');
-  assert.equal(courseTagMeta(liberal), 'GEN0926 · 2학점 · 교양필수');
+  assert.equal(items[0].meta, 'CTE0001 / 3학점 / 전공기초 / 모바일소프트웨어트랙 외 1개');
+  assert.equal(courseTagMeta(liberal), 'GEN0926 / 2학점 / 교양필수');
   assert.throws(() => mapCourseSearchItems({}), /응답/);
 });
 
@@ -168,7 +168,7 @@ test('CourseTagPicker SSR: 선택 카운터, 태그 해제 버튼의 접근 가�
   }));
   assert.match(emptyHtml, /관련 교과목 \(선택\)/);
   assert.match(emptyHtml, /0 \/ 5/);
-  assert.doesNotMatch(emptyHtml, /최대 5개까지 선택할 수 있어요/);
+  assert.doesNotMatch(emptyHtml, /교과목은 5개까지 넣을 수 있어요/);
 
   const five = [1, 2, 3, 4, 5].map(n => ({ id: String(n), code: `C00${n}`, name: `과목${n}`, credits: 3 }));
   const fullHtml = renderToStaticMarkup(createElement(CourseTagPicker, {
@@ -176,5 +176,5 @@ test('CourseTagPicker SSR: 선택 카운터, 태그 해제 버튼의 접근 가�
   }));
   assert.match(fullHtml, /5 \/ 5/);
   assert.match(fullHtml, /aria-label="과목1 선택 해제"/);
-  assert.match(fullHtml, /최대 5개까지 선택할 수 있어요/);
+  assert.match(fullHtml, /교과목은 5개까지 넣을 수 있어요/);
 });
