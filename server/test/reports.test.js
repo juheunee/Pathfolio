@@ -221,6 +221,7 @@ test("두 번째 숨김부터 작성과 수정을 막고, 잘못 숨긴 글을 �
   assert.equal((await find(second.id, "HIDDEN")).author.restrictedUntil, restrictedUntil);
   const blocked = await api(other, "POST", posts, 403, { trackId, category: "FREE", title: "제한 중", content: "제한 중" });
   assert.equal(blocked.error.code, "COMMUNITY_RESTRICTED");
+  assert.match(blocked.error.message, /^\d+월 \d+일 (오전|오후) \d+:\d\d까지 글을 작성할 수 없습니다\.$/);
   await api(other, "PATCH", path, 403, { content: "고치기" });
   await api(other, "POST", path + "/comments", 403, { content: "댓글" });
   await api(other, "GET", path, 200);

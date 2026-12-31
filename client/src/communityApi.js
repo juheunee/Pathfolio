@@ -1,4 +1,5 @@
 import { apiRequest, getTracks, isRoadmapId } from './api.js';
+import { koreanTime } from './koreanTime.js';
 import { publicFilters, publicPage } from './publicRoadmaps.js';
 
 export function roadmapPath(selected, related, kind) {
@@ -113,9 +114,9 @@ export const appealBody = content => ({ content: required(content, '소명', 500
 
 export const targetNames = { POST: '게시글', COMMENT: '댓글' };
 
-const deadline = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const deadline = koreanTime({ month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-const until = time => deadline.format(new Date(time)) + '까지';
+const until = time => deadline(new Date(time)) + '까지';
 
 // 숨겨진 글 하나의 상태 문구
 export function hideText({ state, isAuto, appealUntil }) {

@@ -72,7 +72,6 @@
 }
 .cm-switch button:hover, .cm-tabs button:hover, .cm-options button:hover { background: var(--light); }
 .cm-switch button[aria-pressed=true] { color: white; background: var(--blue); border-color: var(--blue); }
-.cm-switch button > span:not([aria-hidden])::after { content: ' · '; }
 .cm-switch button:last-child { margin-left: auto; color: var(--blue); }
 .cm-list { background: white; border: 1px solid var(--border); border-radius: 12px; }
 .cm-tabs { padding: .35rem 1rem 0; gap: .2rem; border-bottom: 1px solid var(--border); }
@@ -143,8 +142,6 @@
   .community .cm-row-link { min-height: 0; }
   .cm-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
   .cm-switch button { font-size: .86rem; padding: .45rem; }
-  .cm-switch button > span:not([aria-hidden]) { display: block; margin-bottom: .15rem; font-size: .76rem; font-weight: 400; }
-  .cm-switch button > span:not([aria-hidden])::after { content: ''; }
   .cm-head p { word-break: keep-all; }
   .cm-tabs { display: grid; grid-template-columns: 1.4fr 1fr 1fr; padding: .4rem; }
   .cm-tabs button { padding-inline: 0; font-size: .82rem; }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRoadmaps, isRoadmapId } from '../api.js';
+import { koreanTime } from '../koreanTime.js';
 import { isFriendMapVisibility } from '../friendRoadmaps.js';
 import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, watchSharedRoadmap, visibilityLabels } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
@@ -8,6 +9,8 @@ import PageTitle from '../components/PageTitle.jsx';
 import RecommendButton from '../components/RecommendButton.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
+
+const updatedTime = koreanTime({ hour: '2-digit', minute: '2-digit' });
 
 
 export function MapInfo({ map, detail = false, compact = false, showTime = false }) {
@@ -32,7 +35,7 @@ export function MapInfo({ map, detail = false, compact = false, showTime = false
     {!compact && <div className="split public-meta">
       {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
       {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')}
-        {showTime && ' ' + date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 수정</time>}
+        {showTime && ' ' + updatedTime(date)} 수정</time>}
     </div>}
   </>;
 }
