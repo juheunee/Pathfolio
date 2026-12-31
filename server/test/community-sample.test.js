@@ -46,6 +46,14 @@ test("기본 커뮤니티 시드의 게시판, 댓글, 과목 연결과 작성�
       FROM community_posts p LEFT JOIN community_post_courses pc ON pc.post_id = p.id
      WHERE p.fixture_key LIKE 'DEMO-%'`);
   assert.deepEqual(totals, { POSTS: 39, TAGGED: 20, TAGS: 28 });
+  // 목록이 한꺼번에 올린 글처럼 보이지 않도록 서로 다른 날과 시각에 작성되고, 고친 글로 표시되지 않아야 함
+  const [times] = await query(`
+    SELECT COUNT(DISTINCT created_at) AS moments, COUNT(DISTINCT TRUNC(CAST(created_at AS DATE))) AS days,
+           COUNT(CASE WHEN created_at > SYSTIMESTAMP OR updated_at <> created_at THEN 1 END) AS wrong
+      FROM community_posts WHERE fixture_key LIKE 'DEMO-%'`);
+  assert.equal(times.MOMENTS, 39);
+  assert.ok(times.DAYS > 20);
+  assert.equal(times.WRONG, 0);
   const replies = await query(`
     SELECT c.id FROM community_comments c JOIN community_posts p ON p.id = c.post_id
      WHERE c.fixture_key LIKE 'DEMO-%' AND p.fixture_key LIKE 'DEMO-%'
@@ -84,14 +92,15 @@ test("신고 원문과 처리 이력, 자동 숨김 및 소명 상태가 관리�
        AND ((r.status IN ('OPEN','DISMISSED') AND h.id IS NULL AND p.hidden_at IS NULL)
          OR (h.author_id = r.author_id AND p.hidden_at IS NOT NULL AND h.hidden_at >= r.created_at
              AND h.released_at IS NULL AND (r.status = 'HIDDEN' OR h.appealed_at >= h.hidden_at)))`);
-  assert.equal(rows.length, 10);
-  const autoReports = rows.filter(r => r.TITLE === "매일 올리는 할인 행사 안내");
+  assert.equal(rows.length, 13);
+  const autoReports = rows.filter(r => r.TITLE === "[오늘만] 헬스장 3개월 등록 반값");
   assert.equal(new Set(autoReports.map(r => r.REPORTER_ID)).size, 5);
   const reports = async status => {
     const { items } = await request("/admin/reports?limit=50&status=" + status, admin);
     return items.filter(item => rows.some(row => row.TITLE === item.postTitle));
   };
-  assert.deepEqual((await reports("OPEN")).map(i => i.targetType).sort(), ["COMMENT", "POST"]);
+  // 게시글은 신고 4건이라 한 명이 더 신고하면 자동으로 숨겨짐
+  assert.deepEqual((await reports("OPEN")).map(i => [i.targetType, i.reportCount]), [["POST", 4], ["COMMENT", 1]]);
   const hidden = await reports("HIDDEN");
   assert.equal(hidden.length, 2);
   assert.equal(hidden.find(i => i.hide.isAuto).reportCount, 5);
