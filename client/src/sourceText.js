@@ -2,6 +2,6 @@
 // DB 의 출처 기록은 그대로 두고 표시할 때만 줄인다.
 export function withoutPages(text) {
   if (typeof text !== 'string') return null;
-  const cleaned = text.replace(/\s*\d+(?:\s*[~·,]\s*\d+)*\s*쪽/g, '').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
+  const cleaned = text.replace(/,?\s*\d+(?:\s*[~·,]\s*\d+)*\s*쪽/g, '').replace(/\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim();
   return cleaned || null;
 }
