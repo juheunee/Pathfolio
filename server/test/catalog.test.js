@@ -176,7 +176,12 @@ test("과목 검색: 이름, 트랙·구분, 학기 개설 여부, 커서 페이
   const page1 = await api(enrolled, "GET", "/courses?limit=5");
   assert.equal(page1.body.items.length, 5);
   assert.ok(page1.body.nextCursor);
+  // 전체 개수는 쪽과 관계없이 같고, 조건을 주면 그 조건에 맞는 과목만 셈
+  assert.ok(page1.body.totalCount > 5);
+  assert.ok(required.body.totalCount >= required.body.items.length && required.body.totalCount < page1.body.totalCount);
   const page2 = await api(enrolled, "GET", `/courses?limit=5&cursor=${page1.body.nextCursor}`);
+  assert.equal(page2.body.totalCount, page1.body.totalCount);
+  assert.equal(byName.body.totalCount, byName.body.items.length);
   const ids1 = new Set(page1.body.items.map((c) => c.id));
   assert.ok(page2.body.items.every((c) => !ids1.has(c.id)));
 
