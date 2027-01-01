@@ -39,6 +39,7 @@ export default function CourseStatus({ status }) {
         <rect x="3" y="7" width="10" height="8" rx="2" /><path d="M5 7V4a3 3 0 0 1 6 0v3M8 10v2" />
       </svg>}{label}
     </span>}
-    {term && <span className="course-status planned">계획에 추가됨 · {term}</span>}
+    {/* 이미 들었거나 듣는 과목은 이수 상태만 표시 */}
+    {term && !locked && <span className="course-status planned">{term} 계획</span>}
   </>;
 }
