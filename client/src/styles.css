@@ -82,11 +82,6 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .page-title > .button ~ .button { margin-left: 0; }
 .panel, dialog { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.15rem; }
 .panel > :not(:first-child):not(.term-total, dialog) { margin-top: .65rem; }
-.profile { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; }
-/* 네 칸의 높이를 맞추려고 패널 안 요소의 기본 위 여백 제외 */
-.panel.profile > div:nth-child(n) { margin-top: 0; }
-.profile dt { font-size: .84rem; color: var(--muted); }
-.profile dd { margin-top: .25rem; font-weight: 700; }
 .callout { padding: .8rem 1rem; background: var(--light); border-radius: 9px; }
 .metrics, .dashboard-grid, .term-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -269,7 +264,7 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .detail { grid-row: 1; }
   nav { display: flex; flex-wrap: wrap; align-items: start; padding: .5rem; border-right: 0; border-bottom: 1px solid var(--border); }
   nav a, nav summary, .nav-disabled { padding: .4rem; }
-  .profile, .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .compare-pickers, .compare-grid, .term-grid { grid-template-columns: 1fr; }
   .board-fold-toggle { margin-left: 0; }
   .page-title > .button { margin-left: 0; }
