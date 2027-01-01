@@ -1,7 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { commonGaps, comparisonView, gapsForDay, lanes, mergeIntervals, minutes, overlayBlocks, sessions, sharedCourses } from '../src/timetable.js';
+import { commonGaps, comparisonView, gapsForDay, lanes, lessonInfo, mergeIntervals, minutes, overlayBlocks, sessions, sharedCourses } from '../src/timetable.js';
 import { loadTimetable } from '../src/timetableApi.js';
+
+test('수업 표시는 코드와 분반 원문을 보존하고 누락된 값과 내부 ID를 제외한다', () => {
+  const info = (courseCode, sectionNo) => lessonInfo({ courseCode, sectionNo, courseId: '9', sectionId: '7' }).text;
+  assert.equal(info('GEN0736', '01'), 'GEN0736 · 01분반');
+  assert.equal(info('GEN0736', null), 'GEN0736');
+  assert.equal(info(undefined, '01분반'), '01분반');
+  assert.equal(info(' ', 'A'), 'A분반');
+  assert.equal(info(null, undefined), '');
+  assert.equal(info('null', NaN), '');
+  assert.equal(info('undefined', 'NaN'), '');
+  assert.equal(lessonInfo({}, { sectionNo: '03' }).text, '친구 03분반');
+});
 
 const access = { canCompare: true, canView: true };
 const table = (dayOfWeek = 1, startTime = '09:00', endTime = '10:15') => ({

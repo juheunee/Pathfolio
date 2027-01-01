@@ -1,6 +1,25 @@
 export const days = ['월', '화', '수', '목', '금', '토', '일'];
 export const windowRule = { weekdays: [1, 2, 3, 4, 5], start: 540, end: 1080, minimum: 30 };
 
+function displayValue(value) {
+  const text = typeof value === 'string' || Number.isFinite(value) ? String(value).trim() : '';
+  return /^(null|undefined|nan)$/i.test(text) ? '' : text;
+}
+
+export function lessonInfo(item, other) {
+  const section = value => {
+    const number = displayValue(value);
+    return number && !number.endsWith('분반') ? number + '분반' : number;
+  };
+  const code = displayValue(item.courseCode);
+  const mine = section(item.sectionNo);
+  const peer = other && section(other.sectionNo);
+  const sections = other
+    ? [mine && '나 ' + mine, peer && '친구 ' + peer].filter(Boolean).join(' / ')
+    : mine;
+  return { code, sections, text: [code, sections].filter(Boolean).join(' · ') };
+}
+
 export function minutes(value) {
   if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return null;
   return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));

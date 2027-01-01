@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { friendError, listFriends, refreshOnFocus, sharingSummary } from '../friendsApi.js';
 import { friendLabel } from '../friendRoadmaps.js';
 import { loadTimetable } from '../timetableApi.js';
-import { commonGaps, comparisonView, days, duration, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
+import { commonGaps, comparisonView, days, duration, lessonInfo, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
 import WeekGrid from '../components/WeekGrid.jsx';
 import './friends.css';
 import './timetable.css';
@@ -124,12 +124,16 @@ function Summary({ result, courses, selected, choose }) {
               {sameSection ? '함께 듣는 수업' : '다른 분반'}
             </span>
           </div>
-          <p>{sameSection ? `${item.courseCode} · ${item.sectionNo}분반`
-            : `${item.courseCode} · 나 ${item.sectionNo}분반 / 친구 ${other.sectionNo}분반`}</p>
+          <CourseInfo item={item} other={sameSection ? null : other} />
         </li>)}
       </ul> : <p className="tt-empty-note">함께 수강 중인 같은 과목이 없어요.</p>}
     </section>
   </aside>;
+}
+
+function CourseInfo({ item, other }) {
+  const { text } = lessonInfo(item, other);
+  return text && <p>{text}</p>;
 }
 
 export function Board({ mine, friend, access, result, view, setView, peerLabel }) {
