@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { creditDisplay, getAcademicProgress } from '../academicProgress.js';
 import { getAcademicRecords, getExtracurricularRecords } from '../api.js';
 import { academicView, activityView, amount } from '../academicRecords.js';
+import Tip from '../components/Tip.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import ProfileStrip from '../components/ProfileStrip.jsx';
 import CourseRecords from '../components/CourseRecords.jsx';
@@ -57,7 +58,7 @@ function CreditProgress({ progress, total }) {
         return area && <span key={row.key}>{row.label} <b>{area.actual} / {area.required}</b>
           {area.left > 0 && <em> {area.left}학점 부족</em>}</span>;
       })}
-      <span>일반선택 <b>{amount(report.generalElective?.actual, '학점')}</b></span>
+      <span><Tip text="전공이나 교양으로 분류되지 않고 총 취득 학점에 포함되는 학점이에요.">일반선택</Tip> <b>{amount(report.generalElective?.actual, '학점')}</b></span>
     </div>
     <p className="ledger-hint">{map.isRepresentative ? '대표 로드맵' : '로드맵'} ‘{map.title}’ 기준 · 수강 중인 학점과 계획은 취득 학점에서 제외됩니다.</p>
   </>;
@@ -83,7 +84,7 @@ export default function Academic({ profile, token, onUnauthenticated }) {
   ];
 
   if (!total || (summary?.credits != null && summary.credits !== total.actual)) {
-    metrics.unshift(['원장 취득 학점', summary?.credits, '학점']);
+    metrics.unshift(['성적 기록 기준 취득 학점', summary?.credits, '학점']);
   }
 
   return <div className="academic">
