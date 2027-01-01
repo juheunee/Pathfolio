@@ -70,7 +70,7 @@ for (const kind of ['recommended', 'alumni']) {
     const from = { pathname: '/community', search, key: 'abc', trail: [null, '8'] };
     const query = roadmapPath('6', '1', kind).split('?')[1];
     assert.deepEqual(roadmapReturn(from, query), {
-      back: '/community' + search, backLabel: '커뮤니티로 돌아가기',
+      back: '/community' + search, backLabel: '게시판',
       backState: { scrollKey: 'abc', trail: from.trail },
     });
   });

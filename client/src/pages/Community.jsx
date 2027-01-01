@@ -6,6 +6,7 @@ import CommunityRoadmaps from '../components/CommunityRoadmaps.jsx';
 import CommunityNotice from '../components/CommunityNotice.jsx';
 import { Byline, Feedback, Tags, TrackOptions, useRead } from '../components/CommunityShared.jsx';
 import CourseTagDialog from '../components/CourseTagDialog.jsx';
+import PageTitle from '../components/PageTitle.jsx';
 import CommunityPost from './CommunityPost.jsx';
 import CommunityForm from './CommunityForm.jsx';
 import NotFound from './NotFound.jsx';
@@ -103,7 +104,9 @@ function Feed({ auth, profile, tracks, position, restricted }) {
   const all = selected === 'all';
   const mine = [profile.actualPrimaryTrack, profile.actualSecondaryTrack].filter(Boolean);
   const options = tracks.data?.items ?? mine;
-  const name = options.find(t => t.id === selected)?.name;
+  // 내 트랙이 아닌 게시판 이름. 목록을 받기 전에는 임시 이름, 없는 트랙이면 표시 안 함
+  const other = !all && !mine.some(t => t.id === selected) &&
+    (options.find(t => t.id === selected)?.name ?? (!tracks.data && '트랙 게시판'));
   const category = params.get('category') ?? '';
   const query = params.get('query') ?? '';
   const related = params.get('relatedTrackId') ?? '';
@@ -140,20 +143,15 @@ function Feed({ auth, profile, tracks, position, restricted }) {
   const select = trackId => change({ trackId }, '트랙을 변경하는 중…');
   const write = '/community/write' + search;
   return <>
-    <header className="cm-head">
-      <div><div className="cm-section">커뮤니티</div>
-        <h1 tabIndex={-1}>{all ? '전체 게시글' : name ?? (tracks.data ? '트랙 확인 필요' : '트랙 게시판')}</h1>
-      </div>
-      <div className="friend-actions">
-        <Link className="button secondary" to="/community/friends" state={{ boardSearch: search }}>친구 관리</Link>
-        {!restricted && <Link className="button" to={write}>글쓰기</Link>}
-      </div>
-    </header>
+    <PageTitle title="게시판">
+      <Link className="button secondary" to="/community/friends" state={{ boardSearch: search }}>친구 관리</Link>
+      {!restricted && <Link className="button" to={write}>글쓰기</Link>}
+    </PageTitle>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
       {mine.map(t => <button type="button" key={t.id} aria-pressed={selected === t.id}
         onClick={() => select(t.id)}>{t.name}</button>)}
       <button type="button" aria-pressed={all} onClick={() => select('all')}>전체 게시글</button>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>트랙 둘러보기</button>
+      <button type="button" aria-haspopup="dialog" aria-pressed={!!other} onClick={() => setOpen(true)}>{other || '트랙 둘러보기'}</button>
     </div>
     {open && <TrackDialog {...{ tracks, selected, select }} close={() => setOpen(false)} />}
     <CommunityRoadmaps {...links} result={featured} />

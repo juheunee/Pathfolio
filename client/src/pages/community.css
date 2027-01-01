@@ -54,7 +54,6 @@
 .community .cm-report { color: var(--muted); font-weight: 600; }
 .cm-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1rem; }
 .cm-head h1 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
-.cm-section { display: flex; gap: .65rem; align-items: center; font-weight: 700; color: var(--blue); font-size: .88rem; margin-bottom: .4rem; }
 .cm-switch, .cm-tabs, .cm-tools, .cm-tools form, .cm-pages, .cm-tags, .cm-byline {
   display: flex;
   gap: .55rem;
@@ -73,7 +72,8 @@
 }
 .cm-switch button:hover, .cm-tabs button:hover, .cm-options button:hover { background: var(--light); }
 .cm-switch button[aria-pressed=true] { color: white; background: var(--blue); border-color: var(--blue); }
-.cm-switch button:last-child { margin-left: auto; color: var(--blue); }
+/* 눌러서 다른 트랙을 고를 수 있음을 알리는 아래 화살표 */
+.cm-switch button:last-child::after { content: ""; display: inline-block; width: .4rem; height: .4rem; margin: 0 .1rem .2rem .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .cm-list { background: white; border: 1px solid var(--border); border-radius: 12px; }
 .cm-tabs { padding: .35rem 1rem 0; gap: .2rem; border-bottom: 1px solid var(--border); }
 .cm-tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; padding-block: .8rem; }
@@ -133,7 +133,6 @@
 .cm-editor small { text-align: right; }
 @media (max-width: 940px) {
   .cm-fields { grid-template-columns: 1fr; }
-  .cm-switch button:last-child { margin-left: 0; }
   .cm-tabs { gap: .15rem; padding-inline: .6rem; }
   .cm-tabs button { padding: .5rem; }
 }
@@ -168,15 +167,14 @@
   padding: .8rem 1rem; color: inherit; text-decoration: none;
 }
 .cm-maps > a:hover, .cm-maps > a:focus-visible { border-color: var(--blue); background: var(--light); }
-.cm-maps .public-author > :last-child { margin-left: 0; }
 .cm-maps .public-job { font-size: .84rem; }
-.cm-maps .public-tracks { padding: 0; gap: .2rem .75rem; }
-.cm-maps h3, .cm-maps .callout {
+.cm-maps .public-tracks { font-size: .84rem; color: var(--muted); }
+.cm-maps h3, .cm-maps .public-note {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   padding: 0; background: none; border: 0; margin: 0; line-height: 1.5;
 }
 .cm-maps h3 { font-size: 1rem; color: var(--ink, #182d49); }
-.cm-maps .callout { color: var(--muted); font-size: .84rem; }
+.cm-maps .public-note { font-size: .84rem; }
 @media (max-width: 980px) {
   .cm-maps { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
   .cm-maps > a { flex: 1 0 min(87%, 18rem); scroll-snap-align: start; }

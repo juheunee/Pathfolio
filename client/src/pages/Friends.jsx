@@ -252,7 +252,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
   return <>
     <header className="cm-head friend-head">
       <div>
-        <Link className="cm-back" to={{ pathname: '/community', search: state?.boardSearch }}>← 커뮤니티</Link>
+        <Link className="cm-back" to={{ pathname: '/community', search: state?.boardSearch }}>← 게시판</Link>
         <h1 tabIndex={-1}>친구 관리</h1>
       </div>
       <div className="friend-actions">

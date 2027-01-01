@@ -34,7 +34,8 @@ const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과�
   '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : path.startsWith('/admin/roadmaps') ? '추천 로드맵 관리'
-  : path.startsWith('/community') ? '커뮤니티'
+  : /^\/community\/friends.*\/timetable\/?$/.test(path) ? '시간표' : path.startsWith('/community/friends') ? '친구'
+  : path.startsWith('/community') ? '게시판'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 

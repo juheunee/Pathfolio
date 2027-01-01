@@ -38,7 +38,7 @@ export function roadmapReturn(from, query) {
   const params = feedParams(new URLSearchParams(from.search));
   return {
     back: '/community' + (params.size ? '?' + params : ''),
-    backLabel: '커뮤니티로 돌아가기',
+    backLabel: '게시판',
     backState: { scrollKey: from.key, trail: Array.isArray(from.trail) ? from.trail : [] },
   };
 }
