@@ -120,6 +120,12 @@ test('커뮤니티와 친구 관리 화면', async t => {
     assert.match(overlay, /Lee Min J님의 수업/);
     assert.match(overlay, /함께 듣는 수업 \(같은 분반\)/);
     assert.match(overlay, /다른 분반/);
+    assert.match(overlay, /GEN0738 · 나 01분반 \/ 친구 02분반/);
+    assert.equal(overlay.match(/aria-label="함께 듣는 수업 [^"]*GEN0736 · 01분반/g)?.length, 1);
+    assert.match(overlay, /aria-label="내 수업 · 컴퓨터비젼 · V020019 · 01분반[^"]*동시간대 겹침/);
+    assert.match(overlay, /aria-label="친구 수업 · 한성 이마기난스 · GEN0924 · 01분반[^"]*동시간대 겹침/);
+    assert.match(overlay, /top:60px;height:50px/);
+    assert.match(overlay, /class="tt-sec"><span>GEN0738<\/span><b>02분반<\/b>/);
     assert.match(overlay, /data-overlap="true"/);
     assert.match(overlay, /요일별 공통 공강/);
 
