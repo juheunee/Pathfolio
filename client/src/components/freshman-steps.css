@@ -1,5 +1,7 @@
-.freshman-steps { flex-basis: 100%; list-style: none; margin: .4rem 0 0; padding: 0; display: grid; gap: .6rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-.freshman-steps li { display: grid; gap: .3rem; }
-.freshman-steps .button { justify-content: flex-start; gap: .45rem; white-space: nowrap; }
-.freshman-steps .step-no { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: .8rem; }
-.freshman-steps .button.secondary .step-no { background: var(--light); }
+.freshman-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.freshman-steps .button { justify-content: flex-start; gap: .8rem; width: 100%; height: 100%; padding: .9rem 1rem; }
+.freshman-steps small { display: block; margin-top: .2rem; font-size: .85rem; font-weight: 400; }
+.freshman-steps .step-no { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.freshman-steps .button.secondary:not(:hover) .step-no { background: var(--light); }
+.freshman-steps .button.secondary:not(:hover) small { color: var(--muted); }
+@media (max-width: 760px) { .freshman-steps { grid-template-columns: 1fr; } }
