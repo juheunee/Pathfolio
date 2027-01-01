@@ -22,6 +22,12 @@ test('리뷰 반영: "비교과"는 학업 현황이 먼저, 학사일정·친�
   assert.equal(labels('희망 직무')[0], '트랙 조합 비교');
 });
 
+test('로드맵 만들기와 편집은 로드맵 목록, 내 정보와 소명은 마이페이지로 찾는다', () => {
+  for (const word of ['로드맵 만들기', '새 로드맵', '로드맵 편집']) assert.equal(labels(word)[0], '로드맵 목록');
+  for (const word of ['마이페이지', '내 정보', '이용 정지', '소명']) assert.equal(labels(word, 'ALUMNI')[0], '마이페이지');
+  assert.deepEqual(labels('마이페이지', 'ADMIN'), []);
+});
+
 test('졸업생은 재수강·트랙 변경, 학생은 관리자 화면이 검색되지 않는다', () => {
   assert.deepEqual(labels('재수강', 'ALUMNI'), []);
   assert.ok(labels('재수강', 'STUDENT').includes('재수강'));
