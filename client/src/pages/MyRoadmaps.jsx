@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { visibilityLabels } from '../publicRoadmaps.js';
+import NewRoadmapDialog from '../components/NewRoadmapDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import RoadmapActions from '../components/RoadmapActions.jsx';
 import Tip from '../components/Tip.jsx';
 import { apiRequest, getMyRoadmaps } from '../api.js';
 import { WITH_PLAN_HELP } from '../graduation.js';
 import { creditBar, graduationSummary } from '../homeSummary.js';
+import { NEW_ROADMAP_LINK } from '../newRoadmap.js';
 
 // 로드맵별 졸업 판정과 학점 진행률. 하나를 불러오지 못해도 목록과 다른 로드맵은 그대로 표시
 function RoadmapCredits({ id, token, onUnauthenticated }) {
@@ -35,7 +37,8 @@ function RoadmapCredits({ id, token, onUnauthenticated }) {
 }
 
 // S-09 내 로드맵 목록. 졸업생은 이미 졸업해 졸업 판정과 학점을 표시하지 않음
-export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
+export default function MyRoadmaps({ profile, token, onUnauthenticated }) {
+  const alumni = profile.role === 'ALUMNI';
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [notice, setNotice] = useState('');
@@ -64,10 +67,11 @@ export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
   }
 
   const empty = state.items?.length === 0;
-  const create = label => <Link className="button" to="/tracks/compare">{label}</Link>;
+  const create = label => <Link className="button" to={NEW_ROADMAP_LINK}>{label}</Link>;
 
   return <>
     <PageTitle title="내 로드맵">{!empty && create('새 로드맵 만들기')}</PageTitle>
+    <NewRoadmapDialog profile={profile} token={token} onUnauthenticated={onUnauthenticated} />
     {notice && <p role="status" tabIndex={-1} ref={noticeRef} className="callout">{notice}</p>}
     {state.status === 'loading' && <p role="status">로드맵을 불러오는 중이에요.</p>}
     {state.status === 'error' && <section className="panel" role="alert">
@@ -75,7 +79,7 @@ export default function MyRoadmaps({ alumni, token, onUnauthenticated }) {
       <button type="button" className="button secondary" onClick={() => { setState({ status: 'loading' }); setAttempt(value => value + 1); }}>다시 시도</button>
     </section>}
     {state.status === 'ready' && (empty
-      ? <section className="panel empty-maps"><h2>첫 로드맵을 만들어 보세요</h2><p>두 트랙을 고르면 1학년부터 졸업까지 학기별 계획을 세울 수 있어요.</p>{create('트랙 고르고 만들기')}</section>
+      ? <section className="panel empty-maps"><h2>첫 로드맵을 만들어 보세요</h2><p>두 트랙을 고르면 1학년부터 졸업까지 학기별 계획을 세울 수 있어요.</p>{create('로드맵 만들기')}</section>
       : <><ul className="records my-maps">{state.items.map(item => <li className="panel" key={item.id}>
         <div className="roadmap-summary">
           <div>

@@ -50,3 +50,37 @@ test('졸업생 홈: 사례 링크는 내 1트랙 졸업생 공개 로드맵, 1�
   assert.equal(alumniCasesLink({ actualPrimaryTrack: { id: '21', name: '모바일소프트웨어트랙' } }), '/public/roadmaps?primaryTrackId=21&authorType=ALUMNI');
   assert.equal(alumniCasesLink({ actualPrimaryTrack: null }), '/public/roadmaps?authorType=ALUMNI');
 });
+
+// 주소별로 정해 둔 응답을 돌려주는 가짜 서버
+const serve = (t, routes) => t.mock.method(globalThis, 'fetch', async url => {
+  const path = String(url).split('/api/v1')[1];
+  const key = Object.keys(routes).find(route => path.startsWith(route));
+  const body = routes[key];
+  return body ? Response.json(body) : Response.json({ error: { code: 'INTERNAL', message: '서버 오류가 발생했습니다.' } }, { status: 500 });
+});
+
+test('홈 대표 로드맵: 로드맵이 없는 계정과 대표만 없는 계정을 구분', async t => {
+  const { loadMainRoadmap } = await import('../src/homeSummary.js');
+  serve(t, { '/me/roadmaps': { items: [] } });
+  assert.equal((await loadMainRoadmap({})).empty, true);
+  serve(t, { '/me/roadmaps': { items: [{ id: '3', isRepresentative: false }] } });
+  assert.deepEqual(await loadMainRoadmap({}), { roadmap: null, empty: false });
+});
+
+test('홈 대표 로드맵: 졸업 판정만 실패하면 로드맵은 그대로 표시', async t => {
+  const { loadMainRoadmap } = await import('../src/homeSummary.js');
+  serve(t, { '/me/roadmaps': { items: [{ id: '3', isRepresentative: true }] } });
+  const { roadmap, credits, error } = await loadMainRoadmap({});
+  assert.equal(roadmap.id, '3');
+  assert.equal(credits, undefined);
+  assert.equal(error.message, '서버 오류가 발생했습니다.');
+});
+
+test('졸업생 홈: 공개 로드맵 목록에서 본인 로드맵은 제외하고 4개까지', async t => {
+  const { loadAlumniCases } = await import('../src/homeSummary.js');
+  serve(t, {
+    '/me/roadmaps': { items: [{ id: '2' }] },
+    '/public/roadmaps': { items: ['1', '2', '3', '4', '5', '6'].map(id => ({ id, visibility: 'PUBLIC' })), nextCursor: null },
+  });
+  assert.deepEqual((await loadAlumniCases({}, {})).map(item => item.id), ['1', '3', '4', '5']);
+});

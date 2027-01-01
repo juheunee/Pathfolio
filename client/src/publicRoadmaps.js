@@ -2,9 +2,7 @@ import { apiRequest, isRoadmapId } from './api.js';
 
 export const authorTypes = { STUDENT: '재학생', ALUMNI: '졸업생', ADMIN: '관리자' };
 export const visibilityLabels = { PUBLIC: '전체 공개', ANONYMOUS: '익명 공개', FRIENDS: '친구 공개', PRIVATE: '비공개' };
-// 추천 표시는 작성자 역할로 구분: 관리자가 직접 작성한 예시와 학생, 졸업생의 사례
-export const recommendLabel = ({ author }) => '추천 · ' + (author.type === 'ADMIN' ? '관리자 작성' : '우수 사례');
-export const unavailable = '해당 로드맵을 찾을 수 없거나 조회할 수 없습니다.';
+export const unavailable = '로드맵을 찾을 수 없거나 볼 수 없어요.';
 
 export function publicFilters(params) {
   const filters = new URLSearchParams();
@@ -74,7 +72,7 @@ export function sharedCard({ id, termId, kind, courseId, title, customTitle, cre
 }
 
 export function publicError(error) {
-  return [403, 404].includes(error.status) ? unavailable : '로드맵을 불러오지 못했습니다. 연결 상태를 확인해 주세요.';
+  return [403, 404].includes(error.status) ? unavailable : error.message;
 }
 
 export async function sharedRoadmap(id, auth) {

@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { Link } from 'react-router';
 import { getMyRoadmaps, getRoadmap } from '../api.js';
 import { findExactCourseByTag } from '../communityCourseTags.js';
+import { targetRoadmap } from '../courseApi.js';
 import { courseStatus, plannedCourses } from '../courseStatus.js';
 import { buildBoard } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
@@ -60,9 +61,7 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
   const courseState = useAsync(signal => findExactCourseByTag(credentials, tag, signal), [credentials, tag.id, tag.code, tag.name]);
   const maps = useAsync(() => getMyRoadmaps(credentials.token, credentials.onUnauthenticated), [credentials]);
   const mapItems = maps.data?.items ?? [];
-  const roadmapId = target !== null
-    ? (mapItems.find(m => m.id === target)?.id || '')
-    : (mapItems.length === 1 ? mapItems[0].id : '');
+  const roadmapId = targetRoadmap(mapItems, target)?.id || '';
   const map = useAsync(
     () => (roadmapId ? getRoadmap(credentials.token, roadmapId, credentials.onUnauthenticated) : Promise.resolve(null)),
     [credentials, roadmapId],
@@ -91,26 +90,6 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
   const status = course ? courseStatus(course, history, planned) : null;
 
   return <>
-    <fieldset disabled={busy} aria-label="내 로드맵에 추가할 대상 선택">
-      <div className="course-target">
-        <label className="field">대상 로드맵
-          <select value={roadmapId} disabled={maps.loading || mapItems.length === 0}
-            onChange={e => { setTarget(e.target.value); setTerm(''); setAdded(null); }}>
-            <option value="">로드맵 선택</option>
-            {mapItems.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
-          </select>
-        </label>
-        <label className="field">대상 학기
-          <select value={termId} disabled={!terms.length}
-            onChange={e => { setTerm(e.target.value); setAdded(null); }}>
-            <option value="">학기 선택</option>
-            {terms.map(t => <option key={t.id} value={t.id}>{t.planYear}학년 {TERM_LABELS[t.termCode]}</option>)}
-          </select>
-        </label>
-        {maps.data && mapItems.length === 0 && <Link to="/roadmaps" onClick={close}>먼저 로드맵을 만들어 주세요.</Link>}
-        {roadmapId && !busy && <Link to={`/roadmaps/${roadmapId}/edit`} onClick={close}>로드맵 보기</Link>}
-      </div>
-    </fieldset>
     {maps.error && <p role="alert" className="cm-dialog-notice">{maps.error}{' '}
       <button type="button" className="button secondary" onClick={maps.reload}>다시 시도</button></p>}
     {map.error && <p role="alert" className="cm-dialog-notice">{map.error}{' '}
@@ -151,6 +130,8 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
         <button type="button" className="button secondary" onClick={close}>닫기</button>
       </div>
     </div> : <CourseDetail key={course.id} status={status} loading={historyLoading}
+      target={{ maps: maps.data?.items, terms,
+        setMap(id) { setTarget(id); setTerm(''); setAdded(null); }, setTerm(id) { setTerm(id); setAdded(null); } }}
       course={course} auth={credentials} roadmapId={roadmapId} termId={termId}
       busy={busy} setBusy={setBusy} close={close} onAdded={handleAdded} />}
   </>;

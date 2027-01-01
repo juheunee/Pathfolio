@@ -113,7 +113,6 @@
 .friend-switch span::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: white; }
 .friend-switch[aria-checked="true"] span { background: var(--blue); justify-content: flex-end; }
 .friend-manage-actions .cm-danger { font-size: .88rem; }
-.friend-roadmaps .public-author > :last-child { margin-left: 0; }
 .friend-actions button:disabled { opacity: .6; }
 .button.friend-remove { background: #a62121; border-color: #a62121; }
 .friend-confirm-dialog { width: min(440px, calc(100vw - 1.5rem)); max-height: 90dvh; overflow-y: auto; }

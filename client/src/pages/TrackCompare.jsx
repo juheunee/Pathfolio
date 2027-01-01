@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
-import { createRoadmap, getTrackComparison, getTracks, isRoadmapId } from '../api.js';
+import { getTrackComparison, getTracks } from '../api.js';
+import { createErrorText, createFromTracks, rememberTracks } from '../newRoadmap.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
 import PopularJobs from '../components/PopularJobs.jsx';
 
 // S-08 1·2트랙 조합 비교(EXPL-03). 주소의 ?first=&second= 로 고른 트랙을 기억해 새로고침, 공유해도 같은 화면
-export default function TrackCompare({ token, onUnauthenticated }) {
+export default function TrackCompare({ profile, token, onUnauthenticated }) {
   const [params, setParams] = useSearchParams();
   const first = params.get('first') ?? '';
   const second = params.get('second') ?? '';
@@ -33,12 +34,14 @@ export default function TrackCompare({ token, onUnauthenticated }) {
     let active = true;
     setResult({ status: 'loading' });
     getTrackComparison(token, first, second, onUnauthenticated).then(body => {
-      if (active) setResult({ status: 'ready', ...body });
+      if (!active) return;
+      setResult({ status: 'ready', ...body });
+      if (body.firstTrackAllowed !== false) rememberTracks(profile.id, first, second);
     }).catch(error => {
       if (active && error.status !== 401) setResult({ status: 'error', message: error.message });
     });
     return () => { active = false; };
-  }, [token, first, second, onUnauthenticated]);
+  }, [profile.id, token, first, second, onUnauthenticated]);
 
   const choose = (key, value) => {
     const next = new URLSearchParams(params);
@@ -52,19 +55,12 @@ export default function TrackCompare({ token, onUnauthenticated }) {
     pending.current = true;
     setSaving({ status: 'saving' });
     try {
-      const names = [result.first.track.name, result.second.track.name].map(n => n.replace(/트랙$/, ''));
-      const created = await createRoadmap(token, { title: `${names.join(' + ')} 로드맵`, primaryTrackId: first, secondaryTrackId: second }, onUnauthenticated);
+      const id = await createFromTracks({ token, onUnauthenticated }, result.first.track, result.second.track);
       if (!pending.current) return;
-      if (!isRoadmapId(created?.id)) throw new Error('생성 결과를 확인할 수 없습니다. 내 로드맵 목록을 확인해 주세요.');
-      navigate(`/roadmaps/${created.id}/edit`);
+      navigate(`/roadmaps/${id}/edit`);
     } catch (error) {
       pending.current = false;
-      if (error.status !== 401) setSaving({
-        status: 'error',
-        message: error.code === 'NETWORK_ERROR'
-          ? '연결이 끊겨 생성 여부를 확인할 수 없습니다. 다시 만들기 전에 내 로드맵 목록을 확인해 주세요.'
-          : error.message,
-      });
+      if (error.status !== 401) setSaving({ status: 'error', message: createErrorText(error) });
     }
   }
 

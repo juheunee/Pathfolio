@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { creditDisplay, getAcademicProgress } from '../academicProgress.js';
 import { getAcademicRecords, getExtracurricularRecords } from '../api.js';
 import { academicView, activityView, amount } from '../academicRecords.js';
@@ -67,7 +67,9 @@ export default function Academic({ profile, token, onUnauthenticated }) {
   const academic = useLedger(token, onUnauthenticated, getAcademicRecords, academicView);
   const activity = useLedger(token, onUnauthenticated, getExtracurricularRecords, activityView);
   const progress = useLedger(token, onUnauthenticated, getAcademicProgress, identity);
-  const [tab, setTab] = useState('course');
+  // 홈의 비교과 포인트 카드에서 오면 비교과 탭부터 표시
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.get('tab') === 'activity' ? 'activity' : 'course');
   const [opened, setOpened] = useState(false);
   const showReflection = profile.role === 'STUDENT';
   const summary = academic.data?.summary;

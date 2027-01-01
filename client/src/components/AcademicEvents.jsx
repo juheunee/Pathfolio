@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getMe } from '../api.js';
 import { listEvents } from '../adminSchedule.js';
 import { foldTermEvents, periodText, targetNotice, todayText, upcomingEvents } from '../academicEvents.js';
+import Tip from './Tip.jsx';
 import './academicEvents.css';
 
 // 학사일정과 대상 확인에 쓰는 입학년도, 현재 학기 조회. token 이 없으면 조회하지 않음
@@ -40,22 +41,19 @@ export function UpcomingEvents({ grade, token, onUnauthenticated }) {
   const upcoming = items && upcomingEvents(items, today, grade)
     .map(event => ({ ...event, notice: targetNotice(event, grade, currentTermCode) }));
   return <section className="panel" aria-labelledby="upcoming-title">
-    <h2 id="upcoming-title">다가오는 학사일정</h2>
+    <h2 id="upcoming-title"><Tip text="일정은 바뀔 수 있어요. 신청 전에 학사공지를 확인해 주세요.">다가오는 학사일정</Tip></h2>
     {error ? <p role="alert">{error.message}<br />
       <button type="button" className="button secondary" onClick={reload}>다시 시도</button></p>
       : !upcoming ? <p role="status">학사일정을 불러오는 중이에요.</p>
       : upcoming.length === 0 ? <p className="empty">다가오는 학사일정이 없어요.</p>
-      : <>
-        <ul className="upcoming-events">{upcoming.map(event => <li key={event.id}>
+      : <ul className="upcoming-events">{upcoming.map(event => <li key={event.id}>
           <span className="event-period">{periodText(event)}</span>
           <div>
             <strong>{event.title}</strong><EventBadges event={event} today={today} />
             {event.notice && <p>{event.notice}</p>}
             {event.description && <p className="muted">{event.description}</p>}
           </div>
-        </li>)}</ul>
-        <p className="muted">일정은 바뀔 수 있어요. 신청 전에 학사공지를 확인해 주세요.</p>
-      </>}
+        </li>)}</ul>}
   </section>;
 }
 

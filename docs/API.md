@@ -343,6 +343,8 @@ POST 요청(종류별로 대상 칸 하나만):
 
 항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 그 학기 개설 패턴이나 기록이 있으면 `OFFERED`, 없으면 `NOT_OFFERED`, 자료가 없어 판단할 수 없으면 `UNKNOWN`. `termCode` 가 없으면 null. `OFFERED` 도 앞으로의 개설을 보장하지 않음), `myRecord`.
 
+`totalCount` 는 조건에 맞는 과목 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
+
 ### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
 
 로드맵 카드 추가와 직무 선택에 쓰는 목록. 건수가 적어 한 번에 반환한다(`nextCursor` 는 항상 null). 데이터가 없으면 `items` 는 빈 배열.
@@ -401,7 +403,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ```
 
 - `totalCount` 는 조건에 맞는 공개 로드맵 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
-- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
+- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 둔다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
 ### GET /api/v1/shared/roadmaps/{id}

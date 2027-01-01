@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, mergePublic, publicError, publicFilters, publicPage, recommendLabel, sharedCard, sharedRoadmap, unavailable, visibleAuthor, watchSharedRoadmap } from '../src/publicRoadmaps.js';
+import { listQuery, mergePublic, publicError, publicFilters, publicPage, sharedCard, sharedRoadmap, unavailable, visibleAuthor, watchSharedRoadmap } from '../src/publicRoadmaps.js';
 
 const filters = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS&cursor=bad&query=x');
 
@@ -83,11 +83,6 @@ test('정렬을 고르지 않으면 추천순으로 조회하고 추천만 보�
   assert.equal(listQuery(new URLSearchParams('recommended=true&sort=IMPORTS')), 'recommended=true&sort=IMPORTS&limit=20');
 });
 
-test('추천 표시는 관리자가 작성한 로드맵과 학생, 졸업생 사례를 구분한다', () => {
-  assert.equal(recommendLabel({ author: { type: 'ADMIN' } }), '추천 · 관리자 작성');
-  for (const type of ['STUDENT', 'ALUMNI']) assert.equal(recommendLabel({ author: { type } }), '추천 · 우수 사례');
-});
-
 test('공유 카드는 원본 ID와 과목 정보를 보존하고 개인 결과와 완료 표시는 제거한다', () => {
   const card = sharedCard({ id: '7', termId: '8', kind: 'COURSE', title: '과목', credits: 3, isCompleted: true,
     resultNote: '개인 기록', completedAt: 'today', isRetake: true, gradeLetter: 'A', accountId: '123' });
@@ -111,7 +106,7 @@ test('공유 상세는 공유 전용 GET만 사용하고 응답 ID가 다르면 
 test('권한 없음과 없는 ID의 오류 메시지를 구분하지 않는다', () => {
   assert.equal(publicError({ status: 403 }), unavailable);
   assert.equal(publicError({ status: 404 }), unavailable);
-  assert.notEqual(publicError({ status: 500 }), unavailable);
+  assert.equal(publicError({ status: 500, message: '서버 오류가 발생했습니다.' }), '서버 오류가 발생했습니다.');
 });
 
 function detailScreen(t) {

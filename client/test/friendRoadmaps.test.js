@@ -151,3 +151,21 @@ test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상�
   assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
   assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
 });
+
+test('게시판 제목은 하나로 고정하고 내 트랙이 아닌 게시판은 트랙 둘러보기 버튼에 이름을 표시한다', async t => {
+  const server = await createServer({
+    configFile: false, server: { middlewareMode: true, hmr: false, watch: null }, optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { default: Community } = await server.ssrLoadModule('/src/pages/Community.jsx');
+  const profile = { id: '1', actualPrimaryTrack: { id: '5', name: '웹공학트랙' } };
+  const board = trackId => renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/community?trackId=' + trackId] },
+    h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile }) }))));
+  const pressed = html => html.match(/<div class="cm-switch".*?<\/div>/s)[0].match(/aria-pressed="true">([^<]+)/g)
+    .map(text => text.split('>')[1]);
+  for (const [id, name] of [['5', '웹공학트랙'], ['all', '전체 게시글'], ['9', '트랙 게시판']]) {
+    assert.match(board(id), /<h1[^>]*>게시판</);
+    assert.deepEqual(pressed(board(id)), [name]);
+    assert.equal(board(id).includes('>트랙 둘러보기<'), id !== '9');
+  }
+});
