@@ -9,11 +9,29 @@ const first = { id: '1', course, takenYear: 2024, termCode: '1', recordCategory:
 const repeat = { ...first, id: '2', takenYear: 2025, termCode: 'SUMMER', gradeLetter: null, earnedCredits: 0 };
 const current = { courseId: '11', earnedCredits: 3, status: 'RETAKING', retakeCount: 1 };
 
+test('교과 내역은 재수강 성적 보존과 학점 반영 기준을 구분하고 인정 트랙을 설명한다', async t => {
+  const { createServer } = await import('vite');
+  const { createElement } = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const server = await createServer({
+    configFile: false, server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true },
+  });
+  t.after(() => server.close());
+  const { default: CourseRecords } = await server.ssrLoadModule('/src/components/CourseRecords.jsx');
+  const { rows } = academicView({ items: [first, repeat], courses: [current] });
+  const html = renderToStaticMarkup(createElement(CourseRecords, { rows }));
+  assert.match(html, /재수강 전 성적도 성적 기록에 남습니다/);
+  assert.match(html, /과목별로 확정된 학점만 한 번 반영/);
+  assert.match(html, /aria-describedby="[^"]+">인정 트랙<\/button>/);
+  assert.doesNotMatch(html, /원장|원본 읽기 전용/);
+});
+
 test('공식 기록 없는 계정과 누락된 값은 구분한다', () => {
   assert.deepEqual(academicView({ items: [], courses: [] }).summary, { credits: 0, earned: 0, taking: 0, retaking: 0 });
   assert.equal(amount(null), '—');
   assert.equal(amount(0), '0');
-  assert.throws(() => academicView({ items: [] }));
+  assert.throws(() => academicView({ items: [] }), /교과 이수 내역/);
 });
 
 test('재수강 중에는 이전 확정 학점만 한 번 집계하고 두 학기 성적을 보존한다', () => {
@@ -63,7 +81,7 @@ test('비교과 총점·이월 학기·미확인 요건을 서버 응답 그대�
   const view = activityView({ items: [{ id: '9', isSample: true }], recognized });
   assert.deepEqual(view.points, recognized);
   assert.equal(view.sample, true);
-  assert.throws(() => activityView({ items: [], recognized: null }));
+  assert.throws(() => activityView({ items: [], recognized: null }), /비교과 활동 내역/);
 });
 
 test('두 원장은 로그인 토큰으로 조회하고 만료 시 인증 해제를 요청한다', async t => {

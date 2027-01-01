@@ -13,7 +13,7 @@ const order = ['1', 'SUMMER', 'SANGSANG', '2', 'WINTER'];
 export const amount = (value, unit = '') => Number.isFinite(value) ? value.toLocaleString('ko-KR') + unit : '—';
 
 export function academicView({ items, courses }) {
-  if (!Array.isArray(items) || !Array.isArray(courses)) throw new Error('교과 원장 형식을 확인해 주세요.');
+  if (!Array.isArray(items) || !Array.isArray(courses)) throw new Error('교과 이수 내역을 표시할 수 없습니다.');
   const current = new Map(courses.map(c => [c.courseId, c]));
   const ids = new Set(items.map(item => item.course?.id));
   const complete = ids.size === current.size && current.size === courses.length &&
@@ -43,6 +43,6 @@ export function filterRecords(rows, filters) {
 export function activityView({ items, recognized }) {
   if (!Array.isArray(items) || !recognized || !Array.isArray(recognized.terms) ||
       !recognized.byCategory || typeof recognized.byCategory !== 'object' || Array.isArray(recognized.byCategory))
-    throw new Error('비교과 원장 형식을 확인해 주세요.');
+    throw new Error('비교과 활동 내역을 표시할 수 없습니다.');
   return { items, points: recognized, sample: items.some(i => i.isSample) };
 }

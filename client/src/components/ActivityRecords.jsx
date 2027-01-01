@@ -34,7 +34,7 @@ export default function ActivityRecords({ items, points }) {
     </div>}
     {!!items.length && <section className="panel">
       <h2>비교과 활동 {items.length}건</h2>
-      <div className="table-scroll"><table aria-label="비교과 활동 원장">
+      <div className="table-scroll"><table aria-label="비교과 활동 내역">
         <thead><tr><th>활동 학기</th><th>활동명</th><th>영역</th><th className="number">획득</th></tr></thead>
         <tbody>{items.map(item => <tr key={item.id}>
           <td>{item.earnedYear ?? '—'} · {semesters[item.termCode] ?? '학기 미상'}</td>

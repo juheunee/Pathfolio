@@ -175,6 +175,8 @@ test('CourseTagPicker SSR: 선택 카운터, 태그 해제 버튼의 접근 가�
     auth: { token: 't' }, value: five, onChange: () => {},
   }));
   assert.match(fullHtml, /5 \/ 5/);
+  assert.equal(fullHtml.match(/class="cm-selected-courses"/g)?.length, 1);
+  assert.deepEqual([...fullHtml.matchAll(/<strong>([^<]+)<\/strong>/g)].map(match => match[1]), five.map(tag => tag.name));
   assert.match(fullHtml, /aria-label="과목1 선택 해제"/);
   assert.match(fullHtml, /교과목은 5개까지 넣을 수 있어요/);
 });
