@@ -102,9 +102,10 @@ const sumAll = (b) =>
  * @param input.records 본인 교과 이수 원장 [{ courseId, courseCode, courseName, takenYear, termCode, gradeLetter, earnedCredits, recordCategory, recognizedTrackId, liberalArea }]
  * @param input.plannedCourses 로드맵 교과 카드 [{ itemId, courseId, code, name, credits, isRetake, liberalArea, recognizedTrackId, rules: [{ trackId, category }] }] (rules 는 로드맵 두 트랙의 인정 구분만)
  * @param input.requiredCourses 트랙별 전공필수 과목 { trackId: [{ courseId, code, name, credits, recommendedYear }] }
+ * @param input.basicCourses 트랙별 전공기초 과목 ID { trackId: [courseId] } (두 트랙의 전공기초가 같은 과목인지 판단용)
  * @param input.points 비교과 인정 결과(computePoints)
  */
-export function computeGraduation({ requirements: req, tracks, records, plannedCourses, requiredCourses = {}, points }) {
+export function computeGraduation({ requirements: req, tracks, records, plannedCourses, requiredCourses = {}, basicCourses = {}, points }) {
   const trackIds = tracks.map((t) => t.id);
   const official = summarizeRecords(records);
   const converted = [];
@@ -159,11 +160,16 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
     Object.values(actual.tracks).reduce((s, t) => s + trackTotal(t), 0),
     Object.values(withPlan.tracks).reduce((s, t) => s + trackTotal(t), 0));
   const labels = { TOTAL: "합계", MAJOR_BASIC: "전공기초", MAJOR_REQUIRED: "전공필수", MAJOR_ELECTIVE: "전공선택" };
+  const exempt = sharedBasicExemption(trackIds, basicCourses, withPlan);
   for (const t of tracks) {
     const a = actual.tracks[t.id];
     const w = withPlan.tracks[t.id];
     add(`TRACK_TOTAL:${t.id}`, `${t.name} 합계`, req.track.TOTAL, trackTotal(a), trackTotal(w), { trackId: t.id });
-    for (const cat of MAJOR) add(`TRACK_${cat}:${t.id}`, `${t.name} ${labels[cat]}`, req.track[cat], a[cat], w[cat], { trackId: t.id });
+    for (const cat of MAJOR) {
+      const isExempt = cat === "MAJOR_BASIC" && t.id === exempt && req.track[cat] != null;
+      add(`TRACK_${cat}:${t.id}`, `${t.name} ${labels[cat]}`, isExempt ? 0 : req.track[cat], a[cat], w[cat],
+        { trackId: t.id, ...(isExempt && { exemption: SHARED_BASIC_EXEMPTION }) });
+    }
   }
   const liberal = (b) => b.LIBERAL_REQUIRED + b.LIBERAL_DISTRIBUTION + b.LIBERAL_GENERAL;
   add("LIBERAL_CREDITS", "교양 학점", req.liberal, liberal(actual), liberal(withPlan));
@@ -206,15 +212,29 @@ export function computeGraduation({ requirements: req, tracks, records, plannedC
   };
 }
 
+// 두 트랙의 전공기초가 같은 과목이면(모바일소프트웨어+빅데이터, 웹공학+디지털콘텐츠·가상현실) 그 과목은 한 트랙에만
+// 인정되므로 다른 트랙의 전공기초 3학점은 채울 수 없다. 학교 답변에 따라 그 트랙은 전공기초 0학점이 정상이고,
+// 트랙 합계 39, 전공필수 15, 전공 78은 그대로라 모자란 3학점은 다른 전공 과목으로 채운다.
+// 근거: 컴퓨터공학부 공지 「학점 및 졸업 관련 문의 답변 모음」(2026.08.05) 2번
+// 예외를 받는 트랙: 계획 반영 기준 전공기초 학점이 더 적은 트랙(같으면 2트랙). 과목 목록이 다르거나 비어 있으면 예외 없음
+export const SHARED_BASIC_EXEMPTION = "두 트랙의 전공기초가 같은 과목이라 이 트랙은 전공기초 0학점으로 봅니다. 트랙 합계와 전공필수 기준은 같습니다.";
+export function sharedBasicExemption(trackIds, basicCourses, withPlan) {
+  if (trackIds.length !== 2) return null;
+  const sets = trackIds.map((id) => [...new Set((basicCourses[id] ?? []).map(String))].sort().join(","));
+  if (!sets[0] || sets[0] !== sets[1]) return null;
+  const [first, second] = trackIds.map((id) => withPlan.tracks[id].MAJOR_BASIC);
+  return first < second ? trackIds[0] : trackIds[1];
+}
+
 // 트랙 변경 시뮬레이션(EXPL-04). 지금 실제 1·2트랙과 바꿀 1·2트랙으로 같은 원장(과 로드맵 계획)을 두 번 계산해 비교
 // 바꾼 조합에 없는 트랙으로 인정된 기존 전공 학점은 일반선택으로 바뀜(가이드 38쪽). 총 취득학점은 그대로
 // plannedCourses[].rules 에는 두 조합의 트랙 규칙이 섞여 있어도 됨(조합마다 걸러 씀). 원장과 실제 트랙은 바꾸지 않음
 export const TRACK_CHANGE_TERMS = { from: 3, to: 7 };
-export function compareTrackChange({ requirements, currentTracks, newTracks, records, plannedCourses = [], requiredCourses = {} }) {
+export function compareTrackChange({ requirements, currentTracks, newTracks, records, plannedCourses = [], requiredCourses = {}, basicCourses = {} }) {
   const forTracks = (tracks) =>
     plannedCourses.map((p) => ({ ...p, rules: p.rules.filter((r) => tracks.some((t) => t.id === r.trackId)) }));
-  const before = computeGraduation({ requirements, tracks: currentTracks, records, plannedCourses: forTracks(currentTracks), requiredCourses });
-  const after = computeGraduation({ requirements, tracks: newTracks, records, plannedCourses: forTracks(newTracks), requiredCourses });
+  const before = computeGraduation({ requirements, tracks: currentTracks, records, plannedCourses: forTracks(currentTracks), requiredCourses, basicCourses });
+  const after = computeGraduation({ requirements, tracks: newTracks, records, plannedCourses: forTracks(newTracks), requiredCourses, basicCourses });
 
   // 이미 예전 트랙 변경으로 일반선택이 된 과목은 이번 변경으로 바뀌는 양에서 뺌
   const alreadyConverted = new Set(before.convertedToGeneralElective.map((c) => c.code));
@@ -237,7 +257,8 @@ export function compareTrackChange({ requirements, currentTracks, newTracks, rec
       shortBy: shortBy(total),
       byCategory: Object.entries(labels).map(([category, label]) => {
         const r = row(after, `TRACK_${category}:${t.id}`);
-        return { category, label, required: r?.required ?? null, actual: r?.actual ?? null, withPlan: r?.withPlan ?? null, shortBy: shortBy(r) };
+        return { category, label, required: r?.required ?? null, actual: r?.actual ?? null, withPlan: r?.withPlan ?? null, shortBy: shortBy(r),
+          ...(r?.exemption && { exemption: r.exemption }) };
       }),
     };
   });

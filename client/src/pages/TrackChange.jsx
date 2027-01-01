@@ -55,7 +55,7 @@ function Result({ data }) {
           </tr>,
           ...t.byCategory.map(c => <tr key={t.trackId + c.category}>
             <th scope="row" /><td>{CATEGORY_LABELS[c.category] ?? c.label}</td>
-            <td>{c.required ?? '—'}</td><td>{c.actual}</td>{withPlan && <td>{c.withPlan}</td>}<td>{c.shortBy ?? '—'}</td>
+            <td>{c.required ?? '—'}{c.exemption && <small className="grad-exempt" title={c.exemption}> 같은 전공기초 예외</small>}</td><td>{c.actual}</td>{withPlan && <td>{c.withPlan}</td>}<td>{c.shortBy ?? '—'}</td>
           </tr>),
         ])}</tbody>
       </table></div>

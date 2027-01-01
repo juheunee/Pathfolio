@@ -168,16 +168,18 @@ async function plannedCoursesFor(conn, items, trackIds) {
   }));
 }
 
-// 트랙별 전공필수 과목(권장 학년은 그 트랙 기준, 책자에 표시가 없으면 null)
-async function loadRequiredCourses(conn, trackIds) {
+// 트랙별 전공필수 과목(권장 학년은 그 트랙 기준, 책자에 표시가 없으면 null)과 전공기초 과목 ID
+async function loadTrackCourses(conn, trackIds) {
   const requiredCourses = {};
+  const basicCourses = {};
   for (const r of await loadTrackRules(conn, trackIds)) {
+    if (r.category === "MAJOR_BASIC") (basicCourses[r.trackId] ??= []).push(r.courseId);
     if (r.category !== "MAJOR_REQUIRED") continue;
     (requiredCourses[r.trackId] ??= []).push({
       courseId: r.courseId, code: r.code, name: r.name, credits: r.credits, recommendedYear: r.recommendedYear ?? null,
     });
   }
-  return requiredCourses;
+  return { requiredCourses, basicCourses };
 }
 
 // 로드맵 한 개의 졸업 계산 입력. 본인 로드맵이 아니면 404
@@ -206,13 +208,13 @@ async function loadRoadmapInput(conn, roadmapId, accountId) {
   const items = await loadRoadmapItems(conn, roadmapId);
   const trackIds = tracks.map((t) => t.id);
   const plannedCourses = await plannedCoursesFor(conn, items, trackIds);
-  const requiredCourses = await loadRequiredCourses(conn, trackIds);
+  const { requiredCourses, basicCourses } = await loadTrackCourses(conn, trackIds);
 
   const points = pointsFor(account, extracurricular, requirements.points);
   return {
     roadmap: { id: String(roadmap.id), tracks: tracks.map((t) => ({ id: String(t.id), name: t.name })) },
     items,
-    input: { requirements, tracks, records, plannedCourses, requiredCourses, points },
+    input: { requirements, tracks, records, plannedCourses, requiredCourses, basicCourses, points },
     basis: basisOf(account, reqRows),
   };
 }
@@ -340,7 +342,7 @@ export async function simulateTrackChange(conn, accountId, { newPrimaryTrackId, 
     newTracks,
     records,
     plannedCourses: await plannedCoursesFor(conn, items, trackIds),
-    requiredCourses: await loadRequiredCourses(conn, trackIds),
+    ...(await loadTrackCourses(conn, trackIds)),
   });
 
   return {

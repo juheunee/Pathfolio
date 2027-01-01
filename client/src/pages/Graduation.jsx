@@ -151,7 +151,7 @@ function Requirements({ rows, simulation }) {
         const u = unit(r.key);
         const state = status(r.metActual, r.metWithPlan);
         return <tr key={r.key} data-key={r.key}>
-          <th scope="row">{r.label}</th><td>{r.required}{u}</td><td>{r.actual}{u}</td>
+          <th scope="row">{r.label}</th><td>{r.required}{u}{r.exemption && <small className="grad-exempt" title={r.exemption}> 같은 전공기초 예외</small>}</td><td>{r.actual}{u}</td>
           <td><b>{r.withPlan}{u}</b>{r.withPlan > r.actual && <small> +{r.withPlan - r.actual}</small>}</td>
           <td>{missing.has(r.key) ? missing.get(r.key) + u : '—'}</td>
           <td>{simulation ? <span className="grad-tag" data-state={state}>{state}</span> : '—'}</td>
