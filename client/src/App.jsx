@@ -97,7 +97,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/public/roadmaps/:id?" element={admin ? <Navigate to="/admin" replace />
             : <PublicRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin/roadmaps" replace />
-            : <MyRoadmaps alumni={profile.role === 'ALUMNI'} token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <MyRoadmaps profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={
             <RoadmapEditor key={path} admin={admin} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated}
               currentTerm={profile.gradeLevel && profile.currentTermCode ? { planYear: profile.gradeLevel, termCode: profile.currentTermCode } : null} />} />
@@ -117,7 +117,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/explore/departments" element={admin ? <Navigate to="/admin" replace />
             : <TrackExplore token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/compare" element={admin ? <Navigate to="/admin" replace />
-            : <TrackCompare token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <TrackCompare profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/:trackId" element={admin ? <Navigate to="/admin" replace />
             : <TrackDetail token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
