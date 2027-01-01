@@ -13,7 +13,7 @@ function TrackSelect({ label, value, onChange, groups }) {
   return <label>{label}
     <select value={value} onChange={e => onChange(e.target.value)} required>
       <option value="">트랙 선택</option>
-      {groups.map(g => <optgroup key={g.name} label={g.name}>
+      {groups.map(g => <optgroup key={g.name} label={g.label}>
         {g.items.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
       </optgroup>)}
     </select>

@@ -62,13 +62,5 @@ export function trackChangeSummary({ currentTracks, newTracks, convertedCredits,
   return `${lead}${convert}${need}${terms}.`;
 }
 
-// 트랙 목록을 학부별로 묶음(select 의 optgroup)
-export function groupByDepartment(tracks) {
-  const groups = new Map();
-  for (const t of tracks) {
-    const key = t.department?.name ?? t.departmentName ?? '기타';
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t);
-  }
-  return [...groups].map(([name, items]) => ({ name, items }));
-}
+// 트랙 목록 묶음은 트랙 조합 비교와 같은 기준(trackGroups.js)
+export { groupByDepartment } from './trackGroups.js';
