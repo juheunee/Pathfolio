@@ -26,6 +26,7 @@ import Icon from './components/Icon.jsx';
 import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
 import ScreenSearch from './components/ScreenSearch.jsx';
+import SiteNotice from './components/SiteNotice.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
 const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',

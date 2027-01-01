@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { searchScreens } from '../screenSearch.js';
+import Icon from './Icon.jsx';
 
 // 상단 화면 검색: 입력하면 맞는 화면 목록이 열리고, 누르거나 Enter 로 이동한다.
 export default function ScreenSearch({ role }) {
@@ -19,6 +20,8 @@ export default function ScreenSearch({ role }) {
     navigate(screen.to);
   };
   const onKeyDown = e => {
+    // 한글을 조합하는 중의 Enter 는 글자 확정용이라 이동하지 않음(이동 뒤 검색칸에 글자가 남는 문제)
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive(i => Math.min(i + 1, results.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
     else if (e.key === 'Enter') { e.preventDefault(); go(results[active] ?? results[0]); }
@@ -27,6 +30,7 @@ export default function ScreenSearch({ role }) {
 
   return <div className="screen-search" role="search">
     <label htmlFor={id + 'input'} className="sr-only">화면 검색</label>
+    <Icon name="search" />
     <input id={id + 'input'} type="search" value={query} placeholder="화면 검색 (예: 트랙 비교)" autoComplete="off"
       role="combobox" aria-expanded={shown} aria-controls={id + 'list'} aria-autocomplete="list"
       aria-activedescendant={shown && results.length ? `${id}opt${active}` : undefined}

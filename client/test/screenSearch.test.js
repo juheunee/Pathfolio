@@ -15,6 +15,13 @@ test('띄어쓰기와 관계없이 찾고, 이름이 맞는 화면을 비슷한 
   assert.equal(labels('트랙')[0], '트랙 추천');
 });
 
+test('리뷰 반영: "비교과"는 학업 현황이 먼저, 학사일정·친구 시간표·희망 직무도 찾아진다', () => {
+  assert.equal(labels('비교과')[0], '학업 현황');
+  assert.equal(labels('학사일정')[0], '홈');
+  assert.equal(labels('친구 시간표')[0], '시간표');
+  assert.equal(labels('희망 직무')[0], '트랙 조합 비교');
+});
+
 test('졸업생은 재수강·트랙 변경, 학생은 관리자 화면이 검색되지 않는다', () => {
   assert.deepEqual(labels('재수강', 'ALUMNI'), []);
   assert.ok(labels('재수강', 'STUDENT').includes('재수강'));

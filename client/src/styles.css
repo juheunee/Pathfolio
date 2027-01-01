@@ -27,7 +27,8 @@ button:not(:disabled) { cursor: pointer; }
 /* 상단 화면 검색 */
 .screen-search { position: relative; margin-left: auto; width: min(320px, 34vw); }
 .site-header .screen-search + .logout { margin-left: 0; }
-.screen-search input { width: 100%; padding: .55rem .85rem; border: 1px solid var(--border); border-radius: 8px; background: #f7f9fc; }
+.screen-search > .icon { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.screen-search input { width: 100%; padding: .55rem .85rem .55rem 2.3rem; border: 1px solid var(--border); border-radius: 8px; background: #f7f9fc; }
 .screen-search input:focus { background: white; }
 .screen-search ul { position: absolute; z-index: 30; top: calc(100% + .35rem); left: 0; right: 0; margin: 0; padding: .3rem; list-style: none;
   background: white; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 35, 70, .12); }
