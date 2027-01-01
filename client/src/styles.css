@@ -24,6 +24,19 @@ button:not(:disabled) { cursor: pointer; }
 }
 .site-header > span { color: var(--muted); border-left: 1px solid var(--border); padding-left: 1.25rem; }
 .site-header .logout { margin-left: auto; }
+/* 상단 화면 검색 */
+.screen-search { position: relative; margin-left: auto; width: min(320px, 34vw); }
+.site-header .screen-search + .logout { margin-left: 0; }
+.screen-search > .icon { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.screen-search input { width: 100%; padding: .55rem .85rem .55rem 2.3rem; border: 1px solid var(--border); border-radius: 8px; background: #f7f9fc; }
+.screen-search input:focus { background: white; }
+.screen-search ul { position: absolute; z-index: 30; top: calc(100% + .35rem); left: 0; right: 0; margin: 0; padding: .3rem; list-style: none;
+  background: white; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 35, 70, .12); }
+.screen-search li { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .55rem .7rem; border-radius: 6px; cursor: pointer; }
+.screen-search li[aria-selected="true"] { background: #eef4fc; color: var(--blue); }
+.screen-search li small { color: var(--muted); }
+.screen-search .screen-search-empty { color: var(--muted); cursor: default; }
+@media (max-width: 720px) { .screen-search { display: none; } }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
 .logo { display: block; height: .91em; }
 /* 고대비 모드에서는 파란 P가 배경에 묻히지 않도록 글자색 사용 */

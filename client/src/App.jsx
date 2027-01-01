@@ -25,6 +25,7 @@ import Recommend from './pages/Recommend.jsx';
 import Icon from './components/Icon.jsx';
 import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
+import ScreenSearch from './components/ScreenSearch.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
@@ -62,6 +63,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     <header className="site-header">
       <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
       <span>{profile.displayName}</span>
+      <ScreenSearch role={profile.role} />
       <button type="button" className="button secondary logout" onClick={() => {
         onLogout();
         navigate('/login', { replace: true });
