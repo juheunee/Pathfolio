@@ -51,8 +51,8 @@ export function useOptions({ token, onUnauthenticated }) {
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [token, onUnauthenticated, retry]);
-  return { tracks, jobs, notice: failed && <p role="alert">트랙과 희망 직무 목록을 불러오지 못했습니다. <button type="button" className="button secondary"
-    onClick={() => { setFailed(false); setRetry(n => n + 1); }}>목록 다시 시도</button></p> };
+  return { tracks, jobs, notice: failed && <p role="alert">트랙과 희망 직무 목록을 불러오지 못했어요. <button type="button" className="button secondary"
+    onClick={() => { setFailed(false); setRetry(n => n + 1); }}>다시 시도</button></p> };
 }
 
 export function Filters({ filters, change, auth }) {
@@ -75,8 +75,8 @@ export function Filters({ filters, change, auth }) {
       {field('secondaryTrackId', '2트랙', tracks)}
       {field('jobId', '희망 직무', jobs)}
       {field('authorType', '작성자', Object.entries(authorTypes).map(([id, name]) => ({ id, name })))}
-      {field('recommended', '추천 여부', [{ id: 'true', name: '추천만' }])}
-      <button className="button secondary" onClick={() => change()}>조건 초기화</button>
+      {field('recommended', '추천', [{ id: 'true', name: '추천만' }])}
+      <button type="button" className="button secondary" disabled={!filters.size} onClick={() => change()}>초기화</button>
     </div>
     {notice}
   </section>;
@@ -84,7 +84,7 @@ export function Filters({ filters, change, auth }) {
 
 function Results({ query, auth: { token, onUnauthenticated }, position, change }) {
   const [page, setPage] = useState({ items: [], count: 0 });
-  const [loading, setLoading] = useState('로드맵을 불러오는 중입니다.');
+  const [loading, setLoading] = useState('불러오는 중…');
   const [error, setError] = useState('');
   const load = useRef(null);
   const filters = new URLSearchParams(query);
@@ -100,15 +100,14 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
       load.current = null;
       setPage({ items: [], count: 0 });
       setError('');
-      setLoading('공개 상태를 다시 확인하고 있습니다.');
+      setLoading('불러오는 중…');
     }, signal => {
       async function read(previous) {
         const saved = position.current;
         const pages = previous ? previous.count + 1 : saved?.query === query ? saved.pages : 1;
         load.current = null;
         setError('');
-        if (previous) setLoading('로드맵을 더 불러오는 중입니다.');
-        else setLoading(message => message || '공개 상태를 다시 확인하고 있습니다.');
+        setLoading('불러오는 중…');
         try {
           const result = await publicRange(query, { token, onUnauthenticated, signal }, pages, previous);
           if (signal.aborted) return;
@@ -116,8 +115,7 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
           setPage(result);
         } catch (err) {
           if (signal.aborted || err.status === 401) return;
-          setError(err.code === 'NETWORK_ERROR' ? err.message : err.status >= 500
-            ? '서버에서 로드맵을 불러오지 못했습니다.' : publicError(err));
+          setError(publicError(err));
         }
         load.current = read;
         setLoading('');
@@ -136,26 +134,21 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
 
   return <>
     <div className="split public-sort">
-      <div>
-        <h2>탐색 결과 <small aria-live="polite">{page.total != null && page.total + '개'}</small></h2>
-        <small>{filters.get('sort') === 'IMPORTS' ? '전체와 카드 가져오기를 합산합니다.'
-          : !filters.has('sort') && '관리자 추천을 먼저 표시합니다.'}</small>
-      </div>
+      <h2>로드맵 <span aria-live="polite">{page.total != null && page.total + '개'}</span></h2>
       <select aria-label="정렬" value={filters.get('sort') || 'RECOMMENDED'} onChange={e => change('sort', e.target.value)}>
         <option value="RECOMMENDED">추천순</option>
         <option value="RECENT">최신순</option>
-        <option value="IMPORTS">가져오기 많은 순</option>
+        <option value="IMPORTS">가져오기순</option>
       </select>
     </div>
     {page.sameFirstTrack && page.items.length > 0 && <p className="callout" role="status">
-      조건에 맞는 같은 조합의 로드맵이 없어요. 대신 <b>1트랙이 같은 로드맵</b>을 보여드려요. 2트랙은 선택한 트랙과 달라요.
+      고른 조합의 로드맵이 없어 <b>1트랙이 같은 로드맵</b>을 보여드려요.
     </p>}
     <ul className="public-grid">
       {page.items.map(map => <li key={map.id}>
         <Link className="panel public-card" id={'public-map-' + map.id} to={base + '/' + map.id + (query ? '?' + query : '')}
           onClick={() => { position.current = { query, pages: page.count, id: map.id, y: window.scrollY }; }}>
           <MapInfo map={map} />
-          {map.isRecommended && map.recommendationNote && <p className="callout">{map.recommendationNote}</p>}
         </Link>
       </li>)}
     </ul>
@@ -163,11 +156,9 @@ function Results({ query, auth: { token, onUnauthenticated }, position, change }
       {loading ? <p role="status">{loading}</p>
         : error ? <div role="alert">{error} <button className="button secondary"
           onClick={() => load.current?.(page.count ? page : null)}>다시 시도</button></div>
-        : !page.items.length ? <section className="panel">
-          <h2>{['jobId', 'primaryTrackId', 'secondaryTrackId', 'authorType', 'recommended'].some(key => filters.has(key))
-            ? '조건에 맞는 로드맵이 없습니다.' : '아직 공개된 로드맵이 없습니다.'}</h2>
-          <button className="button secondary" onClick={() => change()}>전체 조건으로 보기</button>
-        </section>
+        : !page.items.length ? <p className="panel" role="status">{
+          ['jobId', 'primaryTrackId', 'secondaryTrackId', 'authorType', 'recommended'].some(key => filters.has(key))
+            ? '조건에 맞는 로드맵이 없어요.' : '아직 공개된 로드맵이 없어요.'}</p>
         : page.next && <button className="button secondary" onClick={() => load.current?.(page)}>더 보기</button>}
     </div>
   </>;

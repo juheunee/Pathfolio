@@ -2,11 +2,14 @@ import React from 'react';
 import { isRoadmapId } from '../api.js';
 import { byCareerYear, careerYears, goalKinds } from '../roadmapPlans.js';
 
+// 남의 로드맵(open 없음)에서는 목표가 있는 해만 표시
 export default function CareerTimeline({ goals, open }) {
+  const years = open ? careerYears : careerYears.filter(year => byCareerYear(goals, year).length);
+  if (!years.length) return null;
   return <section className="panel career" aria-labelledby="career-heading">
     <h2 id="career-heading">졸업 후 마일스톤</h2>
     <ol className="career-years">
-      {careerYears.map(year => {
+      {years.map(year => {
         const entries = byCareerYear(goals, year);
         return <li key={year}>
           <div className="split">

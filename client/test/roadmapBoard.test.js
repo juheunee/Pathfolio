@@ -117,12 +117,12 @@ test('학기 및 학년 요약은 교과 수·학점·기타 활동 수와 현�
   assert.deepEqual(year4, { hasCurrent: false, allCompleted: false });
 
   const s11 = summarizeTerm(board.years[0].columns[0][0].term, records, current);
-  assert.equal(termSummaryText(s11), '교과 1과목 · 3학점 · 기타 활동 1개');
-  assert.equal(termSummaryText(summarizeTerm(board.years[0].columns[1][0].term, records, current)), '교과 1과목 · 3학점');
+  assert.equal(termSummaryText(s11), '교과 1과목, 3학점, 기타 활동 1개');
+  assert.equal(termSummaryText(summarizeTerm(board.years[0].columns[1][0].term, records, current)), '교과 1과목, 3학점');
   assert.equal(termSummaryText(summarizeTerm(board.years[3].columns[0][0].term, records, current)), '기타 활동 1개');
   assert.equal(termSummaryText(summarizeTerm(term('99', '2', 4, []))), '');
-  assert.equal(termSummaryText({ ...s11, credits: null }), '교과 1과목 · 학점 확인 필요 · 기타 활동 1개');
-  assert.equal(termSummaryText(s11, true), '카드 2개 · 합계 확인 필요');
+  assert.equal(termSummaryText({ ...s11, credits: null }), '교과 1과목, 학점 확인 필요, 기타 활동 1개');
+  assert.equal(termSummaryText(s11, true), '카드 2개, 합계 확인 필요');
 });
 
 test('RoadmapBoard SSR: 이수 완료 학기는 기본 접힘으로 요약 표시되고 현재·계획 학기·focusTerm·공용 모드를 안전하게 렌더링한다', async t => {
@@ -173,7 +173,7 @@ test('RoadmapBoard SSR: 이수 완료 학기는 기본 접힘으로 요약 표�
   assert.match(studentHtml, /id="term-11"[^>]*term-completed term-collapsed/);
   assert.match(studentHtml, /aria-expanded="false"[^>]*aria-controls="term-body-11"/);
   assert.match(studentHtml, /공식 이수 완료/);
-  assert.match(studentHtml, /교과 2과목 · 6학점 · 기타 활동 1개/);
+  assert.match(studentHtml, /교과 2과목, 6학점, 기타 활동 1개/);
   assert.match(studentHtml, /완료 학기 모두 펼치기/);
   assert.doesNotMatch(studentHtml, /개 학기 중 .*개 접힘|개 학기 모두 펼침/);
   assert.doesNotMatch(studentHtml, /id="term-body-11"/);
