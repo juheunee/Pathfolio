@@ -65,7 +65,7 @@ export default function MyPage({ profile, ...auth }) {
         ['아이디', profile.loginId],
         ['학년', gradeText(profile)],
         ['이메일', profile.email ?? '정보 없음'],
-        ['트랙', tracks.join(', ') || '미선택'],
+        ['트랙', tracks.join(' / ') || '미선택'],
       ]} />
     </section>
     <div className="my-cards">
