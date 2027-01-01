@@ -58,7 +58,7 @@ function AdminList({ query, auth }) {
     apiRequest(base + '?' + listQuery(new URLSearchParams(query), request.cursor, 'RECENT'), { token, onUnauthenticated, signal }).then(data => {
       if (signal.aborted) return;
       if (!Array.isArray(data?.items)) throw new Error('로드맵 목록 응답 형식을 확인해야 합니다.');
-      setPage(prev => ({ items: request.cursor ? [...prev.items, ...data.items] : data.items, next: data.nextCursor }));
+      setPage(prev => ({ items: request.cursor ? [...prev.items, ...data.items] : data.items, next: data.nextCursor, total: data.totalCount }));
       setRequest(null);
     }).catch(e => {
       if (signal.aborted || e.status === 401) return;
@@ -67,14 +67,18 @@ function AdminList({ query, auth }) {
     return () => controller.abort();
   }, [request, query, token, onUnauthenticated]);
 
+  // 추천만 보는 중에 해제하면 조건에서 빠지므로 목록과 개수를 다시 조회
   function saved(map, message) {
-    setPage(prev => ({ ...prev, items: prev.items.map(item => item.id === map.id ? map : item) }));
+    if (!map.isRecommended && new URLSearchParams(query).has('recommended')) setRequest({ cursor: null });
+    else setPage(prev => ({ ...prev, items: prev.items.map(item => item.id === map.id ? map : item) }));
     setNotice(message);
   }
 
   return <>
     {notice && <p role="status" className="callout">{notice}</p>}
-    {page.items.length > 0 && <section className="panel table-scroll"><table className="admin-maps">
+    {page.items.length > 0 && <section className="panel">
+      {page.total != null && <h2>로드맵 {page.total}개</h2>}
+      <div className="table-scroll"><table className="admin-maps">
       <thead><tr><th scope="col">로드맵</th><th scope="col">희망 직무</th><th scope="col">작성자</th><th scope="col"><Tip text="익명 공개는 작성자의 이름과 이메일을 숨깁니다. '-'는 학생에게 보이지 않는 로드맵입니다.">공개 범위</Tip></th>
         <th scope="col" className="wide"><Tip text="학생이 로드맵 전체나 카드를 자기 로드맵으로 복사한 횟수입니다.">가져오기</Tip></th><th scope="col" className="wide">수정일</th><th scope="col">관리</th></tr></thead>
       <tbody>{page.items.map(map => {
@@ -98,7 +102,7 @@ function AdminList({ query, auth }) {
           </div></td>
         </tr>;
       })}</tbody>
-    </table></section>}
+    </table></div></section>}
     <div className="public-footer">
       {error ? <p role="alert">{error} <button type="button" className="button secondary"
         onClick={() => { setError(''); setRequest({ ...request }); }}>다시 시도</button></p>
@@ -143,8 +147,8 @@ function CreateDialog({ auth, close }) {
       <label className="field">로드맵 이름
         <input type="text" required maxLength={100} autoFocus disabled={busy} value={form.title} onChange={set('title')} />
       </label>
-      {track('primaryTrackId', '제1트랙', 'secondaryTrackId')}
-      {track('secondaryTrackId', '제2트랙', 'primaryTrackId')}
+      {track('primaryTrackId', '1트랙', 'secondaryTrackId')}
+      {track('secondaryTrackId', '2트랙', 'primaryTrackId')}
       <label className="field">희망 직무 (선택)
         <select disabled={busy} value={form.jobId} onChange={set('jobId')}>
           <option value="">선택 안 함</option>

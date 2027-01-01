@@ -20,7 +20,7 @@ function Summary({ term }) {
       {courses.map(c => <span key={c.id}>{c.course.name} · {statusLabels[c.outcome] ?? '결과 확인 중'} {c.gradeLetter}</span>)}
       {activities?.map(a => <span key={a.id}>{a.programName ?? a.categoryName} · 획득 {amount(a.earnedPoints, ' pt')}</span>)}
     </div>
-    <p className="ledger-hint">해당 학기 원장의 취득 학점입니다. 재수강을 반영한 누적 취득 학점과 다를 수 있습니다. — 표시는 정보가 없는 항목입니다.</p>
+    <p className="ledger-hint">해당 학기 성적 기록을 기준으로 한 취득 학점입니다. 재수강을 반영한 누적 취득 학점과 다를 수 있습니다. — 표시는 정보가 없는 항목입니다.</p>
   </section>;
 }
 

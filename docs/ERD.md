@@ -127,14 +127,14 @@ erDiagram
 - `sort_order NUMBER(1)`는 0~4이며 글 안에서 유일해 최대 5개다. `created_at TIMESTAMP WITH TIME ZONE`은 연결 생성 시각이다. 네 칸 모두 필수다.
 - 글 숨김과 논리 삭제 시 연결은 유지하고 공개 조회에서 제외한다. 글 물리 삭제 시 연결만 CASCADE로 정리한다. 참조 중인 과목 삭제는 FK가 막는다. 과목명·코드·학점은 courses에서 읽는다.
 
-[0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 제1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
+[0006_community.sql](../server/db/migrations/0006_community.sql)에 두 테이블을 추가했다. 계정의 실제 1트랙은 기본 피드를 정할 때만 참조한다. 게시글은 로드맵이나 별도 트랙 조합 테이블을 참조하지 않는다.
 
 | 칸 | Oracle 자료형 및 관계 |
 | --- | --- |
 | 공통 id, author_id | NUMBER(10) IDENTITY PK, NUMBER(10) FK → accounts.id |
 | 공통 created_at, updated_at | TIMESTAMP WITH TIME ZONE, 기본 SYSTIMESTAMP. PATCH 시 updated_at 갱신 |
 | 공통 deleted_at, hidden_at | nullable TIMESTAMP WITH TIME ZONE. 각각 작성자 삭제와 후속 관리자 숨김 |
-| 공통 fixture_key | nullable VARCHAR2(40) UNIQUE. 개발용 중복 방지와 정리 식별자. API로 설정 불가 |
+| 공통 fixture_key | nullable VARCHAR2(40) UNIQUE. 기본 시드(DEMO-)와 개인 개발용(D1V1-) 데이터를 구분하는 식별자. API로 설정 불가 |
 | community_posts.track_id, related_track_id | NUMBER(10) FK → tracks.id. 대상은 필수, 관련은 선택, 동일 값 금지 |
 | community_posts.category, title, content | VARCHAR2(20) CHECK 5종, VARCHAR2(100 CHAR), CLOB. API는 본문 5,000자까지 허용 |
 | community_comments.post_id, content | NUMBER(10) FK → community_posts.id, VARCHAR2(1000 CHAR) |
@@ -151,6 +151,17 @@ erDiagram
 | post_id, comment_id | NUMBER(10) FK. 둘 중 하나만 필수 |
 | reason, detail | ABUSE, SPAM, PRIVACY, OTHER / VARCHAR2(300 CHAR). OTHER는 detail 필수 |
 | reported_title, reported_content | 신고 당시 제목과 내용(CLOB). 작성자가 고치거나 삭제해도 관리자가 확인하는 용도 |
-| status, resolved_at | OPEN(처리 전), HIDDEN(숨김), DISMISSED(문제 없음 또는 숨김 해제)와 처리 시각 |
+| status, resolved_at | OPEN(처리 전), HIDDEN(숨김), APPEALED(소명 확인 전), DISMISSED(문제 없음 또는 숨김 해제)와 처리 시각 |
 
-대상별 신고자 유일 인덱스로 중복 신고를 막는다. 글의 공개 여부는 기존 `hidden_at`이 정하고, 작성 제한은 저장하지 않고 작성자별 HIDDEN 대상의 수와 `resolved_at`으로 계산한다(`server/src/community-restrictions.js`). 숨김을 해제하면 횟수와 제한도 다시 계산된다.
+대상별 신고자 유일 인덱스로 중복 신고를 막는다. 글의 공개 여부는 기존 `hidden_at`이 정하고, 이용 정지는 저장하지 않고 아래 community_hides로 계산한다(`server/src/community-restrictions.js`).
+
+[0013_community_hides.sql](../server/db/migrations/0013_community_hides.sql)의 `community_hides`는 숨김 1건당 1행이다. 숨긴 방식과 소명을 남기고 이용 정지 횟수를 세는 기준이 된다.
+
+| 칸 | 자료형 및 용도 |
+| --- | --- |
+| author_id, post_id, comment_id | NUMBER(10) FK. 작성자와 숨긴 대상(둘 중 하나만 필수). 글, 댓글, 계정을 물리 삭제하면 함께 삭제 |
+| is_auto, hidden_at | 신고 누적 자동 숨김 여부와 숨긴 시각 |
+| appeal, appealed_at, rejected_at | 소명 내용 VARCHAR2(500 CHAR), 보낸 시각, 받아들이지 않은 시각 |
+| released_at | 숨김 해제 시각. 값이 있으면 횟수에서 제외 |
+
+같은 대상의 해제되지 않은 숨김은 유일 인덱스로 하나만 허용한다. 자동 숨김의 7일은 조회할 때 계산하므로 정해진 시각에 실행하는 작업이 없다.

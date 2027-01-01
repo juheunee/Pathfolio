@@ -209,18 +209,8 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
     liberalArea: p.liberalArea ?? null,
     credits: p.credits ?? null,
     termCode: p.termCode ?? null,
-    afterId: p.cursor ?? 0,
-    lim: p.limit,
   };
-
-  const result = await withConnection(async (conn) => {
-    const r = await conn.execute(
-      `SELECT c.id AS "id", c.code AS "code", c.name AS "name", c.credits AS "credits",
-              c.is_industry_project AS "isIndustryProject", c.is_sample AS "isSample", c.source_note AS "sourceNote",
-              c.liberal_category AS "liberalCategory", c.liberal_area AS "liberalArea"
-         FROM courses c
-        WHERE c.id > :afterId
-          AND (:q IS NULL OR INSTR(LOWER(c.name), :q) > 0 OR INSTR(LOWER(c.code), :q) > 0)
+  const filterSql = `(:q IS NULL OR INSTR(LOWER(c.name), :q) > 0 OR INSTR(LOWER(c.code), :q) > 0)
           AND (:credits IS NULL OR c.credits = :credits)
           AND (:liberalArea IS NULL OR c.liberal_area = :liberalArea)
           AND ((:trackId IS NULL AND (:category IS NULL OR c.liberal_category = :category)) OR EXISTS (
@@ -233,11 +223,21 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
                OR EXISTS (SELECT 1 FROM course_offered_terms o
                            WHERE o.course_id = c.id AND o.term_code = :termCode
                              AND (o.academic_year IS NULL OR NOT EXISTS (
-                                  SELECT 1 FROM course_offered_terms p WHERE p.course_id = c.id AND p.academic_year IS NULL))))
+                                  SELECT 1 FROM course_offered_terms p WHERE p.course_id = c.id AND p.academic_year IS NULL))))`;
+
+  const result = await withConnection(async (conn) => {
+    const r = await conn.execute(
+      `SELECT c.id AS "id", c.code AS "code", c.name AS "name", c.credits AS "credits",
+              c.is_industry_project AS "isIndustryProject", c.is_sample AS "isSample", c.source_note AS "sourceNote",
+              c.liberal_category AS "liberalCategory", c.liberal_area AS "liberalArea"
+         FROM courses c
+        WHERE c.id > :afterId
+          AND ${filterSql}
         ORDER BY c.id
         FETCH FIRST :lim ROWS ONLY`,
-      binds,
+      { ...binds, afterId: p.cursor ?? 0, lim: p.limit },
     );
+    const count = await conn.execute(`SELECT COUNT(*) AS "n" FROM courses c WHERE ${filterSql}`, binds);
     const ids = r.rows.map((c) => c.id);
     const offered = await loadOfferedTerms(conn, ids);
 
@@ -271,6 +271,7 @@ catalogRouter.get("/courses", requireAuth, async (req, res) => {
         myRecord: mine[c.id] ?? null,
       })),
       nextCursor: r.rows.length === p.limit ? str(r.rows.at(-1).id) : null,
+      totalCount: count.rows[0].n,
     };
   });
   res.json(result);

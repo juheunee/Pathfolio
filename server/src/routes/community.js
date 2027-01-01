@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import oracledb from "oracledb";
 import { requireAuth } from "../auth.js";
-import { loadRestrictions } from "../community-restrictions.js";
+import { autoHide, loadOwnHides, loadRestrictions, submitAppeal } from "../community-restrictions.js";
 import { inTransaction, withConnection } from "../db.js";
 import { badRequest, conflict, forbidden, HttpError, notFound, parseOrThrow } from "../errors.js";
 import { atLeastOne, idField, newIdBind, toId } from "../roadmap-store.js";
@@ -38,13 +38,21 @@ const reportBody = z.strictObject({
 }).refine((b) => (b.postId === undefined) !== (b.commentId === undefined), "신고할 글이나 댓글을 하나만 보내 주세요.")
   .refine((b) => b.reason !== "OTHER" || b.detail, { path: ["detail"], message: "기타 사유는 내용을 입력해 주세요." });
 
+const appealBody = z.strictObject({ content: text(500) });
+const REPORTS_PER_DAY = 10;
+
 const visiblePost = "p.deleted_at IS NULL AND p.hidden_at IS NULL";
 const visibleComment = "c.deleted_at IS NULL AND c.hidden_at IS NULL";
+
+// 작성자 배지에 쓰는 실제 소속: 1트랙, 트랙이 없으면 학부(1학년은 학년 포함). 글에 저장하지 않고 조회할 때마다 학적에서 읽음
+const affiliationOf = (authorId) => `(SELECT NVL(t.name, TRIM(d.name || CASE a.grade_level WHEN 1 THEN ' 1학년' END))
+    FROM accounts a LEFT JOIN tracks t ON t.id = a.actual_primary_track_id
+    LEFT JOIN departments d ON d.id = a.department_id WHERE a.id = ${authorId}) AS "affiliation"`;
 
 function authorship(row, viewer) {
   const mine = row.authorId === viewer;
   return {
-    author: { displayName: mine ? "나" : "참여자" },
+    author: { displayName: mine ? "나" : "익명", affiliation: row.affiliation },
     isMine: mine, canEdit: mine, canDelete: mine,
     createdAt: row.createdAt, updatedAt: row.updatedAt,
   };
@@ -53,19 +61,33 @@ function authorship(row, viewer) {
 const restrictionOf = async (accountId) =>
   (await withConnection((conn) => loadRestrictions(conn, [accountId]))).get(accountId);
 
-const koreanTime = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Seoul" });
+const deadline = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Seoul" });
+// 한국어인데도 AM, PM으로 표시하는 Node 버전(ICU 78)이 있어 직접 변경
+const koreanTime = (date) => deadline.format(date).replace("AM", "오전").replace("PM", "오후");
 
 // 글, 댓글의 작성과 수정 앞에 붙이는 검사. 기존 글을 고쳐 제한을 피하지 못하도록 수정도 막고 삭제, 조회, 신고는 허용
 async function requireWritable(req, res, next) {
   const { restrictedUntil } = await restrictionOf(req.accountId);
-  if (restrictedUntil) throw new HttpError(403, "COMMUNITY_RESTRICTED", `${koreanTime.format(restrictedUntil)}까지 글을 작성할 수 없습니다.`);
+  if (restrictedUntil) throw new HttpError(403, "COMMUNITY_RESTRICTED", `${koreanTime(restrictedUntil)}까지 글을 작성할 수 없습니다.`);
   next();
 }
 
-// GET /api/v1/community/status: 본인의 작성 제한 종료 시각과 최근 숨김에 대한 경고
+// GET /api/v1/community/status: 본인의 이용 정지 종료 시각, 최근 숨김에 대한 경고, 숨겨진 글과 댓글의 소명 상태
 communityRouter.get("/status", async (req, res) => {
-  const { restrictedUntil, recentlyHidden, nextRestrictDays } = await restrictionOf(req.accountId);
-  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null });
+  const { restriction, hides } = await withConnection(async (conn) => ({
+    restriction: (await loadRestrictions(conn, [req.accountId])).get(req.accountId),
+    hides: await loadOwnHides(conn, req.accountId),
+  }));
+  const { restrictedUntil, recentlyHidden, nextRestrictDays } = restriction;
+  res.json({ restrictedUntil, warning: !restrictedUntil && recentlyHidden ? { nextRestrictDays } : null, hides });
+});
+
+// POST /api/v1/community/hides/:hideId/appeal: 숨겨진 본인 글이나 댓글의 소명 요청. 이용 정지 중에도 가능
+communityRouter.post("/hides/:hideId/appeal", async (req, res) => {
+  const id = toId(req.params.hideId);
+  const { content } = parseOrThrow(appealBody, req.body);
+  await inTransaction((conn) => submitAppeal(conn, id, req.accountId, content));
+  res.status(201).json({ id: String(id) });
 });
 
 async function checkTracks(conn, trackId, relatedTrackId) {
@@ -77,7 +99,7 @@ async function checkTracks(conn, trackId, relatedTrackId) {
   if (rows.length !== ids.length) throw badRequest("존재하지 않는 트랙입니다.");
 }
 
-const postFields = `p.id AS "id", p.author_id AS "authorId", p.category AS "category", p.title AS "title",
+const postFields = `p.id AS "id", p.author_id AS "authorId", ${affiliationOf("p.author_id")}, p.category AS "category", p.title AS "title",
   t.id AS "trackId", t.name AS "trackName", r.id AS "relatedId", r.name AS "relatedName",
   p.created_at AS "createdAt", p.updated_at AS "updatedAt",
   (SELECT COUNT(*) FROM community_comments c WHERE c.post_id = p.id AND ${visibleComment}) AS "commentCount"`;
@@ -165,9 +187,10 @@ communityRouter.get("/posts", async (req, res) => {
       `SELECT ${postFields}, DBMS_LOB.SUBSTR(p.content, 240, 1) AS "preview"
          FROM ${postTables} WHERE ${where.join(" AND ")}
          ORDER BY p.created_at DESC, p.id DESC FETCH FIRST :fetchRows ROWS ONLY`, binds);
-    const items = rows.slice(0, q.limit).map((row) => ({
-      ...postDto(row, req.accountId), preview: Array.from(row.preview).slice(0, 120).join(""),
-    }));
+    const items = rows.slice(0, q.limit).map((row) => {
+      const text = Array.from(row.preview);
+      return { ...postDto(row, req.accountId), preview: text.length > 120 ? text.slice(0, 119).join("").trimEnd() + "…" : row.preview };
+    });
     await attachCourses(conn, items);
     return { items, nextCursor: rows.length > q.limit ? items.at(-1).id : null,
       trackId: trackId == null ? null : String(trackId) };
@@ -236,7 +259,7 @@ communityRouter.delete("/posts/:postId", async (req, res) => {
 });
 
 const commentFields = `c.id AS "id", c.post_id AS "postId", c.author_id AS "authorId",
-  c.content AS "content", c.created_at AS "createdAt", c.updated_at AS "updatedAt"`;
+  ${affiliationOf("c.author_id")}, c.content AS "content", c.created_at AS "createdAt", c.updated_at AS "updatedAt"`;
 
 function commentDto(row, viewer) {
   return { id: String(row.id), postId: String(row.postId), content: row.content, ...authorship(row, viewer) };
@@ -294,7 +317,18 @@ async function changeComment(req, res) {
 communityRouter.patch("/comments/:commentId", requireWritable, changeComment);
 communityRouter.delete("/comments/:commentId", changeComment);
 
-// POST /api/v1/community/reports: 글 또는 댓글 신고. 신고 당시 내용을 함께 저장하고 숨김은 관리자가 결정
+// 하루(한국 시각 자정부터) 신고 횟수 확인. 동시에 보낸 신고도 순서대로 세도록 신고자 계정을 잠금
+async function checkReportLimit(conn, viewer) {
+  await conn.execute("SELECT id FROM accounts WHERE id = :viewer FOR UPDATE", { viewer });
+  const { rows: [{ count }] } = await conn.execute(
+    `SELECT COUNT(*) AS "count" FROM community_reports WHERE reporter_id = :viewer
+        AND CAST(created_at AT TIME ZONE 'Asia/Seoul' AS DATE) >= TRUNC(CAST(SYSTIMESTAMP AT TIME ZONE 'Asia/Seoul' AS DATE))`, { viewer });
+  if (count >= REPORTS_PER_DAY) {
+    throw new HttpError(429, "REPORT_LIMIT", `신고는 하루에 ${REPORTS_PER_DAY}번까지 할 수 있습니다. 내일 다시 시도해 주세요.`);
+  }
+}
+
+// POST /api/v1/community/reports: 글 또는 댓글 신고. 신고 당시 내용을 함께 저장하고 5건이 모이면 자동 숨김
 communityRouter.post("/reports", async (req, res) => {
   const { postId = null, commentId = null, reason, detail: note = null } = parseOrThrow(reportBody, req.body);
   const id = await inTransaction(async (conn) => {
@@ -303,18 +337,22 @@ communityRouter.post("/reports", async (req, res) => {
     const target = postId ? { ...(await detail(conn, postId, req.accountId)), authorId: post.authorId }
       : await readComment(conn, commentId);
     if (target.authorId === req.accountId) throw forbidden("본인이 쓴 글과 댓글은 신고할 수 없습니다.");
+    await checkReportLimit(conn, req.accountId);
+    let newId;
     try {
       const { outBinds } = await conn.execute(
         `INSERT INTO community_reports (reporter_id, author_id, post_id, comment_id, reason, detail, reported_title, reported_content)
          VALUES (:viewer, :authorId, :postId, :commentId, :reason, :note, :title, :content) RETURNING id INTO :newId`,
         { viewer: req.accountId, authorId: target.authorId, postId, commentId, reason, note,
           title: target.title ?? null, content: { type: oracledb.CLOB, val: target.content }, newId: newIdBind() });
-      return outBinds.newId[0];
+      newId = outBinds.newId[0];
     } catch (err) {
       // ORA-00001: 같은 사람의 같은 대상 신고
       if (err.errorNum === 1) throw conflict("ALREADY_EXISTS", "이미 신고한 글이나 댓글입니다.");
       throw err;
     }
+    await autoHide(conn, { postId, commentId });
+    return newId;
   });
   res.status(201).json({ id: String(id) });
 });

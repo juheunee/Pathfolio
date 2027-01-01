@@ -28,11 +28,10 @@ export function courseStatus(course, history, planned) {
   const term = planned?.get(course.id);
   const label = taking ? (current === 'RETAKING' ? '재수강 중' : '수강 중')
     : retake ? '재수강 가능' : statusLabels[current];
-  const reason = term ? '현재 로드맵에 이미 등록된 과목입니다.'
-    : taking ? '현재 수강 중이며 성적이 확정되지 않았습니다.'
-    : locked ? (current === 'FAILED' ? '미이수 과목이지만 서버의 재수강 대상에 포함되지 않습니다.'
-      : '이미 이수한 과목으로 수강 계획에 추가할 수 없습니다.')
-    : '';
+  const reason = taking ? '수강 중인 과목은 계획에 추가할 수 없어요.'
+    : locked ? (current === 'FAILED' ? '재수강할 수 없는 과목이에요.'
+      : '이미 이수한 과목은 계획에 추가할 수 없어요.')
+    : term ? '이 로드맵에 이미 등록된 과목이에요.' : '';
   return { label, locked, retake, term, reason };
 }
 

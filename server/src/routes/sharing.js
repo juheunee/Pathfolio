@@ -157,6 +157,10 @@ async function listShared(requestQuery, scope, binds = {}, toItem = toShared) {
     binds[key] = q[key];
   }
 
+  // 전체 개수는 쪽과 관계없이 조건에 맞는 로드맵 수라 커서 값을 넣기 전의 바인드 사용
+  const filterSql = where.join(" AND ");
+  const countBinds = { ...binds };
+
   const sort = SORTS[q.sort];
   let after = "";
   if (q.cursor !== undefined) {
@@ -167,18 +171,23 @@ async function listShared(requestQuery, scope, binds = {}, toItem = toShared) {
   }
 
   // 가져오기 수 별칭으로 거르고 정렬하려고 한 번 감쌈. 다음 쪽이 있는지 알기 위해 한 행 더 읽음
-  const rows = await withConnection(async (conn) => {
+  const { rows, totalCount } = await withConnection(async (conn) => {
     const r = await conn.execute(
-      `SELECT * FROM (${SHARED_SELECT} WHERE ${where.join(" AND ")}) t ${after}
+      `SELECT * FROM (${SHARED_SELECT} WHERE ${filterSql}) t ${after}
         ORDER BY ${sort.orderBy} FETCH FIRST :fetchRows ROWS ONLY`,
       { ...binds, fetchRows: q.limit + 1 },
     );
-    return r.rows;
+    const count = await conn.execute(
+      `SELECT COUNT(*) AS "n" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id WHERE ${filterSql}`,
+      countBinds,
+    );
+    return { rows: r.rows, totalCount: count.rows[0].n };
   });
   const items = rows.slice(0, q.limit);
   return {
     items: items.map(toItem),
     nextCursor: rows.length > q.limit ? sort.toCursor(items.at(-1)) : null,
+    totalCount,
   };
 }
 
@@ -315,6 +324,7 @@ const importSchema = z.object({ sourceRoadmapId: idField }).strict();
 
 // POST /api/v1/roadmaps/imports: 원본의 학기 칸, 카드, 마일스톤을 내 새 로드맵으로 복사(PRIVATE, 대표 아님)
 // 완료 표시, 완료 메모, 재수강 표시는 원본 작성자 기준이라 복사하지 않음. 성공 1회당 원본에 FULL 기록 1건
+// 처음 수강한 카드가 있는 과목의 재수강 카드는 복사본에서 같은 과목 일반 카드 2장이 되므로 제외
 sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
   const requestKey = readIdempotencyKey(req);
   const { sourceRoadmapId } = parseOrThrow(importSchema, req.body ?? {});
@@ -359,7 +369,10 @@ sharingRouter.post("/roadmaps/imports", requireAuth, async (req, res) => {
          FROM roadmap_items i
          JOIN roadmap_terms ot ON ot.id = i.term_id
          JOIN roadmap_terms nt ON nt.roadmap_id = :roadmapId AND nt.plan_year = ot.plan_year AND nt.term_code = ot.term_code
-        WHERE i.roadmap_id = :sourceRoadmapId`,
+        WHERE i.roadmap_id = :sourceRoadmapId
+          AND NOT (i.is_retake AND EXISTS (
+                SELECT 1 FROM roadmap_items o
+                 WHERE o.roadmap_id = i.roadmap_id AND o.course_id = i.course_id AND NOT o.is_retake))`,
       binds,
     );
     await conn.execute(

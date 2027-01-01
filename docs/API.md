@@ -53,7 +53,7 @@
 | GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
 | PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
 | DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
-| GET | `/api/v1/friends/{id}/roadmaps` | 친구 공개 로드맵 목록 | 수락된 친구 |
+| GET | `/api/v1/friends/{id}/roadmaps` | 친구의 전체 공개·친구 공개 로드맵 목록 | 수락된 친구 |
 | GET | `/api/v1/me/timetable` | 현재 시연 학기 내 시간표 | 학생·졸업생 |
 | GET, PATCH | `/api/v1/friends/{id}/timetable-sharing` | 관계별 시간표 공유 조회·내 방향 변경 | 수락된 친구 |
 | GET | `/api/v1/friends/{id}/timetable` | 상대가 공유한 현재 학기 시간표 | 공유받은 친구 |
@@ -343,6 +343,8 @@ POST 요청(종류별로 대상 칸 하나만):
 
 항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 그 학기 개설 패턴이나 기록이 있으면 `OFFERED`, 없으면 `NOT_OFFERED`, 자료가 없어 판단할 수 없으면 `UNKNOWN`. `termCode` 가 없으면 null. `OFFERED` 도 앞으로의 개설을 보장하지 않음), `myRecord`.
 
+`totalCount` 는 조건에 맞는 과목 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
+
 ### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
 
 로드맵 카드 추가와 직무 선택에 쓰는 목록. 건수가 적어 한 번에 반환한다(`nextCursor` 는 항상 null). 데이터가 없으면 `items` 는 빈 배열.
@@ -395,11 +397,13 @@ POST 요청(종류별로 대상 칸 하나만):
       "importCount": 0, "updatedAt": "2026-12-14T10:02:19.940Z"
     }
   ],
-  "nextCursor": "1"
+  "nextCursor": "1",
+  "totalCount": 55
 }
 ```
 
-- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
+- `totalCount` 는 조건에 맞는 공개 로드맵 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
+- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 둔다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
 ### GET /api/v1/shared/roadmaps/{id}
@@ -415,7 +419,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ```
 
 - 201, 새로 만든 내 로드맵 상세(`GET /roadmaps/{id}` 와 같은 모양). `visibility: "PRIVATE"`, `isRepresentative: false`, `copiedFromId` 는 원본 ID.
-- 학기 칸, 카드, 마일스톤을 한 트랜잭션으로 복사한다. 카드의 인정 트랙 선택은 함께 복사하고, 완료 표시·메모·재수강 표시는 복사하지 않는다. 원본은 바뀌지 않는다.
+- 학기 칸, 카드, 마일스톤을 한 트랜잭션으로 복사한다. 카드의 인정 트랙 선택은 함께 복사하고, 완료 표시·메모·재수강 표시는 복사하지 않는다. 같은 과목의 처음 수강한 카드가 있는 재수강 카드는 빼고 복사한다. 원본은 바뀌지 않는다.
 - 성공 1회마다 원본의 가져오기 수 +1. 응답을 못 받아 **같은 키로 다시 보내면** 처음 만든 로드맵을 그대로 201 로 돌려주고 수를 올리지 않는다.
 - 400: 키 없음·형식 오류, 내 로드맵. 404: 없거나 볼 수 없는 로드맵, 같은 키로 만든 복사본을 이미 삭제한 경우. 409 `STATE_CONFLICT`: 같은 키를 다른 원본에 사용.
 ### POST /api/v1/roadmaps/{id}/items/import
@@ -791,7 +795,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ### GET /api/v1/admin/roadmaps
 
 - 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 `PUBLIC`, `ANONYMOUS` 로드맵. 다른 사람의 `FRIENDS`, `PRIVATE` 는 나오지 않는다.
-- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. 익명 로드맵의 작성자는 관리자에게도 null.
+- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. `totalCount` 는 이 목록에 나오는 로드맵 기준이다. 익명 로드맵의 작성자는 관리자에게도 null.
 - 공개 로드맵의 내용은 `GET /shared/roadmaps/{id}` 로 확인한다. 관리자도 남의 로드맵 내용은 고칠 수 없다.
 
 ### PATCH /api/v1/admin/roadmaps/{id}
@@ -889,7 +893,9 @@ reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이
 ```
 
 - `NONE`은 요청 가능하며 relationshipId가 null이다. 거절 여부도 NONE으로 감춘다. `SENT`는 내가 보낸 요청, `RECEIVED`는 받은 요청, `FRIENDS`는 수락된 친구다. 요청 시 대상의 활성 상태와 관계를 다시 검사한다.
-- 검색과 요청에서 상대 정보는 ID와 가명만 제공한다. 실명·소속·학번·이메일·성적·원장·시간표·공유 설정은 반환하지 않는다. 수락된 친구 목록은 아래 시간표 공유 상태를 포함한다.
+- 초대 코드 확인(이미 친구인 경우 포함)과 받은·보낸 요청에서는 `user.label`에 가명 `사용자 {id}`만 제공한다.
+- 수락된 친구 목록(`GET /me/friends?view=friends`)에서만 관계 당사자에게 상대의 `accounts.display_name`을 `user.label`로 반환한다. 이름이 없거나 공백이면 가명을 사용한다. 시간표 공유 여부와 무관하며 아래 공유 상태 외에 소속·학번·이메일 등 프로필 정보는 추가하지 않는다.
+- 친구 삭제 후 재수락 전까지 이름을 제공하지 않는다. 친구 전용 화면의 이름은 커뮤니티 익명 표시 및 공유 로드맵의 작성자 공개 설정에 영향을 주지 않는다.
 
 ### 목록과 전이
 
@@ -923,7 +929,7 @@ GET /me/friends?view=received&limit=20 예시
 
 - `GET /api/v1/me/friends`의 `items[].id`(관계 ID)를 사용한다. `items[].user.id`는 상대 계정 ID다.
 - 페이지마다 활성 학생·졸업생인 두 당사자의 수락 관계를 확인한다. 요청 방향과 시간표 공유 여부는 무관하다.
-- 상대 소유의 FRIENDS만 반환한다. PRIVATE는 본인 전용이고 PUBLIC·ANONYMOUS는 기존 공개 목록에서 탐색한다. 작성자 정보는 포함하지 않는다.
+- 상대 소유의 PUBLIC·FRIENDS만 반환한다. PRIVATE는 본인 전용이고 ANONYMOUS는 작성자 추론을 막기 위해 친구별 목록에서 제외한다. 작성자 정보는 포함하지 않는다.
 - 생성 최신순(공개 목록 RECENT와 동일한 ID 내림차순). 선택 쿼리 `limit`은 1~50, 기본 20이다. 첫 요청은 `cursor`를 생략한다. 이후 직전 응답의 `nextCursor`(마지막 로드맵 ID, 1~10자리 양의 정수 문자열)보다 작은 ID부터 조회한다. null이면 종료한다.
 
 ```json
@@ -1022,9 +1028,9 @@ GET /me/friends?view=received&limit=20 예시
 ### 피드와 검색
 
 - 모든 요청에 Bearer 토큰이 필요하다. 활성 STUDENT와 ALUMNI가 모든 트랙을 탐색하고 글·댓글을 쓸 수 있다. ADMIN은 이 학생용 API에서 403이다.
-- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 제1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
+- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
 - `trackId=all`은 전체, `trackId=2`는 지정 트랙이다. `relatedTrackId`는 글의 주제와 관련된 다른 트랙이다. 방향이 있는 조건으로 1→2와 2→1은 다르다. 전체에서 관련 트랙만 검색할 때도 `trackId=all`을 명시한다.
-- `category`는 ACADEMIC(수강·학업), CAREER(진로·취업), PROJECT(프로젝트·스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
+- `category`는 ACADEMIC(수강/학업), CAREER(진로/취업), PROJECT(프로젝트/스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
 - `limit`은 1~50, 기본 20이다. 작성 시각 내림차순 후 ID 내림차순으로 조회한다. 응답의 `nextCursor`를 같은 조건의 다음 요청에 `cursor`로 보내고 null이면 끝낸다. 현재 커서는 마지막 글의 양의 정수 ID 문자열이다. 필터가 바뀌면 커서를 비운다.
 - 예시 요청은 `GET /api/v1/community/posts?trackId=1&relatedTrackId=2&category=ACADEMIC&query=운영체제&limit=10`이다.
 
@@ -1041,7 +1047,7 @@ GET /me/friends?view=received&limit=20 예시
 }
 ```
 
-작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자의 `preview`를 준다.
+작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자(본문이 더 길면 끝에 `…` 포함)의 `preview`를 준다.
 
 ```json
 {
@@ -1051,7 +1057,7 @@ GET /me/friends?view=received&limit=20 예시
   "category": "ACADEMIC", "title": "운영체제 수강 전에 무엇을 복습할까요?",
   "content": "다음 학기 수강을 고민하고 있습니다.", "commentCount": 0,
   "courseTags": [{ "id": "372", "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3 }],
-  "author": { "displayName": "나" }, "isMine": true, "canEdit": true, "canDelete": true,
+  "author": { "displayName": "나", "affiliation": "모바일소프트웨어트랙" }, "isMine": true, "canEdit": true, "canDelete": true,
   "createdAt": "2026-12-23T07:00:00.000Z", "updatedAt": "2026-12-23T07:00:00.000Z"
 }
 ```
@@ -1072,32 +1078,44 @@ GET /me/friends?view=received&limit=20 예시
 {
   "items": [{
     "id": "221", "postId": "41", "content": "저는 포인터를 먼저 복습했습니다.",
-    "author": { "displayName": "참여자" }, "isMine": false, "canEdit": false, "canDelete": false,
+    "author": { "displayName": "익명", "affiliation": "컴퓨터공학부 1학년" }, "isMine": false, "canEdit": false, "canDelete": false,
     "createdAt": "2026-12-23T07:05:00.000Z", "updatedAt": "2026-12-23T07:05:00.000Z"
   }],
   "nextCursor": null
 }
 ```
 
-작성자는 토큰 계정에서 정한다. 본인은 ‘나’, 타인은 ‘참여자’로 표시한다. 계정 ID, 실명, 학번, 이메일과 실제 트랙을 응답에 넣지 않는다. 수정·삭제는 본인만 가능하며 서버가 매 요청 검사한다. 댓글 수는 삭제·숨김 없는 댓글만 집계한다. 글 삭제·숨김 후에는 소유자를 포함해 상세, 댓글 조회·작성·수정·삭제가 모두 차단된다.
+작성자는 토큰 계정에서 정한다. 본인은 ‘나’, 타인은 ‘익명’으로 표시한다. `affiliation`은 작성자의 실제 1트랙 이름이며, 트랙이 없으면 학부 이름(1학년은 뒤에 ‘1학년’)이고 둘 다 없으면 null이다. 글에 저장하지 않고 조회할 때 학적에서 읽으므로 학적이 바뀌면 이전 글의 표시도 바뀐다. 클라이언트가 보낸 값은 400이다. 계정 ID, 실명, 학번, 이메일, 2트랙은 응답에 넣지 않는다. 수정·삭제는 본인만 가능하며 서버가 매 요청 검사한다. 댓글 수는 삭제·숨김 없는 댓글만 집계한다. 글 삭제·숨김 후에는 소유자를 포함해 상세, 댓글 조회·작성·수정·삭제가 모두 차단된다.
 
 | 상태 | 코드 | 처리 기준 |
 | --- | --- | --- |
 | 400 | INVALID_REQUEST | 공백·길이, 없는 트랙, 중복 트랙, 잘못된 분류·목록 파라미터, 허용되지 않은 작성·수정 필드 |
 | 401 | UNAUTHENTICATED | 토큰 누락·만료, 비활성 계정 |
 | 403 | FORBIDDEN | 관리자 계정, 타인의 공개 글·댓글 변경, 본인 글·댓글 신고 |
-| 403 | COMMUNITY_RESTRICTED | 작성 제한 중인 계정의 글·댓글 작성과 수정 |
-| 409 | ALREADY_EXISTS | 이미 신고한 글·댓글 |
+| 403 | COMMUNITY_RESTRICTED | 이용 정지 중인 계정의 글·댓글 작성과 수정 |
+| 409 | ALREADY_EXISTS | 이미 신고한 글·댓글, 이미 소명을 보냈거나 해제된 숨김 |
+| 409 | APPEAL_CLOSED | 숨긴 뒤 7일이 지난 소명 |
+| 429 | REPORT_LIMIT | 하루 신고 10번 초과 |
 | 404 | NOT_FOUND | 경로 ID 형식 오류, 없는 글·댓글, 삭제·숨김 상태 또는 비공개 부모 |
 
-### 신고와 작성 제한 · COMM-02
+### 신고, 소명, 이용 정지 · COMM-02
 
-- `POST /api/v1/community/reports`: `postId`와 `commentId` 중 하나, `reason`(ABUSE 욕설·비방, SPAM 광고·도배, PRIVACY 개인정보 노출, OTHER 기타), `detail`(1~300자, OTHER만 필수)을 보낸다. 성공하면 201과 `{ "id": "7" }`를 준다. 신고 당시 제목과 내용을 함께 저장하며 신고만으로 글을 숨기지 않는다. 삭제되거나 숨긴 대상은 404, 같은 사람의 중복 신고는 409다.
-- `GET /api/v1/community/status`: 본인의 작성 제한 종료 시각과 경고 `{ "restrictedUntil": null, "warning": { "nextRestrictDays": 3 } }`. `warning`은 제한 중이 아니고 최근 7일 안에 숨긴 글이나 댓글이 있을 때만 값이 있다. 제한 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고는 가능하다.
+- `POST /api/v1/community/reports`: `postId`와 `commentId` 중 하나, `reason`(ABUSE 욕설·비방, SPAM 광고·도배, PRIVACY 개인정보 노출, OTHER 기타), `detail`(1~300자, OTHER만 필수)을 보낸다. 성공하면 201과 `{ "id": "7" }`를 준다. 신고 당시 제목과 내용을 함께 저장하고, 처리 전 신고가 5건 모이면 같은 요청에서 자동으로 숨긴다. 삭제되거나 숨긴 대상은 404, 같은 사람의 중복 신고는 409, 한국 시각으로 하루 10번을 넘으면 429 `REPORT_LIMIT`다.
+- `GET /api/v1/community/status`: 본인의 이용 정지 종료 시각, 경고, 숨겨진 글과 댓글. 정지 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고, 소명은 가능하다. `warning`은 정지 중이 아니고 최근 7일 안에 횟수가 올라갔을 때만 값이 있다.
+- `POST /api/v1/community/hides/{id}/appeal`: 본인의 숨겨진 글이나 댓글에 `{ "content": "1~500자" }`로 소명한다. 숨김마다 한 번, 숨긴 뒤 7일 안에만 가능하며 성공하면 201과 `{ "id": "3" }`이다. 남의 숨김은 404다.
+
+```json
+{
+  "restrictedUntil": null, "warning": { "nextRestrictDays": 3 },
+  "hides": [{ "id": "3", "targetType": "POST", "postId": "12", "text": "스터디 모집", "isAuto": true, "state": "OPEN", "appealUntil": "2027-01-07T04:44:00.000Z" }]
+}
+```
+
+`text`는 글 제목이나 댓글 내용이다. `state`는 OPEN(소명 가능), PENDING(관리자 확인 중), REJECTED(받아들이지 않음), RESTORED(받아들여 해제), EXPIRED(기한 지남)이고 `appealUntil`은 OPEN일 때만 있다. REJECTED, RESTORED, EXPIRED는 7일 뒤 목록에서 빠진다.
 
 관리자 전용 API는 `/api/v1/admin/reports`를 쓴다. 학생 토큰은 403이다.
 
-`GET /admin/reports?status=OPEN&limit=20`은 같은 글이나 댓글의 신고를 한 건으로 묶어 최근 신고 순으로 준다. `status`는 OPEN(기본), HIDDEN, DISMISSED이고 다음 목록은 `nextCursor`를 `cursor`로 보낸다.
+`GET /admin/reports?status=OPEN&limit=20`은 같은 글이나 댓글의 신고를 한 건으로 묶어 최근 신고 순으로 준다. `status`는 OPEN(기본), HIDDEN, APPEALED(소명 확인 전), DISMISSED이고 다음 목록은 `nextCursor`를 `cursor`로 보낸다.
 
 ```json
 {
@@ -1107,14 +1125,15 @@ GET /me/friends?view=received&limit=20 예시
     "earlierVersions": [{ "title": "스터디 모집", "content": "신고 당시 내용", "reportCount": 2 }],
     "reportCount": 2, "reasons": [{ "reason": "SPAM", "count": 2 }], "details": ["같은 글을 여러 번 올림"],
     "firstReportedAt": "2026-12-27T03:00:00.000Z", "resolvedAt": null,
-    "author": { "hiddenCount": 1, "restrictedUntil": null }
+    "author": { "hiddenCount": 1, "restrictedUntil": null },
+    "hide": null
   }],
   "nextCursor": null
 }
 ```
 
 - `earlierVersions`는 신고 당시 내용 중 지금과 다른 것만 담는다. 비어 있으면 신고 뒤 바뀌지 않은 글이다. 댓글은 `title`이 null이고 `postTitle`이 원글 제목이다.
-- `author.hiddenCount`는 이 작성자의 최근 1년 숨긴 글과 댓글 수, `author.restrictedUntil`은 현재 작성 제한의 종료 시각이다. 신고자와 작성자의 이름, 로그인 ID, 이메일, 계정 ID는 응답에 없다.
+- `author.hiddenCount`는 이 작성자의 최근 1년 이용 정지 횟수, `author.restrictedUntil`은 현재 이용 정지의 종료 시각이다. 신고자와 작성자의 이름, 로그인 ID, 이메일, 계정 ID는 응답에 없다.
 
 `PATCH /admin/reports/{id}`에는 화면이 보던 상태와 바꿀 상태를 보낸다.
 
@@ -1122,8 +1141,10 @@ GET /me/friends?view=received&limit=20 예시
 { "currentStatus": "OPEN", "status": "HIDDEN" }
 ```
 
+- `hide`는 숨긴 상태일 때만 `{ "isAuto": true, "appeal": "소명 내용", "appealedAt": "...", "rejectedAt": null }`이고 소명이 없으면 뒤 세 값이 null이다.
+- `currentStatus`가 APPEALED일 때 DISMISSED는 소명을 받아들여 해제, HIDDEN은 받아들이지 않음이다.
 - HIDDEN은 글이나 댓글을 숨기고 그 대상의 신고를 모두 처리한다. DISMISSED는 문제 없음 또는 숨김 해제이며, 관리자가 본 신고 뒤에 들어온 신고는 OPEN으로 남긴다.
-- 작성 제한은 최근 1년 동안 숨긴 횟수로 서버가 정한다. 1회 경고, 2회 3일, 3회 7일, 4회부터 30일이다. 숨김을 해제하면 횟수와 제한을 다시 계산한다.
+- 이용 정지는 최근 1년 동안 숨긴 횟수로 서버가 정한다. 1회 경고, 2회 3일, 3회 7일, 4회부터 30일이다. 관리자 숨김은 바로, 자동 숨김은 소명 없이 7일이 지나거나 소명을 받아들이지 않은 때부터 센다. 숨김을 해제하면 횟수와 기간을 다시 계산한다.
 - 200과 `{ "id": "7", "status": "HIDDEN" }`을 준다. `currentStatus`가 실제와 다르면 409 `STATE_CONFLICT`다.
 
 과목 태그 선택 화면과 로드맵 연결은 후속 작업이다.

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
-import { createRoadmap, getTrackComparison, getTracks, isRoadmapId } from '../api.js';
+import { getTrackComparison, getTracks } from '../api.js';
+import { createErrorText, createFromTracks, rememberTracks } from '../newRoadmap.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
 import PopularJobs from '../components/PopularJobs.jsx';
 
 // S-08 1·2트랙 조합 비교(EXPL-03). 주소의 ?first=&second= 로 고른 트랙을 기억해 새로고침, 공유해도 같은 화면
-export default function TrackCompare({ token, onUnauthenticated }) {
+export default function TrackCompare({ profile, token, onUnauthenticated }) {
   const [params, setParams] = useSearchParams();
   const first = params.get('first') ?? '';
   const second = params.get('second') ?? '';
@@ -33,12 +34,14 @@ export default function TrackCompare({ token, onUnauthenticated }) {
     let active = true;
     setResult({ status: 'loading' });
     getTrackComparison(token, first, second, onUnauthenticated).then(body => {
-      if (active) setResult({ status: 'ready', ...body });
+      if (!active) return;
+      setResult({ status: 'ready', ...body });
+      if (body.firstTrackAllowed !== false) rememberTracks(profile.id, first, second);
     }).catch(error => {
       if (active && error.status !== 401) setResult({ status: 'error', message: error.message });
     });
     return () => { active = false; };
-  }, [token, first, second, onUnauthenticated]);
+  }, [profile.id, token, first, second, onUnauthenticated]);
 
   const choose = (key, value) => {
     const next = new URLSearchParams(params);
@@ -52,19 +55,12 @@ export default function TrackCompare({ token, onUnauthenticated }) {
     pending.current = true;
     setSaving({ status: 'saving' });
     try {
-      const names = [result.first.track.name, result.second.track.name].map(n => n.replace(/트랙$/, ''));
-      const created = await createRoadmap(token, { title: `${names.join(' + ')} 로드맵`, primaryTrackId: first, secondaryTrackId: second }, onUnauthenticated);
+      const id = await createFromTracks({ token, onUnauthenticated }, result.first.track, result.second.track);
       if (!pending.current) return;
-      if (!isRoadmapId(created?.id)) throw new Error('생성 결과를 확인할 수 없습니다. 내 로드맵 목록을 확인해 주세요.');
-      navigate(`/roadmaps/${created.id}/edit`);
+      navigate(`/roadmaps/${id}/edit`);
     } catch (error) {
       pending.current = false;
-      if (error.status !== 401) setSaving({
-        status: 'error',
-        message: error.code === 'NETWORK_ERROR'
-          ? '연결이 끊겨 생성 여부를 확인할 수 없습니다. 다시 만들기 전에 내 로드맵 목록을 확인해 주세요.'
-          : error.message,
-      });
+      if (error.status !== 401) setSaving({ status: 'error', message: createErrorText(error) });
     }
   }
 
@@ -101,7 +97,7 @@ export default function TrackCompare({ token, onUnauthenticated }) {
       {saving.status === 'error' && <p role="alert" className="form-error">{saving.message}</p>}
       {[result.first, result.second].some(s => s.track.department.name === '컴퓨터공학부') && <p className="callout">
         컴퓨터공학부 트랙은 23학번부터 <strong>모바일소프트웨어·빅데이터는 컴퓨터프로그래밍(CTE0001)</strong>,{' '}
-        <strong>웹공학·디지털콘텐츠·가상현실은 웹프로그래밍기초(CTE0002)</strong>를 B0 이상 받아야 고를 수 있어요(학업이수가이드 37쪽).
+        <strong>웹공학·디지털콘텐츠·가상현실은 웹프로그래밍기초(CTE0002)</strong>를 B0 이상 받아야 고를 수 있어요(학업이수가이드 기준).
       </p>}
 
       {/* 희망 직무는 긴 과목 목록 아래에 두면 안 보여서 조합 요약 바로 아래로(UI 점검 13번) */}
@@ -129,7 +125,7 @@ export default function TrackCompare({ token, onUnauthenticated }) {
           <p>한 과목은 <strong>두 트랙 중 한 곳에만</strong> 인정되고 졸업 학점에도 한 번만 들어가요.</p>
           <ul className="chips">{result.sharedCourses.map(c => <li key={c.id} className="badge">{c.name}</li>)}</ul>
         </>}
-        <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점 · 학교 공식 판정이 아니라 참고용입니다.</p>
+        <p className="sample-notice">트랙당 졸업 학점: {result.trackRequirements.find(r => r.targetKey === 'TOTAL')?.requiredValue ?? '-'}학점</p>
       </section>
     </>}
   </>;

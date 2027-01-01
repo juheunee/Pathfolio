@@ -124,7 +124,7 @@ export default function TrackChange({ profile, token, onUnauthenticated }) {
   return <div className="track-change">
     <PageTitle title="트랙 변경 시뮬레이션" />
     <p className="callout">지금 트랙을 바꾸면 어떤 학점이 일반선택으로 바뀌고, 새 조합에서 얼마나 더 들어야 하는지 계산해요.
-      실제 트랙과 이수 기록은 바뀌지 않고 결과도 저장하지 않아요. 트랙 변경은 3~7학기 재학생만 신청할 수 있어요(학업이수가이드 38쪽).</p>
+      실제 트랙과 이수 기록은 바뀌지 않고 결과도 저장하지 않아요. 트랙 변경은 3~7학기 재학생만 신청할 수 있어요(학업이수가이드 기준).</p>
     {!current.primary || !current.secondary
       ? <p className="panel" role="status">학적에 지금 1·2트랙 정보가 없어 계산할 수 없어요.</p>
       : <form className="panel tc-form" onSubmit={submit}>

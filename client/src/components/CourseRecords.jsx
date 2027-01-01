@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { amount, categories, filterRecords, semesters, statusLabels } from '../academicRecords.js';
+import Tip from './Tip.jsx';
 
 const icons = { EARNED: '✓', IN_PROGRESS: '◷', RETAKING: '↻', FAILED: '–' };
 
@@ -39,8 +40,8 @@ export default function CourseRecords({ rows }) {
     </div>
     {!visible.length ? <p className="empty">검색 조건에 맞는 수강 기록이 없습니다.</p> :
       <div className="table-scroll">
-        <table aria-label="교과 이수 원장" className="course-ledger">
-          <thead><tr><th>이수 학기</th><th>교과목</th><th>이수구분</th><th>인정 트랙</th>
+        <table aria-label="교과 이수 내역" className="course-ledger">
+          <thead><tr><th>이수 학기</th><th>교과목</th><th>이수구분</th><th><Tip text="이수한 과목의 학점이 전공 학점으로 인정되는 트랙이에요.">인정 트랙</Tip></th>
             <th className="number">과목 학점</th><th>성적</th><th>현재 상태</th></tr></thead>
           <tbody>{visible.slice(0, limit).map(row => {
             const { course, current } = row;
@@ -64,6 +65,6 @@ export default function CourseRecords({ rows }) {
     {visible.length > limit && <button className="button secondary ledger-more" onClick={() => setLimit(n => n + 10)}>
       이수 내역 더 보기 ({limit} / {visible.length})
     </button>}
-    <p className="ledger-hint">재수강 전 성적도 원장에 남습니다. 총 취득 학점에는 과목별로 확정된 학점만 한 번 반영합니다.</p>
+    <p className="ledger-hint">재수강 전 성적도 성적 기록에 남습니다. 총 취득 학점에는 과목별로 확정된 학점만 한 번 반영합니다.</p>
   </section>;
 }

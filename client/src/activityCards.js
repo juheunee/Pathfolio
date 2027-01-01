@@ -40,6 +40,6 @@ export const typeLabel = type => types[type] ?? type;
 export function programMeta(p) {
   if (!p) return '';
   return [p.categoryName, typeLabel(p.programType), Number.isFinite(p.points) && p.points + '포인트',
-    p.offeredTerm && '운영 ' + (TERM_LABELS[p.offeredTerm] ?? p.offeredTerm), p.isSample && '시연 데이터']
+    p.offeredTerm && '운영 ' + (TERM_LABELS[p.offeredTerm] ?? p.offeredTerm), p.isSample && '가상 데이터']
     .filter(Boolean).join(' · ');
 }

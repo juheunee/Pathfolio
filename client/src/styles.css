@@ -37,7 +37,9 @@ button:not(:disabled) { cursor: pointer; }
 .screen-search .screen-search-empty { color: var(--muted); cursor: default; }
 @media (max-width: 720px) { .screen-search { display: none; } }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
-.brand span { color: var(--blue); font-weight: 900; font-style: italic; }
+.logo { display: block; height: .91em; }
+/* 고대비 모드에서는 파란 P가 배경에 묻히지 않도록 글자색 사용 */
+@media (forced-colors: active) { .logo path { stroke: currentColor; } }
 .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100vh - 68px); }
 nav { display: grid; align-content: start; gap: .35rem; word-break: keep-all; padding: 1.25rem .65rem; background: white; border-right: 1px solid var(--border); }
 nav a, nav summary, .nav-disabled { display: flex; align-items: center; gap: .65rem; padding: .7rem; color: inherit; text-decoration: none; border-radius: 8px; border-left: 4px solid transparent; font-weight: 700; }
@@ -56,10 +58,19 @@ nav details > a[aria-current] { color: var(--blue); font-weight: 700; }
 .nav-disabled small { font-size: .68rem; font-weight: 400; }
 main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align-content: start; gap: 1rem; padding: 1.5rem 2rem 2rem; }
 .sample-notice { color: var(--muted); font-size: .85rem; }
+.site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
-.login-panel form { display: grid; gap: .55rem; margin-top: 1rem; }
+.login-page { width: min(452px, 100%); margin-top: 11vh; gap: 1.75rem; }
+.login-page .logo { height: 2.75rem; justify-self: center; }
+.login-page .login-panel { padding: 1.6rem; word-break: keep-all; }
+.login-panel h1 { font-size: 1.4rem; }
+.login-panel .page-title { margin-bottom: 1.25rem; }
+.login-panel form { display: grid; gap: .4rem; }
 .login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
-.login-panel .button { margin-top: .5rem; }
+.login-panel input + label { margin-top: .6rem; }
+.login-panel .button { margin-top: .9rem; }
+.login-panel .login-note { margin-top: 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
 .form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
 .split { justify-content: space-between; }
@@ -99,10 +110,13 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 table { width: 100%; min-width: 310px; border-collapse: collapse; font-size: .9rem; }
 th, td { text-align: left; padding: .55rem; border-bottom: 1px solid var(--border); }
 thead { background: #e3ebf6; }
-.view-controls { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 2px solid var(--blue); }
-.view-controls strong, .view-controls button { padding: .65rem 1rem; border-radius: 8px 8px 0 0; }
-.view-controls button { border: 1px solid var(--border); background: white; color: inherit; }
-.view-controls button[aria-pressed="true"], .view-controls strong { background: var(--blue); color: white; }
+/* 공통 밑줄 탭(12/30 회의 5-6): 선택된 탭은 파란 글자 + 파란 밑줄, 나머지는 회색 글자. 파란 버튼과 구분된다 */
+.view-controls { display: flex; flex-wrap: wrap; gap: .15rem; border-bottom: 1px solid var(--border); }
+.view-controls strong, .view-controls button { padding: .6rem .95rem; border-radius: 6px 6px 0 0; font-weight: 700; }
+.view-controls button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); }
+.view-controls button:hover { background: #f4f8fd; color: var(--blue); }
+.view-controls button[aria-pressed="true"], .view-controls strong { color: var(--blue); border-bottom: 3px solid var(--blue); background: transparent; }
+.view-controls button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
 .course-grid { display: grid; gap: 1rem; align-items: start; }
 .course-grid.detail-open { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .course-list { display: grid; gap: 1rem; }
@@ -124,6 +138,8 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .roadmap-summary h2 { font-size: 1.05rem; }
 /* 로드맵 이름 링크의 누르는 영역을 정보 전체로 넓힘 */
 .roadmap-summary a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+/* 카드 전체를 덮는 링크 위로 올려 마우스를 올리면 설명 표시 */
+.roadmap-summary .tip-anchor { position: relative; z-index: 1; }
 .roadmap-summary:hover { background: #f4f8fd; }
 .my-maps li { position: relative; }
 .my-maps .roadmap-summary > div:first-child { padding-right: 13rem; min-height: 2.2rem; }

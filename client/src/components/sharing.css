@@ -11,6 +11,7 @@
 .sharing-dialog select { width: 100%; min-width: 0; }
 .sharing-dialog [role="alert"] { color: #9c390f; }
 .sharing-dialog > .actions:last-child { justify-content: flex-end; }
+dialog.sharing-dialog > .field { margin-top: .9rem; }
 .sharing-dialog .callout { font-size: .9rem; }
 .sharing-dialog small { display: block; margin-top: .4rem; color: var(--muted); }
 .sharing-dialog .field { margin-top: .9rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }

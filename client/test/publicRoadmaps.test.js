@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, mergePublic, publicError, publicFilters, publicPage, recommendLabel, sharedCard, sharedRoadmap, unavailable, visibleAuthor, watchSharedRoadmap } from '../src/publicRoadmaps.js';
+import { listQuery, mergePublic, publicError, publicFilters, publicPage, sharedCard, sharedRoadmap, unavailable, visibleAuthor, watchSharedRoadmap } from '../src/publicRoadmaps.js';
 
 const filters = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS&cursor=bad&query=x');
 
@@ -47,12 +47,13 @@ const found = { id: '7', visibility: 'PUBLIC' };
 const pair = new URLSearchParams('primaryTrackId=1&secondaryTrackId=2&jobId=3&authorType=ALUMNI&sort=IMPORTS');
 
 test('같은 조합이 없으면 다른 조건은 유지하고 1트랙이 같은 로드맵을 조회한다', async t => {
-  const calls = mockPages(t, { items: [], nextCursor: null }, { items: [found], nextCursor: '4_7' });
+  const calls = mockPages(t, { items: [], nextCursor: null, totalCount: 0 }, { items: [found], nextCursor: '4_7', totalCount: 3 });
   const page = await publicPage(pair, { cursor: null }, {});
   const { secondaryTrackId, ...rest } = calls[0];
   assert.equal(secondaryTrackId, '2');
   assert.deepEqual(calls[1], rest);
   assert.deepEqual([page.items.length, page.next, page.sameFirstTrack], [1, { cursor: '4_7', sameFirstTrack: true }, true]);
+  assert.equal(page.total, 3, '전체 개수는 화면에 보여 주는 대체 목록 기준');
 });
 
 test('대체 목록의 다음 쪽도 1트랙이 같은 조건으로 이어서 조회한다', async t => {
@@ -82,11 +83,6 @@ test('정렬을 고르지 않으면 추천순으로 조회하고 추천만 보�
   assert.equal(listQuery(new URLSearchParams('recommended=true&sort=IMPORTS')), 'recommended=true&sort=IMPORTS&limit=20');
 });
 
-test('추천 표시는 관리자가 작성한 로드맵과 학생, 졸업생 사례를 구분한다', () => {
-  assert.equal(recommendLabel({ author: { type: 'ADMIN' } }), '추천 · 관리자 작성');
-  for (const type of ['STUDENT', 'ALUMNI']) assert.equal(recommendLabel({ author: { type } }), '추천 · 우수 사례');
-});
-
 test('공유 카드는 원본 ID와 과목 정보를 보존하고 개인 결과와 완료 표시는 제거한다', () => {
   const card = sharedCard({ id: '7', termId: '8', kind: 'COURSE', title: '과목', credits: 3, isCompleted: true,
     resultNote: '개인 기록', completedAt: 'today', isRetake: true, gradeLetter: 'A', accountId: '123' });
@@ -110,7 +106,7 @@ test('공유 상세는 공유 전용 GET만 사용하고 응답 ID가 다르면 
 test('권한 없음과 없는 ID의 오류 메시지를 구분하지 않는다', () => {
   assert.equal(publicError({ status: 403 }), unavailable);
   assert.equal(publicError({ status: 404 }), unavailable);
-  assert.notEqual(publicError({ status: 500 }), unavailable);
+  assert.equal(publicError({ status: 500, message: '서버 오류가 발생했습니다.' }), '서버 오류가 발생했습니다.');
 });
 
 function detailScreen(t) {

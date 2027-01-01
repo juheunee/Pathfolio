@@ -30,12 +30,12 @@ export function normalizeCourseTags(list) {
 
 export function addCourseTag(selected, rawCourse) {
   const tag = normalizeCourseTag(rawCourse);
-  if (!tag) return { items: selected, error: '교과목 정보를 확인할 수 없습니다.' };
+  if (!tag) return { items: selected, error: '교과목 정보를 확인할 수 없어요.' };
   if (selected.some(item => item.id === tag.id)) {
-    return { items: selected, error: '이미 선택한 교과목입니다.' };
+    return { items: selected, error: '이미 선택한 교과목이에요.' };
   }
   if (selected.length >= MAX_COURSE_TAGS) {
-    return { items: selected, error: `관련 교과목은 최대 ${MAX_COURSE_TAGS}개까지 선택할 수 있습니다.` };
+    return { items: selected, error: `관련 교과목은 최대 ${MAX_COURSE_TAGS}개까지 선택할 수 있어요.` };
   }
   return { items: [...selected, tag], error: '' };
 }
@@ -65,7 +65,7 @@ export function courseTagMeta(course) {
   if (Number.isFinite(course?.credits) && course.credits >= 0) parts.push(`${course.credits}학점`);
   if (summary.category) parts.push(summary.category);
   if (summary.tracks) parts.push(summary.tracks);
-  return parts.join(' · ');
+  return parts.join(' / ');
 }
 
 export function mapCourseSearchItems(page) {

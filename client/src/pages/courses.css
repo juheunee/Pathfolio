@@ -1,3 +1,4 @@
+/* 교과목 검색과 과목 상세 창 */
 .course-browser {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -5,16 +6,13 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.course-browser fieldset > [role=alert], .course-dialog > [role=alert] { padding: .5rem 1rem; }
-.course-browser fieldset {
-  background: white;
-  padding: 0;
-  min-width: 0;
-  gap: 0;
-  border-radius: 12px;
-}
-.course-browser .field { min-width: 0; font-size: .9rem; gap: .3rem; }
-.course-browser :is(input, select) {
+.course-browser fieldset { background: white; padding: .9rem 1rem; min-width: 0; border-radius: 12px; }
+.course-browser h2 { margin-top: .4rem; }
+.course-more { justify-self: center; }
+.course-filters { display: grid; align-items: end; gap: .75rem; grid-template-columns: 1.6fr 1.45fr 1fr .65fr .75fr auto; }
+.course-filters .field { min-width: 0; font-size: .9rem; gap: .3rem; }
+.course-filters .field:nth-child(7) { grid-column: 3 / span 2; }
+.course-filters :is(input, select), .course-target select {
   width: 100%;
   min-width: 0;
   font: inherit;
@@ -26,46 +24,17 @@
   border-radius: 8px;
   background: white;
 }
-.course-target, .course-primary, #course-extra:not([hidden]) {
-  display: grid;
-  align-items: end;
-  gap: .75rem;
-}
-.course-target {
-  grid-template-columns: minmax(0, 24rem) minmax(0, 16rem) auto;
-  align-items: center;
-  padding: .7rem 1rem;
-  background: #f6faff;
-  border-radius: 12px 12px 0 0;
-  border-bottom: 1px solid var(--border);
-}
-.course-target .field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .65rem; }
-.course-target a { justify-self: end; font-size: .9rem; font-weight: 700; padding-block: .65rem; }
-.course-search { display: grid; gap: .75rem; padding: .85rem 1rem; min-width: 0; }
-.course-primary { grid-template-columns: 1.5fr 1.15fr 1fr auto; }
-.course-primary button { height: 42px; gap: .6rem; font-size: .92rem; }
-.course-primary button[aria-expanded=true] { background: var(--blue); color: white; }
-#course-extra:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 13rem)); }
-.course-search > .field { max-width: 27rem; }
-.course-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.course-chips button {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  color: var(--blue);
-  font-size: .88rem;
-  background: var(--light);
-  border: 0;
-  border-radius: 1rem;
-  min-height: 32px;
-  padding: .2rem .7rem;
-}
-.course-chips span { max-width: 13rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.course-chips button:last-child { color: var(--muted); background: none; text-decoration: underline; }
-.course-chips button:hover { background: #cfdef3; }
-.course-caption { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin-top: .4rem; }
-.course-caption span { font-size: .9rem; margin-left: .4rem; color: var(--blue); }
-.course-caption small, .course-row small { color: var(--muted); }
+.course-filters button { height: 42px; }
+.course-filters select:has(option:checked:not([value=""])) { border-color: var(--blue); background: var(--light); font-weight: 700; }
+/* 과목 추가 결과: 긴 목록에서도 보이도록 화면 아래쪽에 고정 */
+.course-added { position: sticky; bottom: 1rem; z-index: 1; justify-self: center; max-width: 100%; }
+.course-added p { display: flex; align-items: center; gap: .4rem 1rem; padding: .7rem .7rem .7rem 1.1rem; border-radius: 10px; color: white; background: #101f3e; box-shadow: 0 6px 20px rgb(16 32 63 / 25%); }
+.course-added a { flex: none; color: #b9dcff; font-weight: 700; }
+.course-added .close { flex: none; color: white; }
+/* 결과 없음 안내는 공개 로드맵과 같이 가운데 */
+.course-empty { text-align: center; }
+.course-target { display: grid; gap: .75rem; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.course-target .field { min-width: 0; font-size: .9rem; gap: .3rem; }
 .course-browser table {
   width: 100%;
   min-width: 0;
@@ -78,77 +47,68 @@
   font-size: .92rem;
   text-align: left;
 }
-.course-browser :is(th, td) { border-bottom: 0; padding: .48rem .55rem; text-align: left; }
+.course-browser :is(th, td) { border-bottom: 0; padding: .48rem .55rem; text-align: left; word-break: keep-all; }
 .course-browser thead th { background: #f6faff; color: var(--muted); font-size: .87rem; padding-block: .75rem; }
 .course-browser thead th:first-child { border-top-left-radius: 12px; }
 .course-browser thead th:last-child { border-top-right-radius: 12px; }
 .course-browser tr > :first-child { width: 21%; padding-left: 1rem; }
-.course-browser tr > :nth-child(2) { width: 7%; }
-.course-browser tr > :nth-child(3) { width: 11%; }
-.course-browser tr > :nth-child(5) { width: 14%; }
-.course-browser tr > :nth-child(6) { width: 17%; }
-.course-browser tr > :last-child { width: 5rem; text-align: center; }
+.course-browser tr > :nth-child(2) { width: 6%; }
+.course-browser tr > :nth-child(3) { width: 12%; }
+.course-browser tr > :nth-child(5) { width: 9%; }
+.course-browser tr > :nth-child(6) { width: 14%; }
+.course-browser tr > :last-child { width: 15%; padding-right: 2rem; }
 .course-row { position: relative; }
 .course-row > * { border-top: 1px solid #e1e8f1; }
 .course-row th { font-size: 1rem; }
-.course-row small { display: block; margin-top: .15rem; font-weight: 500; font-variant-numeric: tabular-nums; }
-.course-row button { background: none; color: var(--blue); border: 0; font-weight: 700; padding: .35rem; }
-.course-row button::after { content: ""; position: absolute; inset: 0; }
+.course-row small { display: block; margin-top: .15rem; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.course-row button { background: none; color: inherit; border: 0; padding: 0; font: inherit; text-align: left; }
+/* 줄 어디를 눌러도 상세가 열리도록 과목명 버튼을 줄 전체로 넓힘 */
+.course-row button::after { content: "›"; position: absolute; inset: 0; display: grid; align-items: center; justify-items: end; padding-right: 1rem; color: var(--muted); font-weight: 400; }
+.course-row .badge { margin-left: .4rem; }
 .course-row:hover { background: #f4f8fd; }
+.course-row:hover button { color: var(--blue); }
 .course-row[data-selected=true] { background: var(--light); box-shadow: inset 4px 0 var(--blue); }
 .course-row:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: -2px; }
-.course-state { display: block; width: fit-content; font-size: .84rem; color: var(--muted); }
-.course-state[data-active=true], .course-state.planned {
-  padding: .2rem .42rem;
-  border-radius: 6px;
-  background: #edf2f8;
-  font-weight: 700;
-}
-.course-state[data-retake=true] { color: #864500; background: #fff2d9; }
+.course-state { display: block; white-space: nowrap; width: fit-content; padding: .2rem .42rem; border-radius: 6px; background: #edf2f8; font-size: .84rem; font-weight: 700; color: var(--muted); }
+.course-state[data-retake=true] { color: #116448; background: #def5eb; }
 .course-state.planned { color: var(--blue); background: var(--light); }
 .course-state + .course-state { margin-top: .2rem; }
-.course-dialog { width: min(640px, calc(100% - 1.5rem)); padding: 0; max-height: 90dvh; overscroll-behavior: contain; }
-.course-dialog fieldset, .course-dialog .detail { border: 0; }
-.course-dialog .course-target { grid-template-columns: 1.25fr 1fr auto; }
-.course-dialog .course-target .field { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.course-dialog { width: min(520px, calc(100% - 1.5rem)); padding: 0; max-height: 90dvh; overscroll-behavior: contain; }
+.course-dialog > [role=alert] { padding: .5rem 1rem; }
+.course-dialog .detail { border: 0; }
 .course-dialog .close { min-width: 44px; min-height: 44px; }
 .course-dialog .detail h2 { outline: none; }
-.course-dialog .detail select { max-width: 100%; }
+.course-dialog .detail > .button { width: fit-content; margin-left: auto; display: block; }
+.course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; color: var(--muted); }
+.course-info { margin: 0; padding-block: .85rem; border-block: 1px solid var(--border); display: grid; gap: .55rem; }
+.course-info > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .6rem; }
+.course-info dt { color: var(--muted); }
+.course-info dd { margin: 0; font-weight: 600; word-break: keep-all; }
 html:has(.course-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+@media (max-width: 1250px) {
+  .course-filters { grid-template-columns: repeat(4, minmax(0, 1fr)) auto; }
+  .course-filters .field:first-child { grid-column: 1 / -1; }
+  .course-filters .field:nth-child(7) { grid-column: 2 / span 2; }
+}
 @media (max-width: 1120px) {
-  .course-browser :is(th, td) { padding-inline: .35rem; word-break: keep-all; }
-  .course-browser tr > :first-child { width: 20%; padding-left: .6rem; }
-  .course-browser tr > :nth-child(2) { width: 3.6rem; }
-  .course-browser tr > :nth-child(3) { width: 5.8rem; }
-  .course-browser tr > :nth-child(5) { width: 9.5rem; }
-  .course-browser tr > :nth-child(6) { width: 14%; }
-  .course-browser tr > :last-child { width: 4.2rem; }
+  .course-browser :is(th, td) { padding-inline: .35rem; }
+  .course-browser tr > :first-child { padding-left: .8rem; }
+  .course-browser tr > :nth-child(2) { width: 3rem; }
+  .course-browser tr > :nth-child(3) { width: 6.3rem; }
+  .course-browser tr > :nth-child(5) { width: 4.9rem; }
+  .course-browser tr > :nth-child(6) { width: 5.8rem; }
+  .course-browser tr > :last-child { width: 9.4rem; }
 }
 @media (max-width: 960px) {
-  .course-primary, .course-target { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .course-target a { grid-column: 1 / -1; padding-block: .5rem; }
-  .course-target .field { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
   .course-browser :is(table, tbody) { display: block; }
   .course-browser thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .course-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .5rem; padding: .8rem; }
+  .course-row { display: flex; flex-wrap: wrap; gap: .2rem .7rem; padding: .8rem; }
   .course-row + .course-row { border-top: 1px solid var(--border); }
-  .course-browser .course-row > :nth-child(n) { width: auto; border: 0; padding: 0; text-align: left; }
-  .course-row > :nth-child(3) { grid-area: 2 / 1; word-break: normal; }
-  .course-row > :nth-child(2) { grid-area: 2 / 2; }
-  .course-row > :nth-child(4) { grid-area: 3 / 1 / auto / -1; color: var(--muted); }
-  .course-row > :nth-child(5) { grid-column: 1 / -1; }
-  .course-row > :nth-child(5)[data-year=true]::before { content: "권장 "; color: var(--muted); }
-  .course-row > :nth-child(6) { grid-column: 1 / -1; }
-  .course-row > :nth-child(7) { grid-area: 1 / 2; }
-  .course-chips button { min-height: 40px; }
+  .course-browser .course-row > :nth-child(n) { width: auto; border: 0; padding: 0; }
+  .course-browser .course-row > :first-child { width: 100%; }
+  .course-row > :nth-child(2)::after { content: "학점"; }
 }
 @media (max-width: 600px) {
-  .course-primary, .course-target, .course-dialog .course-target { gap: .6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .course-target, .course-search { padding: .75rem; }
-  .course-primary { grid-template-columns: minmax(0, 1fr) 8.25rem; }
-  .course-primary button { grid-area: 1 / 2; padding: 0 .3rem; gap: .3rem; }
-  .course-primary input::placeholder { color: var(--muted); font-size: .8rem; }
-  .course-dialog .detail { padding: .8rem; }
-  .course-caption small { line-height: 1.45; }
-  .course-row > :nth-child(5) { font-size: .85rem; }
+  .course-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .course-filters .field:nth-child(7) { grid-column: auto; }
 }

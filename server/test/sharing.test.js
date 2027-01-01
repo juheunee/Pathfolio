@@ -5,7 +5,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { app } from "../src/app.js";
-import { initPool, closePool, query } from "../src/db.js";
+import { initPool, closePool, inTransaction, query } from "../src/db.js";
 
 const TITLE = "공유 테스트";
 
@@ -194,6 +194,20 @@ test("공개 목록 커서: 쪽을 넘기는 사이 새 공개 로드맵이 생�
   assert.equal((await api(friend, "GET", "/public/roadmaps?sort=IMPORTS&cursor=12")).status, 400);
 });
 
+// 다른 테스트 파일이 동시에 만드는 학생, 졸업생 로드맵이 섞이지 않게 관리자 작성 로드맵으로 확인
+test("공개 목록 전체 개수: 쪽과 관계없이 조건에 맞는 공개 로드맵 수", async () => {
+  const path = "/public/roadmaps?authorType=ADMIN&limit=1";
+  const before = (await api(friend, "GET", path)).body.totalCount;
+  for (let i = 0; i < 2; i++) await recommend(stranger, (await createTarget()).id, { isRecommended: true });
+  await createTarget(); // 비공개라 공개 목록에서 제외
+
+  const first = (await api(friend, "GET", path)).body;
+  assert.deepEqual([first.items.length, first.totalCount], [1, before + 2]);
+  const second = (await api(friend, "GET", `${path}&cursor=${first.nextCursor}`)).body;
+  assert.equal(second.totalCount, before + 2);
+  assert.equal((await api(friend, "GET", "/public/roadmaps?jobId=999999")).body.totalCount, 0);
+});
+
 test("통째 가져오기: PRIVATE 복사본, 원본 변경 없음, 가져오기 수 1 증가, 같은 키 재전송은 같은 결과", async () => {
   const source = await createShared("PUBLIC", { showName: true });
   const termId = source.terms[2].id;
@@ -314,6 +328,29 @@ test("가져온 카드의 인정 트랙: 통째 복사본은 유지, 카드 1장
   assert.equal(other.body.recognizedTrackId, null);
 });
 
+test("통째 가져오기: 처음 수강한 카드가 있는 과목의 재수강 카드는 빼고, 재수강 카드만 있으면 일반 카드로 복사", async () => {
+  // demo-enrolled 는 알고리즘(V020010)을 C+ 로 이수해 재수강 카드 추가 가능
+  const shared = await createShared("PUBLIC", { showName: true });
+  const termOf = (planYear) => shared.terms.find((t) => t.planYear === planYear && t.termCode === "2").id;
+  const algorithmId = String((await query(`SELECT id AS "id" FROM courses WHERE code = 'V020010'`))[0].id);
+  const addRetake = (termId) =>
+    api(owner, "POST", `/roadmaps/${shared.id}/items`, { termId, kind: "COURSE", courseId: algorithmId, isRetake: true });
+  const copiedCards = async () => {
+    const copy = await importRoadmap(stranger, shared.id, randomUUID());
+    assert.equal(copy.status, 201);
+    return copy.body.terms.flatMap((t) => t.items.map((i) => [t.planYear, i.courseId, i.isRetake]));
+  };
+
+  const card = await addRetake(termOf(2));
+  assert.equal(card.status, 201);
+  assert.deepEqual(await copiedCards(), [[2, algorithmId, false]]);
+
+  // 이미 이수한 과목은 API 로 일반 카드를 넣을 수 없어 처음 수강한 카드로 직접 바꿈
+  await inTransaction((conn) => conn.execute(`UPDATE roadmap_items SET is_retake = FALSE WHERE id = :id`, { id: Number(card.body.id) }));
+  assert.equal((await addRetake(termOf(4))).status, 201);
+  assert.deepEqual(await copiedCards(), [[2, algorithmId, false]]);
+});
+
 test("C+ 이하로 이수한 과목 카드는 재수강 카드로 가져오고, 이수 기록 없는 계정은 일반 카드로 가져옴", async () => {
   // 시드 졸업생 공개 로드맵의 알고리즘(V020010) 카드, demo-enrolled 는 이 과목을 C+ 로 이수
   const { item: algorithm } = await alumniCard(owner, "V020010");
@@ -393,6 +430,8 @@ test("관리자 로드맵 API: 토큰 없음 401, 학생 403, 형식 오류 400,
 });
 
 test("관리자 목록: 본인이 작성한 로드맵은 비공개도 보이고, 다른 사람 것은 공개된 로드맵만 작성자 신원 규칙대로 보임", async () => {
+  const total = async () => (await api(stranger, "GET", "/admin/roadmaps?authorType=ADMIN&limit=1")).body.totalCount;
+  const before = await total();
   const mine = await createTarget();
   const anonymous = await createShared("ANONYMOUS");
   const hidden = [await createShared("FRIENDS"), await createShared("PRIVATE")];
@@ -404,6 +443,7 @@ test("관리자 목록: 본인이 작성한 로드맵은 비공개도 보이고,
   assert.deepEqual(find(anonymous.id).author, { type: "STUDENT", displayName: null, email: null });
   assert.equal("ownerId" in find(anonymous.id), false);
   for (const r of hidden) assert.equal(find(r.id), undefined);
+  assert.equal(await total(), before + 1, "전체 개수에 본인이 작성한 비공개 로드맵도 포함");
 });
 
 test("추천 지정: 공개 로드맵만 가능, 학생 추천 목록에 이유와 함께 표시, 수정 시각 유지, 해제하면 이유도 삭제", async () => {

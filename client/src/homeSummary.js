@@ -1,6 +1,8 @@
-// 재학생 홈 카드(S-03, TODO-05) 데이터 정리. 새 API 없이 기존 API(내 로드맵, 졸업 시뮬레이션, 재수강 대상)를 모음
-// 학사일정 카드는 #83 의 UpcomingEvents 를 그대로 사용
-import { apiRequest, getMyRoadmaps, getRoadmap, isRoadmapId } from './api.js';
+// 홈 화면 데이터 정리. 새 API 없이 기존 API(내 로드맵, 졸업 시뮬레이션, 이수 내역, 재수강 대상, 공개 로드맵)를 모음
+import { academicView, activityView } from './academicRecords.js';
+import { apiRequest, getAcademicRecords, getExtracurricularRecords, getMyRoadmaps, getRoadmap, isRoadmapId } from './api.js';
+import { publicPage } from './publicRoadmaps.js';
+import { getRetakeOptions } from './retakeApi.js';
 
 // 대표 로드맵. 대표가 없으면 null(첫 로드맵으로 대신하지 않음: 홈 요약은 대표 기준)
 export const representativeOf = items => items?.find(item => item.isRepresentative && isRoadmapId(item.id)) ?? null;
@@ -29,44 +31,64 @@ export function creditBar({ actual, withPlan, required }) {
   return { earned: percent(actual), planned: Math.max(0, percent(withPlan) - percent(actual)) };
 }
 
-// 카드별로 따로 불러와 하나가 실패해도 나머지는 표시
-export async function loadEnrolledHome(auth) {
-  const settle = p => p.then(data => ({ data }), error => ({ error }));
-  const [maps, retake] = await Promise.all([
-    settle(getMyRoadmaps(auth.token, auth.onUnauthenticated)),
-    settle(apiRequest('/me/retake-options', auth)),
-  ]);
-  const roadmap = representativeOf(maps.data?.items);
-  const simulation = roadmap
-    ? await settle(apiRequest('/roadmaps/' + roadmap.id + '/graduation-simulation', auth)) : { data: null };
-  return { maps, roadmap, simulation, retake };
+// 대표 로드맵과 졸업 요약. empty: 로드맵이 하나도 없는 계정(신입생 홈의 첫 로드맵 안내 기준)
+// 졸업 시뮬레이션만 실패하면 로드맵 이름과 버튼은 그대로 표시
+export async function loadMainRoadmap(auth) {
+  const { items } = await getMyRoadmaps(auth.token, auth.onUnauthenticated);
+  const roadmap = representativeOf(items);
+  if (!roadmap) return { roadmap, empty: !items.length };
+  return apiRequest('/roadmaps/' + roadmap.id + '/graduation-simulation', auth)
+    .then(data => ({ roadmap, credits: graduationSummary(data) }), error => ({ roadmap, error }));
 }
 
-// 졸업생 홈(UI 점검 10번): 대표 로드맵의 졸업 후 목표(연차순)와 공개 범위. 새 API 없이 내 로드맵·로드맵 상세를 씀
+// 학업 숫자 카드. 재수강 과목 수는 이수 과목이 적은 신입생 대신 취득 학점을 표시
+export async function loadStudyNumbers(auth, freshman) {
+  const [{ summary }, { points }, retake] = await Promise.all([
+    getAcademicRecords(auth.token, auth.onUnauthenticated).then(academicView),
+    getExtracurricularRecords(auth.token, auth.onUnauthenticated).then(activityView),
+    freshman ? null : getRetakeOptions(auth),
+  ]);
+  return {
+    credits: summary?.credits ?? null,
+    taking: summary ? summary.taking + summary.retaking : null,
+    points: points.recognized ?? null,
+    requiredPoints: points.required ?? null,
+    retake: retake?.items.length ?? null,
+  };
+}
+
+// 졸업생 홈: 대표 로드맵의 졸업 후 목표(연차순)와 공개 범위
 export async function loadAlumniHome(auth) {
-  try {
-    const maps = await getMyRoadmaps(auth.token, auth.onUnauthenticated);
-    const summary = representativeOf(maps.items);
-    if (!summary) return { roadmap: null };
-    const roadmap = await getRoadmap(auth.token, summary.id, auth.onUnauthenticated);
-    return { roadmap, goals: careerGoals(roadmap.milestones) };
-  } catch (error) {
-    return { error };
-  }
+  const maps = await getMyRoadmaps(auth.token, auth.onUnauthenticated);
+  const summary = representativeOf(maps.items);
+  if (!summary) return { roadmap: null };
+  const roadmap = await getRoadmap(auth.token, summary.id, auth.onUnauthenticated);
+  return { roadmap, goals: careerGoals(roadmap.milestones) };
+}
+
+// 졸업생 홈: 내 1트랙 졸업생의 공개 로드맵 최대 4개. 본인 로드맵은 제외
+const ALUMNI_CASES = 4;
+export async function loadAlumniCases(profile, auth) {
+  const filters = new URL(alumniCasesLink(profile), 'http://home').searchParams;
+  const [page, mine] = await Promise.all([
+    publicPage(filters, { limit: ALUMNI_CASES + 1 }, auth),
+    getMyRoadmaps(auth.token, auth.onUnauthenticated),
+  ]);
+  const own = new Set(mine.items.map(item => item.id));
+  return page.items.filter(item => !own.has(item.id)).slice(0, ALUMNI_CASES);
 }
 
 // 졸업 후 목표를 연차, 정렬 순서대로
 export const careerGoals = milestones => [...(milestones ?? [])]
   .sort((a, b) => a.yearAfterGraduation - b.yearAfterGraduation || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
-// 공개 범위별 다음 행동 안내. 후배가 볼 수 있는 범위는 전체·익명 공개뿐(인기 직무·선배 목표 추천도 이 두 범위만 집계)
-export const shareHint = visibility => (visibility === 'PUBLIC' || visibility === 'ANONYMOUS'
+// 공개 범위별 설명. 후배가 볼 수 있는 범위는 전체, 익명 공개뿐(인기 직무와 선배 목표 추천도 이 두 범위만 집계)
+export const sharedWithJuniors = visibility => visibility === 'PUBLIC' || visibility === 'ANONYMOUS';
+export const shareHint = visibility => (sharedWithJuniors(visibility)
   ? '후배들이 공개 로드맵과 선배 목표 추천에서 이 계획을 볼 수 있어요.'
-  : visibility === 'FRIENDS'
-    ? '지금은 친구만 볼 수 있어요. 전체·익명 공개로 바꾸면 후배들에게 사례로 보여요.'
-    : '지금은 나만 볼 수 있어요. 전체·익명 공개로 바꾸면 후배들에게 사례로 보여요.');
+  : `지금은 ${visibility === 'FRIENDS' ? '친구만' : '나만'} 볼 수 있어요. 전체 공개나 익명 공개로 바꾸면 후배들도 볼 수 있어요.`);
 
-// 졸업생 홈 "다른 선배들의 사례" 링크: 내 1트랙을 1트랙으로 고른 졸업생 공개 로드맵. 1트랙이 없으면 졸업생 조건만
+// 졸업생 홈 "졸업생 로드맵" 더보기 링크: 내 1트랙을 1트랙으로 고른 졸업생 공개 로드맵. 1트랙이 없으면 졸업생 조건만
 export function alumniCasesLink(profile) {
   const params = new URLSearchParams();
   const trackId = profile?.actualPrimaryTrack?.id;

@@ -1,4 +1,5 @@
 import { apiRequest, getTracks, isRoadmapId } from './api.js';
+import { koreanTime } from './koreanTime.js';
 import { publicFilters, publicPage } from './publicRoadmaps.js';
 
 export function roadmapPath(selected, related, kind) {
@@ -37,19 +38,38 @@ export function roadmapReturn(from, query) {
   const params = feedParams(new URLSearchParams(from.search));
   return {
     back: '/community' + (params.size ? '?' + params : ''),
-    backLabel: '커뮤니티로 돌아가기',
+    backLabel: '게시판',
     backState: { scrollKey: from.key, trail: Array.isArray(from.trail) ? from.trail : [] },
   };
 }
 
 export const categories = {
-  ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
+  ACADEMIC: '수강/학업', CAREER: '진로/취업', PROJECT: '프로젝트/스터디', CAMPUS: '학교생활', FREE: '자유게시판',
 };
 
 export const reportReasons = { ABUSE: '욕설/비방', SPAM: '광고/도배', PRIVACY: '개인정보 노출', OTHER: '기타' };
 
 export const posts = '/community/posts';
 export const lengthOf = text => Array.from(text.trim()).length;
+
+export const date = new Intl.DateTimeFormat('ko-KR', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+});
+const thisYearDate = new Intl.DateTimeFormat('ko-KR', {
+  month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+});
+
+// 글과 댓글의 작성 시각. 일주일 안이면 지난 시간, 그보다 오래된 올해 글은 연도 없이, 작년까지의 글은 연도까지 표시
+export function writtenAt(time, now = Date.now()) {
+  const minutes = Math.floor((now - Date.parse(time)) / 60000);
+  if (minutes < 1) return '방금 전';
+  if (minutes < 60) return minutes + '분 전';
+  if (minutes < 24 * 60) return Math.floor(minutes / 60) + '시간 전';
+  if (minutes < 7 * 24 * 60) return Math.floor(minutes / (24 * 60)) + '일 전';
+  const written = new Date(time);
+  return (written.getFullYear() === new Date(now).getFullYear() ? thisYearDate : date).format(written);
+}
+
 export const currentTrack = (profile, params) => params.get('trackId') ?? profile.actualPrimaryTrack?.id ?? 'all';
 export const mayEdit = item => item?.isMine === true && item.canEdit === true;
 export const mayDelete = item => item?.isMine === true && item.canDelete === true;
@@ -73,15 +93,15 @@ export function feedPath(params) {
 }
 
 function required(value, name, max) {
-  if (!value.trim() || lengthOf(value) > max) throw new Error(name + ' 입력 범위는 1~' + max + '자입니다.');
+  if (!value.trim() || lengthOf(value) > max) throw new Error(name + '은 1~' + max + '자로 입력해 주세요.');
   return value.trim();
 }
 
 export function postBody({ trackId, relatedTrackId, category, title, content, courseIds }, editing) {
-  if (!isRoadmapId(trackId)) throw new Error('게시할 트랙을 선택해 주세요.');
+  if (!isRoadmapId(trackId)) throw new Error('게시판을 선택해 주세요.');
   if (!Object.hasOwn(categories, category)) throw new Error('카테고리를 선택해 주세요.');
   if (relatedTrackId && (!isRoadmapId(relatedTrackId) || trackId === relatedTrackId))
-    throw new Error('관련 트랙은 게시 대상과 다르게 선택해 주세요.');
+    throw new Error('관련 트랙은 게시판과 다르게 선택해 주세요.');
   let validatedCourseIds;
   if (courseIds !== undefined) {
     if (!Array.isArray(courseIds)) throw new Error('관련 교과목 형식을 확인해 주세요.');
@@ -107,6 +127,38 @@ export function reportBody(target, reason, detail) {
   if (!Object.hasOwn(reportReasons, reason)) throw new Error('신고 사유를 선택해 주세요.');
   if (!detail.trim() && reason !== 'OTHER') return { ...target, reason };
   return { ...target, reason, detail: required(detail, '자세한 내용', 300) };
+}
+
+export const appealBody = content => ({ content: required(content, '소명', 500) });
+
+export const targetNames = { POST: '게시글', COMMENT: '댓글' };
+
+const deadline = koreanTime({ month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+const until = time => deadline(new Date(time)) + '까지';
+
+// 숨겨진 글 하나의 상태 문구
+export function hideText({ state, isAuto, appealUntil }) {
+  if (state === 'OPEN') return (isAuto ? '신고가 모여 자동으로 숨겨졌어요. ' : '관리자가 숨겼어요. ') + until(appealUntil) + ' 소명할 수 있어요.';
+  return {
+    PENDING: '관리자가 소명을 확인하고 있어요.', REJECTED: '소명이 받아들여지지 않았어요.',
+    EXPIRED: '소명할 수 있는 기간이 지났어요.', RESTORED: '소명이 받아들여져 다시 보여요.',
+  }[state];
+}
+
+// 커뮤니티 맨 위 안내의 제목과 설명. 숨겨진 글 목록은 접혀 있어 소명 기한과 진행 상태도 설명에 포함. 알릴 내용이 없으면 null
+export function noticeText({ restrictedUntil, warning, hides }) {
+  const hidden = hides.filter(hide => hide.state !== 'RESTORED');
+  if (!restrictedUntil && !hidden.length) return hides.length ? { title: '소명 결과가 나왔어요', detail: '숨겨졌던 글이 다시 보여요.' } : null;
+  const names = Object.keys(targetNames).filter(type => hidden.some(hide => hide.targetType === type)).map(type => targetNames[type]);
+  const [nearest] = hidden.filter(hide => hide.state === 'OPEN').map(hide => hide.appealUntil).sort();
+  const pending = hidden.find(hide => hide.state === 'PENDING');
+  const detail = [
+    restrictedUntil ? '글과 댓글을 쓰거나 고칠 수 없어요.' : warning && '한 번 더 숨겨지면 ' + warning.nextRestrictDays + '일 동안 글과 댓글을 쓸 수 없어요.',
+    nearest ? until(nearest) + ' 소명할 수 있어요.' : pending && hideText(pending),
+  ].filter(Boolean).join(' ');
+  return { title: restrictedUntil ? until(restrictedUntil) + ' 이용이 정지됐어요' : '내 ' + names.join('과 ') + '이 숨겨졌어요',
+    detail: detail || hideText(hidden[0]) };
 }
 
 function activeAuth({ token, onUnauthenticated }, signal) {
