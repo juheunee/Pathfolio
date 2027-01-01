@@ -66,7 +66,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
       {admin && <span>{profile.displayName}</span>}
       <div className="account">
-        <ScreenSearch role={profile.role} />
+        <ScreenSearch key={path} role={profile.role} />
         {!admin && <Tip text="마이페이지"><NavLink to="/mypage" className="icon-button" aria-label="마이페이지"><Icon name="user" /></NavLink></Tip>}
         <button type="button" className="button secondary logout" onClick={() => {
           onLogout();
