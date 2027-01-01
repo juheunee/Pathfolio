@@ -6,16 +6,16 @@
     "catalogYear": 2026
   },
   "tracks": [
-    { "code": "MOBILE", "name": "모바일소프트웨어트랙", "department": "컴퓨터공학부", "sourceUrl": null },
-    { "code": "WEB", "name": "웹공학트랙", "department": "컴퓨터공학부", "sourceUrl": null },
-    { "code": "BA", "name": "비즈니스애널리틱스트랙", "department": "사회과학부", "sourceUrl": null },
-    { "code": "BIGDATA", "name": "빅데이터트랙", "department": "컴퓨터공학부", "sourceUrl": null },
-    { "code": "DCVR", "name": "디지털콘텐츠·가상현실트랙", "department": "컴퓨터공학부", "sourceUrl": null },
-    { "code": "ELEC", "name": "전자트랙", "department": "기계전자공학부", "sourceUrl": null },
-    { "code": "UXUI", "name": "UX/UI디자인트랙", "department": "ICT디자인학부", "sourceUrl": null },
-    { "code": "VISUAL", "name": "시각디자인트랙", "department": "ICT디자인학부", "sourceUrl": null },
-    { "code": "BIZMGMT", "name": "기업경영트랙", "department": "사회과학부", "sourceUrl": null },
-    { "code": "PUBADMIN", "name": "공공행정트랙", "department": "사회과학부", "sourceUrl": null }
+    { "code": "MOBILE", "name": "모바일소프트웨어트랙", "department": "컴퓨터공학부", "educationGoal": "안드로이드·iOS 앱과 임베디드·IoT 소프트웨어를 개발하는 모바일 소프트웨어 개발자를 길러요.", "sourceUrl": "https://hansung.ac.kr/Engineering/4887/subview.do" },
+    { "code": "WEB", "name": "웹공학트랙", "department": "컴퓨터공학부", "educationGoal": "웹 표준 기반의 프런트엔드·백엔드 개발과 클라우드 배포를 익혀 풀스택 웹 개발자를 길러요.", "sourceUrl": "https://hansung.ac.kr/Engineering/4908/subview.do" },
+    { "code": "BA", "name": "비즈니스애널리틱스트랙", "department": "사회과학부", "educationGoal": "경영 지식과 비즈니스 데이터 분석을 함께 배워 데이터를 아는 경영·분석 전문가를 길러요.", "sourceUrl": "https://hansung.ac.kr/SclScn/5336/subview.do" },
+    { "code": "BIGDATA", "name": "빅데이터트랙", "department": "컴퓨터공학부", "educationGoal": "데이터베이스 설계부터 빅데이터 수집·분석, 데이터마이닝까지 다루는 데이터 전문가를 길러요.", "sourceUrl": "https://hansung.ac.kr/Engineering/4894/subview.do" },
+    { "code": "DCVR", "name": "디지털콘텐츠·가상현실트랙", "department": "컴퓨터공학부", "educationGoal": "영상처리·컴퓨터그래픽스·가상현실·게임 프로그래밍으로 실감형 콘텐츠 소프트웨어 개발자를 길러요.", "sourceUrl": "https://hansung.ac.kr/Engineering/4901/subview.do" },
+    { "code": "ELEC", "name": "전자트랙", "department": "기계전자공학부", "educationGoal": "회로·신호처리·통신·제어·임베디드 시스템을 배워 반도체·통신·IoT 분야의 전자 엔지니어를 길러요.", "sourceUrl": "https://hansung.ac.kr/Engineering/4915/subview.do" },
+    { "code": "UXUI", "name": "UX/UI디자인트랙", "department": "ICT디자인학부", "educationGoal": "사용자 경험 연구를 바탕으로 제품과 서비스의 UX/UI를 설계하는 디자이너를 길러요.", "sourceUrl": "https://www.hansung.ac.kr/Design/5173/subview.do" },
+    { "code": "VISUAL", "name": "시각디자인트랙", "department": "ICT디자인학부", "educationGoal": "패키지·브랜드·타이포그래피·사진을 배워 브랜드·그래픽 디자이너와 디자인 창업가를 길러요.", "sourceUrl": "https://www.hansung.ac.kr/Design/5145/subview.do" },
+    { "code": "BIZMGMT", "name": "기업경영트랙", "department": "사회과학부", "educationGoal": "마케팅·인사·전략 등 경영 실무를 배워 기업이 원하는 경영 실무 인재를 길러요.", "sourceUrl": "https://hansung.ac.kr/SclScn/5328/subview.do" },
+    { "code": "PUBADMIN", "name": "공공행정트랙", "department": "사회과학부", "educationGoal": "조직·인사·재무 등 행정학과 공직윤리를 배워 공무원·공공기관에서 일할 인재를 길러요.", "sourceUrl": "https://hansung.ac.kr/SclScn/5295/subview.do" }
   ],
   "courses": [
     { "code": "CTE0001", "name": "컴퓨터프로그래밍", "credits": 3, "offeredTerms": [

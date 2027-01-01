@@ -82,6 +82,9 @@ test("학부와 트랙 목록, 트랙 한 개", async () => {
   const mobile = await api(enrolled, "GET", `/tracks/${track.MOBILE}`);
   assert.equal(mobile.body.name, "모바일소프트웨어트랙");
   assert.equal(mobile.body.department.name, "컴퓨터공학부");
+  // 학과 둘러보기 카드의 한 줄 소개는 10개 트랙 모두 있음(학교 트랙 홈페이지 요약)
+  assert.match(mobile.body.educationGoal, /모바일 소프트웨어 개발자/);
+  assert.ok(all.body.items.every((t) => t.educationGoal));
   assert.equal((await api(enrolled, "GET", "/tracks/999999")).status, 404);
 });
 
