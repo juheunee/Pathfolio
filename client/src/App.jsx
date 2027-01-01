@@ -24,7 +24,9 @@ import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
 import Icon from './components/Icon.jsx';
+import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
+import ScreenSearch from './components/ScreenSearch.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
 import Tip from './components/Tip.jsx';
 
@@ -35,7 +37,8 @@ const titles = { '/': '홈', '/mypage': '마이페이지', '/roadmaps': '내 로
   '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
 const titleOf = path => titles[path] ?? (path.startsWith('/public/roadmaps') ? '공개 로드맵'
   : path.startsWith('/admin/roadmaps') ? '추천 로드맵 관리'
-  : path.startsWith('/community') ? '커뮤니티'
+  : /^\/community\/friends.*\/timetable\/?$/.test(path) ? '시간표' : path.startsWith('/community/friends') ? '친구'
+  : path.startsWith('/community') ? '게시판'
   : /^\/roadmaps\/[^/]+\/edit\/?$/.test(path) ? '로드맵 상세'
   : /^\/tracks\/[^/]+$/.test(path) ? '트랙 분석' : '페이지 없음');
 
@@ -60,9 +63,10 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
 
   return <>
     <header className="site-header">
-      <Link to={admin ? '/admin' : '/'} className="brand"><span aria-hidden="true">P</span> Pathfolio</Link>
+      <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
       {admin && <span>{profile.displayName}</span>}
       <div className="account">
+        <ScreenSearch role={profile.role} />
         {!admin && <Tip text="마이페이지"><NavLink to="/mypage" className="icon-button" aria-label="마이페이지"><Icon name="user" /></NavLink></Tip>}
         <button type="button" className="button secondary logout" onClick={() => {
           onLogout();
@@ -103,7 +107,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/mypage" element={admin ? <Navigate to="/admin" replace />
             : <MyPage profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin/roadmaps" replace />
-            : <MyRoadmaps alumni={profile.role === 'ALUMNI'} token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <MyRoadmaps profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={
             <RoadmapEditor key={path} admin={admin} isSample={profile.isSample} token={token} onUnauthenticated={onUnauthenticated}
               currentTerm={profile.gradeLevel && profile.currentTermCode ? { planYear: profile.gradeLevel, termCode: profile.currentTermCode } : null} />} />
@@ -123,7 +127,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/explore/departments" element={admin ? <Navigate to="/admin" replace />
             : <TrackExplore token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/compare" element={admin ? <Navigate to="/admin" replace />
-            : <TrackCompare token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <TrackCompare profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/:trackId" element={admin ? <Navigate to="/admin" replace />
             : <TrackDetail token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />

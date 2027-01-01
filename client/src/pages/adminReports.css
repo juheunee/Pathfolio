@@ -1,7 +1,3 @@
-.report-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
-.report-tabs button { font: inherit; font-weight: 700; padding: .7rem 1rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); }
-.report-tabs button:hover { background: var(--light); }
-.report-tabs button[aria-pressed=true] { color: var(--blue); border-color: var(--blue); }
 .report-item { overflow-wrap: anywhere; }
 .report-item .report-badges { display: flex; flex-wrap: wrap; gap: .4rem; }
 .report-item small { color: var(--muted); font-size: .84rem; }

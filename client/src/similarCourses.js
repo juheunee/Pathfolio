@@ -14,11 +14,15 @@ export function emptyText(data) {
     : '비슷한 학생들이 공통으로 들은 새 과목이 없어요.';
 }
 
-// "모바일소프트웨어 전공선택 · 3학년 권장" 처럼 내 트랙에서 어떻게 인정되는지. 인정 규칙이 없으면 빈 문자열
-export const recognitionText = recognitions => recognitions
-  .map(r => [r.track.name, CATEGORY_LABELS[r.category] ?? r.category].filter(Boolean).join(' ')
-    + (r.recommendedYear ? ` · ${r.recommendedYear}학년 권장` : ''))
-  .join(', ');
+// 내 트랙에서 어떻게 인정되는지. 두 트랙의 이수 구분이 같으면 "전공선택"만, 아니면 "전공필수(웹공학트랙)"처럼 트랙도 표시
+export const recognitionText = recognitions => recognitions.length > 1 && new Set(recognitions.map(r => r.category)).size === 1
+  ? CATEGORY_LABELS[recognitions[0].category]
+  : recognitions.map(r => `${CATEGORY_LABELS[r.category]}(${r.track.name})`).join(', ');
 
-// 대표 로드맵에 이미 담아서 뺀 과목 수 안내. 없으면 빈 문자열
-export const plannedText = count => (count ? `대표 로드맵에 이미 담은 ${count}과목은 뺐어요.` : '');
+// 권장 학년. 두 트랙이 다르면 낮은 학년부터 모두 표시하고, 없으면 빈 문자열
+export const gradeText = recognitions => [...new Set(recognitions.map(r => r.recommendedYear).filter(Boolean))]
+  .sort().map(year => year + '학년').join(', ');
+
+// 추천 기준 설명(제목의 풍선)
+export const basisText = ({ peerCount }) =>
+  `이수 과목이 비슷한 학생 ${peerCount}명이 많이 들은 과목 중, 아직 듣지도 계획하지도 않은 과목이에요. 수강 전에 개설 여부와 선수과목을 확인해 주세요.`;

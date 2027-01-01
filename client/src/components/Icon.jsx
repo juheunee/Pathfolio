@@ -17,6 +17,7 @@ const paths = {
   down: 'M12 4.5V19M5.5 12.5L12 19l6.5-6.5',
   pencil: 'M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19zM13 7.5l3.5 3.5',
   trash: 'M4.5 7h15M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
+  search: 'M4 10.5a6.5 6.5 0 1 0 13 0 6.5 6.5 0 1 0-13 0M15.2 15.2L20 20',
 };
 
 export default function Icon({ name }) {

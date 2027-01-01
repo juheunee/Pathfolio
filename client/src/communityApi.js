@@ -1,4 +1,5 @@
 import { apiRequest, getTracks, isRoadmapId } from './api.js';
+import { koreanTime } from './koreanTime.js';
 import { publicFilters, publicPage } from './publicRoadmaps.js';
 
 export function roadmapPath(selected, related, kind) {
@@ -37,19 +38,38 @@ export function roadmapReturn(from, query) {
   const params = feedParams(new URLSearchParams(from.search));
   return {
     back: '/community' + (params.size ? '?' + params : ''),
-    backLabel: '커뮤니티로 돌아가기',
+    backLabel: '게시판',
     backState: { scrollKey: from.key, trail: Array.isArray(from.trail) ? from.trail : [] },
   };
 }
 
 export const categories = {
-  ACADEMIC: '수강·학업', CAREER: '진로·취업', PROJECT: '프로젝트·스터디', CAMPUS: '학교생활', FREE: '자유게시판',
+  ACADEMIC: '수강/학업', CAREER: '진로/취업', PROJECT: '프로젝트/스터디', CAMPUS: '학교생활', FREE: '자유게시판',
 };
 
 export const reportReasons = { ABUSE: '욕설/비방', SPAM: '광고/도배', PRIVACY: '개인정보 노출', OTHER: '기타' };
 
 export const posts = '/community/posts';
 export const lengthOf = text => Array.from(text.trim()).length;
+
+export const date = new Intl.DateTimeFormat('ko-KR', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false,
+});
+const thisYearDate = new Intl.DateTimeFormat('ko-KR', {
+  month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+});
+
+// 글과 댓글의 작성 시각. 일주일 안이면 지난 시간, 그보다 오래된 올해 글은 연도 없이, 작년까지의 글은 연도까지 표시
+export function writtenAt(time, now = Date.now()) {
+  const minutes = Math.floor((now - Date.parse(time)) / 60000);
+  if (minutes < 1) return '방금 전';
+  if (minutes < 60) return minutes + '분 전';
+  if (minutes < 24 * 60) return Math.floor(minutes / 60) + '시간 전';
+  if (minutes < 7 * 24 * 60) return Math.floor(minutes / (24 * 60)) + '일 전';
+  const written = new Date(time);
+  return (written.getFullYear() === new Date(now).getFullYear() ? thisYearDate : date).format(written);
+}
+
 export const currentTrack = (profile, params) => params.get('trackId') ?? profile.actualPrimaryTrack?.id ?? 'all';
 export const mayEdit = item => item?.isMine === true && item.canEdit === true;
 export const mayDelete = item => item?.isMine === true && item.canDelete === true;
@@ -73,15 +93,15 @@ export function feedPath(params) {
 }
 
 function required(value, name, max) {
-  if (!value.trim() || lengthOf(value) > max) throw new Error(name + ' 입력 범위는 1~' + max + '자입니다.');
+  if (!value.trim() || lengthOf(value) > max) throw new Error(name + '은 1~' + max + '자로 입력해 주세요.');
   return value.trim();
 }
 
 export function postBody({ trackId, relatedTrackId, category, title, content, courseIds }, editing) {
-  if (!isRoadmapId(trackId)) throw new Error('게시할 트랙을 선택해 주세요.');
+  if (!isRoadmapId(trackId)) throw new Error('게시판을 선택해 주세요.');
   if (!Object.hasOwn(categories, category)) throw new Error('카테고리를 선택해 주세요.');
   if (relatedTrackId && (!isRoadmapId(relatedTrackId) || trackId === relatedTrackId))
-    throw new Error('관련 트랙은 게시 대상과 다르게 선택해 주세요.');
+    throw new Error('관련 트랙은 게시판과 다르게 선택해 주세요.');
   let validatedCourseIds;
   if (courseIds !== undefined) {
     if (!Array.isArray(courseIds)) throw new Error('관련 교과목 형식을 확인해 주세요.');
@@ -113,9 +133,9 @@ export const appealBody = content => ({ content: required(content, '소명', 500
 
 export const targetNames = { POST: '게시글', COMMENT: '댓글' };
 
-const deadline = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const deadline = koreanTime({ month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
-const until = time => deadline.format(new Date(time)) + '까지';
+const until = time => deadline(new Date(time)) + '까지';
 
 // 숨겨진 글 하나의 상태 문구
 export function hideText({ state, isAuto, appealUntil }) {

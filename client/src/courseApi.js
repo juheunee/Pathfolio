@@ -23,6 +23,10 @@ export function courseQuery(filters, cursor) {
 export const searchCourses = (auth, filters, cursor, signal) =>
   apiRequest('/courses?' + courseQuery(filters, cursor), { ...auth, signal });
 
+// 과목을 넣을 로드맵: 고른 로드맵, 없으면 대표 로드맵
+export const targetRoadmap = (items, id) =>
+  items?.find(m => m.id === id) ?? items?.find(m => m.isRepresentative) ?? items?.[0];
+
 export const canAdd = result => result?.allowed === true &&
   Array.isArray(result.blockingIssues) && !result.blockingIssues.length && Array.isArray(result.warnings);
 

@@ -6,7 +6,7 @@ const eligible = "a.status = 'ACTIVE' AND a.role IN ('STUDENT', 'ALUMNI')";
 const pair = `((f.requester_id = :viewer AND f.addressee_id = :target)
             OR (f.requester_id = :target AND f.addressee_id = :viewer))`;
 
-// 이름·소속의 공개 동의가 없으므로 검색과 목록 모두 같은 가명만 표시한다.
+// 초대 코드 확인과 수락 전 요청에는 항상 가명만 쓴다.
 const peer = (id) => ({ id: String(id), label: `사용자 ${id}` });
 
 export async function previewFriend(conn, viewer, target) {
@@ -65,6 +65,7 @@ const views = {
 export async function listFriends(conn, viewer, { view, cursor, limit }) {
   const { rows } = await conn.execute(
     `SELECT f.id AS "id", f.status AS "status", f.created_at AS "requestedAt", a.id AS "peerId",
+            ${view === "friends" ? 'a.display_name AS "displayName",' : ""}
             ${sharingColumns}
        FROM friendships f
        JOIN accounts a ON a.id = CASE WHEN f.requester_id = :viewer THEN f.addressee_id ELSE f.requester_id END
@@ -73,7 +74,9 @@ export async function listFriends(conn, viewer, { view, cursor, limit }) {
     { viewer, cursorId: cursor ?? null, take: limit + 1 },
   );
   const items = rows.slice(0, limit).map((r) => ({
-    id: String(r.id), user: peer(r.peerId), status: r.status, requestedAt: r.requestedAt,
+    id: String(r.id), status: r.status, requestedAt: r.requestedAt,
+    user: r.status === "ACCEPTED" && r.displayName?.trim()
+      ? { id: String(r.peerId), label: r.displayName.trim() } : peer(r.peerId),
     canAccept: view === "received", canReject: view === "received", canCancel: view === "sent",
     ...(view === "friends" && { timetableSharing: sharingState(r, viewer) }),
   }));
@@ -116,7 +119,7 @@ export async function listFriendRoadmaps(conn, viewer, friendId, { cursor, limit
             s.id AS "secondaryId", s.code AS "secondaryCode", s.name AS "secondaryName",
             j.id AS "jobId", j.name AS "jobName"
        FROM (SELECT a.id ${accepted}) peer
-       LEFT JOIN roadmaps r ON r.owner_id = peer.id AND r.visibility = 'FRIENDS'
+       LEFT JOIN roadmaps r ON r.owner_id = peer.id AND r.visibility IN ('PUBLIC', 'FRIENDS')
          AND (:cursorId IS NULL OR r.id < :cursorId)
        LEFT JOIN tracks p ON p.id = r.primary_track_id
        LEFT JOIN tracks s ON s.id = r.secondary_track_id

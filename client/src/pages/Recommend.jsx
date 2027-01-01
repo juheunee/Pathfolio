@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { combinationLabel } from '../trackInfo.js';
 import { clearSavedResult, getHollandQuestions, loadSavedResult, recommendationRequest, recommendTracks, saveResult, toggleKeyword } from '../hollandApi.js';
+import { rememberTracks } from '../newRoadmap.js';
 import './recommend.css';
 
 // S-04 홀랜드 검사, S-05 추천 결과(RECO-01). 공식 진단이 아니라 팀 매핑표(riasec-map-v4) 규칙으로 계산
@@ -116,6 +117,12 @@ export default function Recommend({ profile, token, onUnauthenticated }) {
       .catch(error => { if (active && error.status !== 401) setLoadError(error.message); });
     return () => { active = false; request.current?.abort(); };
   }, [token, onUnauthenticated]);
+
+  // 지금 보고 있는 추천 조합을 로드맵 만들기 창의 첫 선택으로 보관
+  useEffect(() => {
+    const pair = saved?.result.recommendation;
+    if (pair) rememberTracks(profile.id, pair.primaryTrack.id, pair.secondaryTrack.id);
+  }, [profile.id, saved]);
 
   const body = meta && recommendationRequest(form, meta.questions);
   const update = patch => setForm(f => ({ ...f, ...patch }));

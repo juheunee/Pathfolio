@@ -1,13 +1,32 @@
-.home-cards { margin-top: 1rem; }
-.home-cards > .panel { display: grid; gap: .5rem; align-content: start; }
-.home-cards .actions { justify-content: flex-start; }
-.home-cards b { color: var(--blue); }
-.home-cards small { color: var(--muted); font-size: .82rem; }
-/* 비슷한 학생 추천 카드는 길어서 한 줄 전체 폭, 과목은 넓으면 여러 칸 */
-.home-cards > .similar-courses { grid-column: 1 / -1; }
-.similar-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.similar-list li { display: grid; gap: .25rem; }
-.similar-meter { height: 6px; border-radius: 3px; background: #eef0f3; overflow: hidden; }
-.similar-meter span { display: block; height: 100%; background: var(--blue); }
-.goal-list { margin: .3rem 0 .6rem; padding-left: 1.2rem; display: grid; gap: .3rem; }
-.goal-list small { color: var(--muted, #667085); margin-right: .3rem; }
+/* 이름 옆 학년, 트랙은 큰 제목의 글자 아랫선에 맞춤 */
+.home-profile, .home-records { align-self: flex-end; padding-bottom: .35rem; }
+.home-profile { color: var(--muted); }
+.home-records { margin-left: auto; font-size: .9rem; }
+.home-card { display: flex; flex-direction: column; gap: .75rem; }
+.home-card.panel > :not(:first-child) { margin-top: 0; }
+.home-card small { color: var(--muted); font-size: .82rem; }
+.home-card h3 { font-size: 1.1rem; }
+.home-card .muted { margin-top: .15rem; }
+/* 옆 카드와 높이가 달라도 버튼은 카드 맨 아래에 맞춤 */
+.home-card.panel > .actions { justify-content: flex-start; margin-top: auto; }
+.home-credits { display: grid; gap: .5rem; }
+.home-credits > div:first-child, .home-map-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.home-credits b { color: var(--blue); }
+/* 숫자 링크의 누르는 영역을 카드 전체로 넓힘 */
+.home-numbers .panel { position: relative; }
+.home-numbers .panel:hover { border-color: var(--blue); }
+.home-numbers h2 { font-size: .95rem; color: var(--muted); }
+.home-numbers a { display: block; width: fit-content; color: var(--blue); font-size: 1.45rem; font-weight: 800; text-decoration: none; }
+.home-numbers a::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.home-numbers a small { display: inline; color: var(--muted); font-size: .9rem; font-weight: 400; }
+.home-numbers .tip-anchor { position: relative; z-index: 1; }
+.similar-table td { font-variant-numeric: tabular-nums; }
+.similar-count { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
+.similar-count .credit-bar { flex: none; width: 5rem; }
+.goal-list, .home-cases { list-style: none; margin: 0; padding: 0; }
+.goal-list li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .5rem; padding: .5rem 0; }
+.goal-list li + li, .home-cases li + li { border-top: 1px solid var(--border); }
+.goal-list span { color: var(--muted); }
+.home-cases li { padding: .6rem 0; }
+.home-cases a { font-weight: 700; text-decoration: none; }
+.home-cases a:hover { text-decoration: underline; }

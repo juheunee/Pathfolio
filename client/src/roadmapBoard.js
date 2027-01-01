@@ -57,15 +57,15 @@ export function summarizeTerm(term, records = null, currentTerm = null) {
 }
 
 export function termSummaryText(summary, incomplete = false) {
-  if (incomplete) return `카드 ${summary.totalCount}개 · 합계 확인 필요`;
+  if (incomplete) return `카드 ${summary.totalCount}개, 합계 확인 필요`;
   if (summary.totalCount === 0) return '';
   const parts = [];
   if (summary.courseCount > 0) {
     const creditText = summary.credits === null ? '학점 확인 필요' : `${summary.credits}학점`;
-    parts.push(`교과 ${summary.courseCount}과목 · ${creditText}`);
+    parts.push(`교과 ${summary.courseCount}과목, ${creditText}`);
   }
   if (summary.activityCount > 0) parts.push(`기타 활동 ${summary.activityCount}개`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export function summarizeYear(columns, records = null, currentTerm = null) {

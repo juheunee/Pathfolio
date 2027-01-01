@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import oracledb from "oracledb";
 import { loadAcademicData } from "./academic-data.js";
+import { seedCommunity } from "./community-sample.js";
 import { seedTimetables } from "./timetable-sample.js";
 import { ALT_JOB_BY_TRACK, buildDummyStudents, JOB_BY_TRACK } from "./dummy-students.js";
 
@@ -22,7 +23,7 @@ const COLLEGE_BY_DEPARTMENT = {
 // 자식 테이블부터 삭제하는 순서
 const TABLES = [
   "timetable_enrollments", "timetables", "section_times", "course_sections",
-  "community_reports", "community_comments", "community_posts",
+  "community_reports", "community_hides", "community_post_courses", "community_comments", "community_posts",
   "academic_events", "friendships", "roadmap_import_events", "milestones", "roadmap_items", "roadmap_terms", "roadmaps",
   "semester_reflections", "extracurricular_records", "academic_records", "accounts", "jobs", "academic_programs",
   "extracurricular_programs", "extracurricular_categories", "graduation_requirements",
@@ -497,6 +498,7 @@ try {
   }
 
   await seedTimetables(conn);
+  await seedCommunity({ conn, insert, insertMany, account, track, course, authors: dummy.accounts });
   // 넣은 시드의 지문 기록. 데이터와 함께 커밋해 실패한 시드가 넣은 것으로 남지 않게 함
   await conn.execute("DELETE FROM schema_migrations WHERE name LIKE 'seed:%'");
   await conn.execute("INSERT INTO schema_migrations (name) VALUES (:name)", [seedName]);

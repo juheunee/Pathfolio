@@ -80,6 +80,32 @@ const create = (user) => api(user, "POST", "/roadmaps", {
 }, 201);
 const empty = { items: [], nextCursor: null };
 
+test("친구 전용 이름은 시간표와 무관하고 커뮤니티 글·댓글은 친구에게도 익명이다", async () => {
+  const a = await account(), b = await account();
+  const id = await request(a, b);
+  await decide(b, id);
+  const friend = async () => (await api(b, "GET", "/me/friends")).items.find(r => r.id === id);
+  const [track] = await query('SELECT name AS "name" FROM tracks WHERE id = :1', [tracks[0].id]);
+  await inTransaction(conn => conn.execute(
+    "UPDATE accounts SET actual_primary_track_id = :track WHERE id = :id", { track: tracks[0].id, id: a.id }));
+  const row = await friend();
+  assert.equal(row.timetableSharing.canView, false);
+  assert.deepEqual(row.user, { id: a.id, label: "테스트" });
+  const [course] = await query('SELECT id AS "id" FROM courses FETCH FIRST 1 ROW ONLY');
+  const post = await api(a, "POST", "/community/posts", {
+    trackId: String(tracks[0].id), category: "ACADEMIC", title: "학기 계획", content: "과목 추천", courseIds: [String(course.id)],
+  }, 201);
+  const path = "/community/posts/" + post.id;
+  await api(a, "POST", path + "/comments", { content: "추가 질문" }, 201);
+  const detail = await api(b, "GET", path);
+  assert.equal(detail.courseTags.length, 1);
+  const anonymous = { displayName: "익명", affiliation: track.name };
+  assert.deepEqual(detail.author, anonymous);
+  assert.deepEqual((await api(b, "GET", path + "/comments")).items[0].author, anonymous);
+  await inTransaction(conn => conn.execute("UPDATE accounts SET display_name = '   ' WHERE id = :1", [a.id]));
+  assert.deepEqual((await friend()).user, { id: a.id, label: "사용자 " + a.id });
+});
+
 test("관계 당사자와 수락 상태, 활성 계정, 요청 형식을 매번 확인한다", async () => {
   const a = await account(), b = await account(), c = await account();
   const old = await request(a, b);
@@ -112,7 +138,10 @@ test("양방향 상대방만 조회하고 시간표 동의와 무관하게 최�
   const own = await create(b);
   assert.deepEqual(await page(b, id), empty);
   assert.equal((await page(a, id)).items[0].id, own.id);
+  await api(b, "PATCH", `/roadmaps/${own.id}/visibility`, { visibility: "PUBLIC", showEmail: true });
+  assert.deepEqual((await page(a, id)).items.map((r) => [r.id, r.visibility]), [[own.id, "PUBLIC"]]);
   const first = await create(a), last = await create(a);
+  await api(a, "PATCH", `/roadmaps/${first.id}/visibility`, { visibility: "PUBLIC", showName: true });
   const relation = (await api(b, "GET", "/me/friends")).items.find((x) => x.user.id === a.id);
   assert.equal(relation.id, id);
   const result = await page(b, relation.id, "?limit=1");
@@ -124,6 +153,7 @@ test("양방향 상대방만 조회하고 시간표 동의와 무관하게 최�
   await create(a);
   const next = await page(b, id, "?limit=1&cursor=" + result.nextCursor);
   assert.deepEqual(next.items.map((r) => r.id), [first.id]);
+  assert.equal(next.items[0].visibility, "PUBLIC");
   assert.equal(next.nextCursor, null);
   assert.deepEqual(await page(b, id, "?cursor=" + first.id), empty);
   for (const enabled of [true, false]) {
@@ -145,13 +175,14 @@ test("공개 범위 변경과 친구 삭제·재수락 시 목록과 상세 및 
   const detail = "/shared/roadmaps/" + source.id;
   assert.equal((await page(b, id)).items[0].id, source.id);
   assert.equal((await api(b, "GET", detail)).id, source.id);
-  for (const visibility of ["PRIVATE", "PUBLIC", "ANONYMOUS", "FRIENDS"]) {
+  for (const visibility of ["PRIVATE", "FRIENDS", "PUBLIC", "FRIENDS", "ANONYMOUS", "FRIENDS", "PRIVATE", "PUBLIC", "PRIVATE", "ANONYMOUS", "FRIENDS"]) {
     await api(a, "PATCH", `/roadmaps/${source.id}/visibility`, {
       visibility, showName: visibility === "PUBLIC",
     });
     const list = await page(b, id);
-    if (visibility === "FRIENDS") assert.equal(list.items[0].id, source.id);
-    else assert.deepEqual(list, empty);
+    if (["PUBLIC", "FRIENDS"].includes(visibility)) {
+      assert.deepEqual(list.items.map((r) => [r.id, r.visibility]), [[source.id, visibility]]);
+    } else assert.deepEqual(list, empty);
     const shared = await api(b, "GET", detail, undefined, visibility === "PRIVATE" ? 404 : 200);
     if (visibility === "ANONYMOUS") {
       assert.equal(shared.author.displayName, null);

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { friendError, listFriends, sharingSummary } from '../friendsApi.js';
+import { friendError, listFriends, refreshOnFocus, sharingSummary } from '../friendsApi.js';
+import { friendLabel } from '../friendRoadmaps.js';
 import { loadTimetable } from '../timetableApi.js';
-import { commonGaps, comparisonView, days, duration, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
+import { commonGaps, comparisonView, days, duration, lessonInfo, overlayBlocks, range, sessions, sharedCourses, windowRule } from '../timetable.js';
 import WeekGrid from '../components/WeekGrid.jsx';
 import './friends.css';
 import './timetable.css';
@@ -15,7 +16,7 @@ const missing = {
   EMPTY: '등록된 수업이 없어요.',
 };
 
-function FriendPicker({ auth, id, access, onPeerLabel }) {
+function FriendPicker({ auth, id, access, onPeerLabel, selectedLabel }) {
   const navigate = useNavigate();
   const [page, setPage] = useState({ items: [] });
   const [cursor, setCursor] = useState(null);
@@ -27,14 +28,20 @@ function FriendPicker({ auth, id, access, onPeerLabel }) {
     const { signal } = controller;
     listFriends({ token, onUnauthenticated, signal }, 'friends', cursor).then(data => {
       if (!signal.aborted) setPage(old => ({ ...data, items: [...old.items, ...data.items] }));
-    }).catch(e => { if (!signal.aborted) setError(friendError(e)); });
+    }).catch(e => {
+      if (signal.aborted) return;
+      setPage({ items: [] });
+      setError(friendError(e));
+    });
     return () => controller.abort();
   }, [token, onUnauthenticated, cursor]);
 
   const currentPeer = id ? page.items.find(item => item.id === id) : null;
+  // 두 번째 페이지 이후에서 선택한 친구도 관계 확인이 끝난 경우에만 표시한다.
+  const label = currentPeer?.user.label ?? (access && page.nextCursor ? selectedLabel : null);
   useEffect(() => {
-    onPeerLabel?.(currentPeer?.user.label ?? '');
-  }, [currentPeer?.user.label, onPeerLabel]);
+    onPeerLabel(label ?? '');
+  }, [label, onPeerLabel]);
 
   return <div className="tt-picker">
     <select aria-label="시간표 선택" value={id ?? ''} onChange={e => {
@@ -42,7 +49,7 @@ function FriendPicker({ auth, id, access, onPeerLabel }) {
       navigate(home + (next ? '/' + next : '') + '/timetable');
     }}>
       <option value="">내 시간표</option>
-      {id && !currentPeer && <option value={id}>선택한 친구</option>}
+      {id && !currentPeer && <option value={id}>{label || '선택한 친구'}</option>}
       {page.items.map(item => {
         const status = item.id === id ? access : item.timetableSharing;
         return <option key={item.id} value={item.id}>
@@ -58,9 +65,8 @@ function FriendPicker({ auth, id, access, onPeerLabel }) {
   </div>;
 }
 
-function GapBanner({ result, courses, selected, choose, onJump }) {
+function GapBanner({ result, selected, choose, onJump }) {
   const best = result?.longest;
-  const sameSectionCount = courses.filter(c => c.sameSection).length;
   return <section className="tt-gap-strip" aria-label="공통 공강 요약">
     <div className="tt-gap-main">
       <span className="tt-gap-kicker">가장 긴 공통 공강</span>
@@ -70,12 +76,10 @@ function GapBanner({ result, courses, selected, choose, onJump }) {
           <strong>{days[best.day - 1]}요일 {range(best)}</strong>
           <span className="tt-gap-duration">{duration(best.length)}</span>
         </button>
-        <span className="tt-gap-meta">총 {result.gaps.length}개 구간 · 수업이 없는 시간 기준</span>
-      </div> : <p className="tt-gap-empty">월–금 {range(windowRule)}에 30분 이상 공통 공강이 없어요.</p>)
+      </div> : <p className="tt-gap-empty">월~금 {range(windowRule)}에 30분 이상 공통 공강이 없어요.</p>)
         : <p className="tt-gap-empty">두 시간표의 수업 정보가 모두 확인되어야 공통 공강을 계산할 수 있어요.</p>}
     </div>
     <div className="tt-gap-side">
-      <span className="tt-stat-pill">같은 과목 <b>{courses.length}</b>개{sameSectionCount > 0 && ` (같은 분반 ${sameSectionCount}개)`}</span>
       {result && <button type="button" className="tt-jump" onClick={onJump}>요일별 공강 ↓</button>}
     </div>
   </section>;
@@ -105,11 +109,11 @@ function Summary({ result, courses, selected, choose }) {
         })}
       </div> : <p className="tt-empty-note">선택한 범위에서 30분 이상 함께 수업이 없는 시간이 없어요.</p>)
         : <p className="tt-empty-note">두 사람의 수업 정보가 모두 확인되어야 공통 공강을 계산할 수 있어요.</p>}
-      <p className="tt-basis">월–금 {range(windowRule)} · {windowRule.minimum}분 이상 · 수업이 없는 시간 기준이며 개인 일정은 포함되지 않아요.</p>
+      <p className="tt-basis">월~금 {range(windowRule)} 중 {windowRule.minimum}분 이상 함께 수업이 없는 시간이에요. 개인 일정은 빠져 있어요.</p>
     </section>
     <section className="tt-shared">
       <div className="tt-panel-head">
-        <h2>확인된 같은 과목</h2>
+        <h2>같은 과목</h2>
         <span className="tt-panel-count">{courses.length}개</span>
       </div>
       {courses.length > 0 ? <ul className="tt-shared-list">
@@ -120,12 +124,16 @@ function Summary({ result, courses, selected, choose }) {
               {sameSection ? '함께 듣는 수업' : '다른 분반'}
             </span>
           </div>
-          <p>{sameSection ? `${item.courseCode} · ${item.sectionNo}분반`
-            : `${item.courseCode} · 나 ${item.sectionNo}분반 / 친구 ${other.sectionNo}분반`}</p>
+          <CourseInfo item={item} other={sameSection ? null : other} />
         </li>)}
       </ul> : <p className="tt-empty-note">함께 수강 중인 같은 과목이 없어요.</p>}
     </section>
   </aside>;
+}
+
+function CourseInfo({ item, other }) {
+  const { text } = lessonInfo(item, other);
+  return text && <p>{text}</p>;
 }
 
 export function Board({ mine, friend, access, result, view, setView, peerLabel }) {
@@ -135,7 +143,7 @@ export function Board({ mine, friend, access, result, view, setView, peerLabel }
   const wrap = useRef(null);
   const comparing = mode === 'overlay' || mode === 'side';
   const courses = comparing ? sharedCourses(mine.items, friend.items) : [];
-  const friendTitle = peerLabel ? `${peerLabel} 시간표` : labels.friend;
+  const friendTitle = peerLabel ? `${peerLabel}님의 시간표` : labels.friend;
   const visible = [
     { key: 'mine', title: labels.mine, count: mine?.items?.length ?? 0, table: mine, ...sessions(mine, '나') },
     { key: 'friend', title: friendTitle, count: friend?.items?.length ?? 0, table: friend, ...sessions(friend, '친구') },
@@ -161,7 +169,7 @@ export function Board({ mine, friend, access, result, view, setView, peerLabel }
       </div> : <h2 className="tt-single-heading">{mode === 'friend' ? friendTitle : labels[mode]}</h2>}
       <div className="tt-key" aria-label="시간표 범례">
         {mode !== 'friend' && <span className="mine">내 수업</span>}
-        {mode !== 'mine' && <span className="peer">친구 수업</span>}
+        {mode !== 'mine' && <span className="peer">{peerLabel ? peerLabel + '님의 수업' : '친구 수업'}</span>}
         {hasTogether && <span className="together">함께 듣는 수업 (같은 분반)</span>}
         {comparing && result && <span className="free">공통 공강</span>}
       </div>
@@ -171,7 +179,7 @@ export function Board({ mine, friend, access, result, view, setView, peerLabel }
       const reason = missing[g.table.coverage] ?? (!g.valid ? missing.PARTIAL : null);
       return reason && <p className="tt-note" key={g.key}>{g.title} · {reason}</p>;
     })}
-    {comparing && <GapBanner result={result} courses={courses} selected={selected} choose={choose}
+    {comparing && <GapBanner result={result} selected={selected} choose={choose}
       onJump={() => wrap.current?.querySelector('.tt-summary')?.scrollIntoView({ behavior: 'smooth' })} />}
     <div className={'tt-content' + (comparing ? ' compare' : '') + (mode === 'side' ? ' is-side' : '')}>
       {visible.some(g => g.blocks.length) ? <WeekGrid key={mode} groups={groups} gaps={comparing ? result?.gaps ?? [] : []}
@@ -183,7 +191,7 @@ export function Board({ mine, friend, access, result, view, setView, peerLabel }
   </div>;
 }
 
-export default function Timetable({ auth }) {
+export default function Timetable({ auth, viewerId, selection, onSelect }) {
   const { friendshipId: id } = useParams();
   const { token, onUnauthenticated } = auth;
   const [view, setView] = useState(null);
@@ -207,29 +215,23 @@ export default function Timetable({ auth }) {
         }
       } catch (e) {
         if (signal.aborted) return;
+        onSelect?.(null);
         setView(null);
         setData(e.status === 404 || e.status === 403 ? { unavailable: true } : { error: friendError(e) });
       }
     }
-    let timer;
-    function recheck() {
-      clearTimeout(timer);
+    // 내 시간표의 선택 목록에도 친구 이름이 있으므로 모든 화면에서 함께 폐기한다.
+    const unsubscribe = refreshOnFocus(window, read, () => {
       controller?.abort();
+      setPeerLabel('');
       setData(null);
-      if (!document.hidden) timer = setTimeout(read, 60);
-    }
-    read();
-    if (id) {
-      window.addEventListener('focus', recheck);
-      document.addEventListener('visibilitychange', recheck);
-    }
+    });
+    if (!document.hidden) read();
     return () => {
-      clearTimeout(timer);
-      controller.abort();
-      window.removeEventListener('focus', recheck);
-      document.removeEventListener('visibilitychange', recheck);
+      unsubscribe();
+      controller?.abort();
     };
-  }, [token, onUnauthenticated, id, attempt]);
+  }, [token, onUnauthenticated, id, attempt, onSelect]);
 
   const access = data?.access;
   const summary = access ? sharingSummary(access) : null;
@@ -242,13 +244,14 @@ export default function Timetable({ auth }) {
           <span className="tt-term-pill">2026학년도 2학기</span>
         </div>
       </div>
-      <FriendPicker auth={auth} id={id} access={access} onPeerLabel={setPeerLabel} />
+      {data && !data.unavailable && !data.error &&
+        <FriendPicker auth={auth} id={id} access={access} onPeerLabel={setPeerLabel}
+          selectedLabel={friendLabel(selection, viewerId, id)} />}
     </header>
     {access && summary && <div className="tt-status">
       <div className="tt-status-main">
         {peerLabel && <strong className="tt-peer-name">{peerLabel}</strong>}
         <span className={'friend-state ' + summary.key}>{summary.badge}</span>
-        <span className="tt-status-detail">{summary.mineLabel} · {summary.peerLabel}</span>
       </div>
       <Link className="cm-link tt-status-link" to={home}>공유 설정</Link>
     </div>}

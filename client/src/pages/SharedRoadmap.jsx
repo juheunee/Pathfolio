@@ -1,44 +1,44 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRoadmaps, isRoadmapId } from '../api.js';
-import { authorTypes, publicError, recommendLabel, sharedRoadmap, unavailable, watchSharedRoadmap, visibilityLabels } from '../publicRoadmaps.js';
+import { koreanTime } from '../koreanTime.js';
+import { isFriendMapVisibility } from '../friendRoadmaps.js';
+import { authorTypes, publicError, sharedRoadmap, unavailable, visibilityLabels, watchSharedRoadmap } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import RecommendButton from '../components/RecommendButton.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
+const updatedTime = koreanTime({ hour: '2-digit', minute: '2-digit' });
 
-export function MapInfo({ map, detail = false, compact = false }) {
+// 공개, 친구, 커뮤니티 목록의 카드와 상세 위쪽에 표시하는 로드맵 요약. showTime 은 친구 목록(공개 범위와 수정 시각 표시)
+export function MapInfo({ map, detail = false, compact = false, showTime = false }) {
   const { author, visibility } = map;
   const date = new Date(map.updatedAt ?? NaN);
-  const showTime = !detail && visibility === 'FRIENDS';
+  const name = visibility === 'ANONYMOUS' ? '익명' : author?.displayName;
   return <>
     <div className="actions public-author">
-      {author && !(compact && map.isRecommended && author.type === 'ADMIN') &&
-        <span className="badge">{authorTypes[author.type] ?? '작성자'}</span>}
-      {map.isRecommended && <span className="badge amber">{recommendLabel(map)}</span>}
-      {!compact && author?.displayName && <span className="public-name">{author.displayName}</span>}
+      {author && <span className="badge">{authorTypes[author.type] ?? '작성자'}</span>}
+      {map.isRecommended && <span className="badge amber">추천</span>}
+      {!compact && name && <span className="public-name">{name}</span>}
       {detail && author?.email && <a href={'mailto:' + author.email}>{author.email}</a>}
-      {!compact && <span>{visibilityLabels[visibility]}</span>}
+      {showTime && <span>{visibilityLabels[visibility]}</span>}
     </div>
     {!detail && <h3>{map.title}</h3>}
-    {(!compact || map.job?.name) && <p className="public-job">{map.job?.name || '희망 직무 미설정'}</p>}
-    <div className="public-tracks">
-      <span>1트랙 <b>{map.primaryTrack?.name || '정보 없음'}</b></span>
-      {(!compact || map.secondaryTrack) && <span>2트랙 <b>{map.secondaryTrack?.name || '정보 없음'}</b></span>}
-    </div>
-    {(detail || compact) && map.isRecommended && map.recommendationNote && <p className="callout">{map.recommendationNote}</p>}
-    {!compact && <div className="split public-meta">
-      {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
+    {map.job?.name && <p className="public-job">{map.job.name}</p>}
+    <p className="public-tracks">{[map.primaryTrack, map.secondaryTrack].map(t => t?.name).filter(Boolean).join(', ')}</p>
+    {map.isRecommended && map.recommendationNote && <p className="public-note">{map.recommendationNote}</p>}
+    {!compact && <div className="public-meta">
       {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')}
-        {showTime && ' ' + date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })} 수정</time>}
+        {showTime && ' ' + updatedTime(date)} 수정</time>}
+      {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
     </div>}
   </>;
 }
 
 // canImport 가 false 면 가져오기 없이 내용만 표시(관리자의 추천 전 확인). admin 이면 제목 옆에 추천 버튼 표시
-export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵 목록', canImport = true, admin, friendsOnly = false }) {
+export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, back, backState, backLabel = '공개 로드맵', canImport = true, admin, friendsOnly = false }) {
   const [map, setMap] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -96,20 +96,18 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
   }, [id, token, onUnauthenticated, attempt, admin]);
 
   // 친구 목록에서 익명으로 바뀐 원본을 작성자와 연결하지 않는다.
-  if (friendsOnly && map && map.visibility !== 'FRIENDS') {
+  if (friendsOnly && map && !isFriendMapVisibility(map.visibility)) {
     return <div className="public-explore">
-      <Link to={back} state={backState}>← {backLabel}</Link>
+      <Link className="cm-back" to={back} state={backState}>← {backLabel}</Link>
       <p role="alert">{unavailable}</p>
     </div>;
   }
 
-  const publicDetail = !admin && !friendsOnly;
-  const importButton = maps && !maps.some(m => m.id === id) && <button className="button"
-    onClick={() => setSelection({})}>{publicDetail ? '로드맵 전체 가져오기' : '내 로드맵으로 가져오기'}</button>;
+  const mine = maps?.some(m => m.id === id);
 
-  return <div className={publicDetail ? 'public-explore public-read' : 'public-explore'}>
-    {!admin && <Link to={back} state={backState}>← {backLabel}</Link>}
-    <PageTitle title={map?.title || '공개 로드맵 상세'}>{admin
+  return <div className={admin ? 'public-explore' : 'public-explore public-read'}>
+    {!admin && <Link className="cm-back" to={back} state={backState}>← {backLabel}</Link>}
+    <PageTitle title={map?.title || '로드맵'}>{admin
       ? <div className="title-actions">
         {map && <RecommendButton primary map={map} auth={{ token, onUnauthenticated }} saved={(result, message) => {
           setMap(prev => prev && { ...prev, isRecommended: result.isRecommended, recommendationNote: result.recommendationNote });
@@ -117,21 +115,19 @@ export default function SharedRoadmap({ id, auth: { token, onUnauthenticated }, 
         }} />}
         <Link to={back} className="button secondary">{backLabel}</Link>
       </div>
-      : <span className="badge">읽기 전용</span>}
-      {publicDetail && map && !error && importButton}
+      : map && !error && maps && (mine ? <Link className="button secondary" to={'/roadmaps/' + id + '/edit'}>편집</Link>
+        : <button className="button" onClick={() => setSelection({})}>로드맵 전체 가져오기</button>)}
     </PageTitle>
     {notice && <p role="status" className="callout">{notice}</p>}
     {error ? <section className="panel" role="alert"><p>{error}</p>
       {error !== unavailable && <button className="button secondary" onClick={() => {
         setError(''); setAttempt(n => n + 1);
       }}>다시 시도</button>}
-    </section> : !map ? <p role="status">계획을 불러오는 중입니다.</p> : <>
+    </section> : !map ? <p role="status">불러오는 중…</p> : <>
       <section className="panel shared-summary"><MapInfo map={map} detail /></section>
-      {listError && <p role="alert">내 로드맵 목록을 불러오지 못했습니다. <button className="button secondary"
-        onClick={() => { setListError(false); setListRetry(n => n + 1); }}>다시 조회</button></p>}
-      {!publicDetail && importButton && <div className="actions">{importButton}</div>}
-      {publicDetail && importButton && <p className="public-import-hint">전체는 비공개로 복사됩니다. 한 장만 가져오려면 학기별 카드를 선택하세요.</p>}
-      <RoadmapBoard terms={map.terms} {...(canImport ? { onInspect: setSelection } : { token, onUnauthenticated })} />
+      {listError && <p role="alert">내 로드맵 목록을 불러오지 못했어요. <button className="button secondary"
+        onClick={() => { setListError(false); setListRetry(n => n + 1); }}>다시 시도</button></p>}
+      <RoadmapBoard terms={map.terms} {...(canImport ? { onInspect: setSelection, hint: maps && !mine && '과목이나 활동을 누르면 하나만 가져올 수 있어요.' } : { token, onUnauthenticated })} />
       {selection && <ImportDialog {...{ map, maps, selection, refresh }} auth={{ token, onUnauthenticated }} onClose={closeImport} />}
       <CareerTimeline goals={map.milestones} />
     </>}

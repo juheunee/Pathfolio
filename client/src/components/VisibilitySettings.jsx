@@ -54,7 +54,7 @@ export default function VisibilitySettings({ roadmap, auth, update }) {
       setSaved(false);
       setError('');
     }}>공개 설정</button>
-    {saved && !draft && <small role="status">공개 설정 저장 완료</small>}
+    {saved && !draft && <small role="status">공개 범위 변경 완료</small>}
     {draft && <SharingDialog busy={busy} onClose={close}>
       <h2 id="sharing-title">공개 범위 설정</h2>
       <strong>{roadmap.title}</strong>

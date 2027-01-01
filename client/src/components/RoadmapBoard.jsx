@@ -118,6 +118,7 @@ export default function RoadmapBoard({
   roadmapId, terms, token, onUnauthenticated, refresh, refreshGraduationSimulation,
   openPlan, onInspect, notice: planNotice, unchosen, admin = false, currentTerm = null,
   focusTerm = null, records: providedRecords,
+  hint = '계획 학점은 취득 학점에 포함되지 않습니다.',
 }) {
   const ownBoard = Boolean(roadmapId && !admin && !onInspect);
   const { history, loading: historyLoading, notice: historyNotice } = useCourseHistory(
@@ -235,7 +236,7 @@ export default function RoadmapBoard({
     <div className="roadmap-board-header">
       <div className="split">
         <h2>학기별 계획</h2>
-        <p>계획 학점은 취득 학점에 포함되지 않습니다.</p>
+        {hint && <p>{hint}</p>}
       </div>
       {!historyLoading && <div className="board-toolbar split">
         <div className="year-nav" role="group" aria-label="학년 바로가기">

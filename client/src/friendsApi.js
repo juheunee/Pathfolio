@@ -45,30 +45,25 @@ export function sharing(auth, id, enabled) {
 
 export function comparison(state) {
   if (state.canCompare) return '시간표 비교 가능';
-  if (state.sharedByFriend && state.sharingWithFriend) return '현재 시간표를 비교할 수 없어요.';
+  if (state.sharedByFriend && state.sharingWithFriend) return '지금은 시간표를 비교할 수 없어요.';
   if (state.sharedByFriend) return '내 시간표도 공유하면 비교할 수 있어요.';
-  if (state.sharingWithFriend) return '상대방의 시간표 공유가 필요해요.';
+  if (state.sharingWithFriend) return '친구가 시간표를 공유하면 비교할 수 있어요.';
   return '서로 시간표를 공유하면 비교할 수 있어요.';
 }
 
 export function sharingSummary(state) {
   const mine = Boolean(state?.sharingWithFriend);
   const peer = Boolean(state?.sharedByFriend);
-  const canView = state?.canView === true;
   const canCompare = state?.canCompare === true;
   const key = mine && peer ? (canCompare ? 'mutual' : 'unavailable')
     : mine ? 'mineOnly' : peer ? 'friendOnly' : 'none';
-  const badge = key === 'mutual' ? '서로 공유 중'
-    : key === 'unavailable' ? '비교 불가'
-    : key === 'mineOnly' ? '나만 공유 중'
-    : key === 'friendOnly' ? '친구만 공유 중'
-    : '서로 비공개';
+  const badge = mine && peer ? '시간표 서로 공유 중'
+    : key === 'mineOnly' ? '내 시간표만 공유 중'
+    : key === 'friendOnly' ? '친구 시간표만 공유 중'
+    : '시간표 비공개';
   return {
     key,
     badge,
-    mineLabel: mine ? '내 시간표 공유 중' : '내 시간표 비공개',
-    peerLabel: peer ? '친구 시간표 공유 중' : '친구 시간표 비공개',
-    accessLabel: canCompare ? '시간표 비교 가능' : canView ? '친구 시간표 조회 가능' : '시간표 조회 불가',
     hint: comparison({ sharingWithFriend: mine, sharedByFriend: peer, canCompare }),
   };
 }
@@ -77,6 +72,10 @@ export function countLabel(list) {
   if (!list || list.loading || list.error || !list.items?.length) return '';
   return list.nextCursor ? list.items.length + '+' : String(list.items.length);
 }
+
+// 새로 받은 전체 목록에 없을 때만 끝난 관계로 판단. 다음 페이지가 남았으면 서버가 처리할 때 확인
+export const friendGone = (list, id) => Boolean(list) && !list.loading && !list.error && !list.nextCursor
+  && !list.items.some(row => row.id === id);
 
 export function friendError(error, invite = false) {
   if (error.status === 401) return '로그인이 만료됐어요. 다시 로그인해 주세요.';

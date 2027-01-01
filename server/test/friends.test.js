@@ -1,6 +1,7 @@
 // 시드의 수락 쌍은 건드리지 않는다. 재학생·졸업생 사이에 기존 행이 있으면 쓰기 전에 중단한다.
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { listFriends } from "../src/friend-store.js";
 import { randomUUID } from "node:crypto";
 import { signToken } from "../src/auth.js";
 import { app } from "../src/app.js";
@@ -27,9 +28,21 @@ async function api(user, method, path, body, expected = 200) {
   return expected === null ? { status: res.status, data } : data;
 }
 
+test("친구 목록에 이름이 누락되면 가명으로 대체하고 요청 목록에서는 이름을 조회하지 않는다", async () => {
+  for (const view of ["friends", "received", "sent"]) {
+    const conn = { async execute(sql) {
+      assert.equal(sql.includes("a.display_name"), view === "friends");
+      return { rows: [{ id: 81, peerId: 12, status: view === "friends" ? "ACCEPTED" : "PENDING",
+        displayName: view === "friends" ? null : "표시 금지" }] };
+    } };
+    const page = await listFriends(conn, 1, { view, limit: 20 });
+    assert.deepEqual(page.items[0].user, { id: "12", label: "사용자 12" });
+  }
+});
+
 async function login(loginId) {
   const result = await api(null, "POST", "/auth/login", { loginId, password: process.env.DEMO_PASSWORD });
-  return { id: result.account.id, token: result.accessToken };
+  return { id: result.account.id, token: result.accessToken, name: result.account.displayName };
 }
 
 const pair = () => query(
@@ -101,8 +114,8 @@ test("요청 방향, 양쪽 목록, 거절 후 새 ID와 취소, 제3자 및 잘
   assert.ok(sent.canCancel && !sent.canAccept && !sent.canReject);
   assert.ok(!received.canCancel && received.canAccept && received.canReject);
   assert.ok(Date.parse(sent.requestedAt));
-  assert.equal(sent.user.id, b.id);
-  assert.equal(received.user.id, a.id);
+  assert.deepEqual(sent.user, { id: b.id, label: "사용자 " + b.id });
+  assert.deepEqual(received.user, { id: a.id, label: "사용자 " + a.id });
   assert.equal((await list(c, "received")).some((r) => r.id === id), false);
   assert.equal((await send(a, b, 409)).error.code, "ALREADY_EXISTS");
   assert.equal((await send(b, a, 409)).error.code, "STATE_CONFLICT");
@@ -187,10 +200,13 @@ test("AT-02 수락·재로그인·비공개 전환·삭제에 따라 상세와 �
   await remove(c, id, 404);
   assert.deepEqual(await pair(), [{ id: Number(id), status: "ACCEPTED" }]);
   b.token = (await login("demo-alumni")).token;
-  assert.equal((await preview(b, a)).relation, "FRIENDS");
+  const confirmed = await preview(b, a);
+  assert.equal(confirmed.relation, "FRIENDS");
+  assert.deepEqual(confirmed.user, { id: a.id, label: "사용자 " + a.id });
   await send(b, a, 409);
-  assert.equal((await list(a)).find((r) => r.id === id).user.id, b.id);
-  assert.equal((await list(b)).find((r) => r.id === id).user.id, a.id);
+  assert.ok(a.name && b.name && a.name !== b.name);
+  assert.deepEqual((await list(a)).find((r) => r.id === id).user, { id: b.id, label: b.name });
+  assert.deepEqual((await list(b)).find((r) => r.id === id).user, { id: a.id, label: a.name });
   const first = await api(a, "GET", "/me/friends?limit=1");
   assert.equal(first.items.length, 1);
   assert.equal(first.nextCursor, id);
@@ -209,7 +225,10 @@ test("AT-02 수락·재로그인·비공개 전환·삭제에 따라 상세와 �
   assert.deepEqual(await pair(), []);
   for (const user of [a, b]) assert.ok(!(await list(user)).some((r) => r.id === id));
   const again = await send(b, a);
+  assert.deepEqual((await list(a, "received")).find(r => r.id === again.id).user, { id: b.id, label: "사용자 " + b.id });
+  assert.deepEqual((await list(b, "sent")).find(r => r.id === again.id).user, { id: a.id, label: "사용자 " + a.id });
   await decide(a, again.id, "ACCEPTED");
+  assert.deepEqual((await list(a)).find(r => r.id === again.id).user, { id: b.id, label: b.name });
   await remove(a, again.id);
   assert.deepEqual(await pair(), []);
   assert.deepEqual(await records(), originalRecords);
@@ -264,7 +283,9 @@ test("AT-02 공개 범위 변경과 친구 삭제 후 실패한 가져오기는 
 
   for (const visibility of ["PUBLIC", "ANONYMOUS", "PUBLIC"]) {
     await set(visibility);
-    await api(viewer, "GET", detail);
+    const friendDetail = await api(viewer, "GET", detail);
+    assert.equal(friendDetail.author.displayName, visibility === "PUBLIC" ? owner.name : null);
+    assert.equal(friendDetail.author.email, null);
     const shared = await api(c, "GET", detail);
     assert.equal(shared.author.displayName, visibility === "PUBLIC" ? owner.name : null);
     assert.equal(shared.author.email, null);

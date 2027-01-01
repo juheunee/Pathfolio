@@ -27,8 +27,22 @@ button:not(:disabled) { cursor: pointer; }
 .account .icon-button { width: 2.6rem; height: 2.6rem; }
 .account .icon-button .icon { width: 28px; height: 28px; }
 .account .icon-button[aria-current] { background: var(--light); color: var(--blue); }
+/* 상단 화면 검색 */
+.screen-search { position: relative; width: min(320px, 34vw); }
+.screen-search > .icon { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.screen-search input { width: 100%; padding: .55rem .85rem .55rem 2.3rem; border: 1px solid var(--border); border-radius: 8px; background: #f7f9fc; }
+.screen-search input:focus { background: white; }
+.screen-search ul { position: absolute; z-index: 30; top: calc(100% + .35rem); left: 0; right: 0; margin: 0; padding: .3rem; list-style: none;
+  background: white; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 35, 70, .12); }
+.screen-search li { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; padding: .55rem .7rem; border-radius: 6px; cursor: pointer; }
+.screen-search li[aria-selected="true"] { background: #eef4fc; color: var(--blue); }
+.screen-search li small { color: var(--muted); }
+.screen-search .screen-search-empty { color: var(--muted); cursor: default; }
+@media (max-width: 720px) { .screen-search { display: none; } }
 .brand { color: inherit; text-decoration: none; font-size: 1.65rem; font-weight: 850; }
-.brand span { color: var(--blue); font-weight: 900; font-style: italic; }
+.logo { display: block; height: .91em; }
+/* 고대비 모드에서는 파란 P가 배경에 묻히지 않도록 글자색 사용 */
+@media (forced-colors: active) { .logo path { stroke: currentColor; } }
 .layout { display: grid; grid-template-columns: 205px minmax(0, 1fr); min-height: calc(100vh - 68px); }
 nav { display: grid; align-content: start; gap: .35rem; word-break: keep-all; padding: 1.25rem .65rem; background: white; border-right: 1px solid var(--border); }
 nav a, nav summary, .nav-disabled { display: flex; align-items: center; gap: .65rem; padding: .7rem; color: inherit; text-decoration: none; border-radius: 8px; border-left: 4px solid transparent; font-weight: 700; }
@@ -50,9 +64,16 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
-.login-panel form { display: grid; gap: .55rem; margin-top: 1rem; }
+.login-page { width: min(452px, 100%); margin-top: 11vh; gap: 1.75rem; }
+.login-page .logo { height: 2.75rem; justify-self: center; }
+.login-page .login-panel { padding: 1.6rem; word-break: keep-all; }
+.login-panel h1 { font-size: 1.4rem; }
+.login-panel .page-title { margin-bottom: 1.25rem; }
+.login-panel form { display: grid; gap: .4rem; }
 .login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
-.login-panel .button { margin-top: .5rem; }
+.login-panel input + label { margin-top: .6rem; }
+.login-panel .button { margin-top: .9rem; }
+.login-panel .login-note { margin-top: 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
 .form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
 .split { justify-content: space-between; }
@@ -120,6 +141,8 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .roadmap-summary h2 { font-size: 1.05rem; }
 /* 로드맵 이름 링크의 누르는 영역을 정보 전체로 넓힘 */
 .roadmap-summary a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+/* 카드 전체를 덮는 링크 위로 올려 마우스를 올리면 설명 표시 */
+.roadmap-summary .tip-anchor { position: relative; z-index: 1; }
 .roadmap-summary:hover { background: #f4f8fd; }
 .my-maps li { position: relative; }
 .my-maps .roadmap-summary > div:first-child { padding-right: 13rem; min-height: 2.2rem; }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
+import Logo from '../components/Logo.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 
 export default function Login({ signIn, notice }) {
@@ -31,10 +32,10 @@ export default function Login({ signIn, notice }) {
     }
   }
 
-  return <main className="login-main">
-    <PageTitle title="로그인" />
+  return <main className="login-main login-page">
+    <Logo />
     <section className="panel login-panel">
-      <p>사전 등록된 계정으로 로그인하세요.</p>
+      <PageTitle title="로그인" />
       {notice && <p className="callout" role="status">{notice}</p>}
       <form onSubmit={submit}>
         <label htmlFor="login-id">아이디</label>
@@ -48,6 +49,7 @@ export default function Login({ signIn, notice }) {
           {submitting ? '확인 중…' : '로그인'}
         </button>
       </form>
+      <p className="login-note">사전 등록된 계정만 이용할 수 있어요.</p>
     </section>
   </main>;
 }

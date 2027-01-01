@@ -53,7 +53,7 @@
 | GET | `/api/v1/me/friends` | 친구, 받은 요청, 보낸 요청 | 학생·졸업생 |
 | PATCH, DELETE | `/api/v1/friend-requests/{id}` | 수락·거절, 취소 | 학생·졸업생 |
 | DELETE | `/api/v1/friends/{id}` | 친구 삭제 | 학생·졸업생 |
-| GET | `/api/v1/friends/{id}/roadmaps` | 친구 공개 로드맵 목록 | 수락된 친구 |
+| GET | `/api/v1/friends/{id}/roadmaps` | 친구의 전체 공개·친구 공개 로드맵 목록 | 수락된 친구 |
 | GET | `/api/v1/me/timetable` | 현재 시연 학기 내 시간표 | 학생·졸업생 |
 | GET, PATCH | `/api/v1/friends/{id}/timetable-sharing` | 관계별 시간표 공유 조회·내 방향 변경 | 수락된 친구 |
 | GET | `/api/v1/friends/{id}/timetable` | 상대가 공유한 현재 학기 시간표 | 공유받은 친구 |
@@ -343,6 +343,8 @@ POST 요청(종류별로 대상 칸 하나만):
 
 항목: 위 과목 모양 + `recognitions: [{ "trackId", "trackCode", "trackName", "category", "recommendedYear" }]`(`recommendedYear` 는 그 트랙 기준 권장 학년 1~4, 책자에 표시가 없으면 null. 같은 과목도 트랙마다 다를 수 있음), `offeringStatus`(`termCode` 를 줬을 때 그 학기 개설 패턴이나 기록이 있으면 `OFFERED`, 없으면 `NOT_OFFERED`, 자료가 없어 판단할 수 없으면 `UNKNOWN`. `termCode` 가 없으면 null. `OFFERED` 도 앞으로의 개설을 보장하지 않음), `myRecord`.
 
+`totalCount` 는 조건에 맞는 과목 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
+
 ### GET /api/v1/extracurricular-programs, /api/v1/academic-programs, /api/v1/jobs
 
 로드맵 카드 추가와 직무 선택에 쓰는 목록. 건수가 적어 한 번에 반환한다(`nextCursor` 는 항상 null). 데이터가 없으면 `items` 는 빈 배열.
@@ -395,11 +397,13 @@ POST 요청(종류별로 대상 칸 하나만):
       "importCount": 0, "updatedAt": "2026-12-14T10:02:19.940Z"
     }
   ],
-  "nextCursor": "1"
+  "nextCursor": "1",
+  "totalCount": 55
 }
 ```
 
-- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 두고, `author.type` 이 `ADMIN` 이면 "관리자 작성", 그 외는 "우수 사례"로 나눠 표시한다. `recommendationNote` 는 추천 이유(없으면 null).
+- `totalCount` 는 조건에 맞는 공개 로드맵 전체 개수. 쪽을 넘겨도 같은 기준으로 센다.
+- `isRecommended` 는 관리자가 지정한 추천. 공개 로드맵 화면은 `sort=RECOMMENDED` 를 기본으로 보내 추천을 맨 앞에 둔다. `recommendationNote` 는 추천 이유(없으면 null).
 - `author.type` 은 작성자 역할(졸업생 여부 표시용), `importCount` 는 성공한 통째·카드 가져오기 건수.
 
 ### GET /api/v1/shared/roadmaps/{id}
@@ -791,7 +795,7 @@ POST 요청(종류별로 대상 칸 하나만):
 ### GET /api/v1/admin/roadmaps
 
 - 요청한 관리자가 작성한 로드맵(공개 범위 무관)과 `PUBLIC`, `ANONYMOUS` 로드맵. 다른 사람의 `FRIENDS`, `PRIVATE` 는 나오지 않는다.
-- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. 익명 로드맵의 작성자는 관리자에게도 null.
+- 조건, 정렬, 커서, 한 줄의 모양은 공개 목록(`GET /public/roadmaps`)과 같고 `isMine`(본인이 작성해 편집할 수 있는지)이 더 있다. `totalCount` 는 이 목록에 나오는 로드맵 기준이다. 익명 로드맵의 작성자는 관리자에게도 null.
 - 공개 로드맵의 내용은 `GET /shared/roadmaps/{id}` 로 확인한다. 관리자도 남의 로드맵 내용은 고칠 수 없다.
 
 ### PATCH /api/v1/admin/roadmaps/{id}
@@ -889,7 +893,9 @@ reflection은 미작성 시 null이다. recordResults는 해당 시도 기준이
 ```
 
 - `NONE`은 요청 가능하며 relationshipId가 null이다. 거절 여부도 NONE으로 감춘다. `SENT`는 내가 보낸 요청, `RECEIVED`는 받은 요청, `FRIENDS`는 수락된 친구다. 요청 시 대상의 활성 상태와 관계를 다시 검사한다.
-- 검색과 요청에서 상대 정보는 ID와 가명만 제공한다. 실명·소속·학번·이메일·성적·원장·시간표·공유 설정은 반환하지 않는다. 수락된 친구 목록은 아래 시간표 공유 상태를 포함한다.
+- 초대 코드 확인(이미 친구인 경우 포함)과 받은·보낸 요청에서는 `user.label`에 가명 `사용자 {id}`만 제공한다.
+- 수락된 친구 목록(`GET /me/friends?view=friends`)에서만 관계 당사자에게 상대의 `accounts.display_name`을 `user.label`로 반환한다. 이름이 없거나 공백이면 가명을 사용한다. 시간표 공유 여부와 무관하며 아래 공유 상태 외에 소속·학번·이메일 등 프로필 정보는 추가하지 않는다.
+- 친구 삭제 후 재수락 전까지 이름을 제공하지 않는다. 친구 전용 화면의 이름은 커뮤니티 익명 표시 및 공유 로드맵의 작성자 공개 설정에 영향을 주지 않는다.
 
 ### 목록과 전이
 
@@ -923,7 +929,7 @@ GET /me/friends?view=received&limit=20 예시
 
 - `GET /api/v1/me/friends`의 `items[].id`(관계 ID)를 사용한다. `items[].user.id`는 상대 계정 ID다.
 - 페이지마다 활성 학생·졸업생인 두 당사자의 수락 관계를 확인한다. 요청 방향과 시간표 공유 여부는 무관하다.
-- 상대 소유의 FRIENDS만 반환한다. PRIVATE는 본인 전용이고 PUBLIC·ANONYMOUS는 기존 공개 목록에서 탐색한다. 작성자 정보는 포함하지 않는다.
+- 상대 소유의 PUBLIC·FRIENDS만 반환한다. PRIVATE는 본인 전용이고 ANONYMOUS는 작성자 추론을 막기 위해 친구별 목록에서 제외한다. 작성자 정보는 포함하지 않는다.
 - 생성 최신순(공개 목록 RECENT와 동일한 ID 내림차순). 선택 쿼리 `limit`은 1~50, 기본 20이다. 첫 요청은 `cursor`를 생략한다. 이후 직전 응답의 `nextCursor`(마지막 로드맵 ID, 1~10자리 양의 정수 문자열)보다 작은 ID부터 조회한다. null이면 종료한다.
 
 ```json
@@ -1022,9 +1028,9 @@ GET /me/friends?view=received&limit=20 예시
 ### 피드와 검색
 
 - 모든 요청에 Bearer 토큰이 필요하다. 활성 STUDENT와 ALUMNI가 모든 트랙을 탐색하고 글·댓글을 쓸 수 있다. ADMIN은 이 학생용 API에서 403이다.
-- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 제1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
+- `GET /api/v1/community/posts`는 서버가 확인한 계정의 실제 1트랙을 기본으로 삼는다. 미배정이면 전체다. 모드나 대표 로드맵 변경은 영향을 주지 않는다. 응답의 `trackId`는 조회 대상이며 전체일 때 null이다.
 - `trackId=all`은 전체, `trackId=2`는 지정 트랙이다. `relatedTrackId`는 글의 주제와 관련된 다른 트랙이다. 방향이 있는 조건으로 1→2와 2→1은 다르다. 전체에서 관련 트랙만 검색할 때도 `trackId=all`을 명시한다.
-- `category`는 ACADEMIC(수강·학업), CAREER(진로·취업), PROJECT(프로젝트·스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
+- `category`는 ACADEMIC(수강/학업), CAREER(진로/취업), PROJECT(프로젝트/스터디), CAMPUS(학교생활), FREE(자유게시판) 중 하나다. `query`는 제목 또는 본문에 포함된 문자열로 1~50자, 대소문자 무시, %와 _는 일반 문자다. 빈 검색어는 생략한다. 필터를 함께 보내면 모두 만족해야 한다.
 - `limit`은 1~50, 기본 20이다. 작성 시각 내림차순 후 ID 내림차순으로 조회한다. 응답의 `nextCursor`를 같은 조건의 다음 요청에 `cursor`로 보내고 null이면 끝낸다. 현재 커서는 마지막 글의 양의 정수 ID 문자열이다. 필터가 바뀌면 커서를 비운다.
 - 예시 요청은 `GET /api/v1/community/posts?trackId=1&relatedTrackId=2&category=ACADEMIC&query=운영체제&limit=10`이다.
 
@@ -1041,7 +1047,7 @@ GET /me/friends?view=received&limit=20 예시
 }
 ```
 
-작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자의 `preview`를 준다.
+작성 성공(201), 상세 GET(200), 수정 PATCH(200)는 아래와 같은 상세 객체를 반환한다. 목록은 `{ "items": [...], "nextCursor": null, "trackId": "1" }` 형태이며 각 글의 `content` 대신 최대 120자(본문이 더 길면 끝에 `…` 포함)의 `preview`를 준다.
 
 ```json
 {

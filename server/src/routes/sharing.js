@@ -157,6 +157,10 @@ async function listShared(requestQuery, scope, binds = {}, toItem = toShared) {
     binds[key] = q[key];
   }
 
+  // 전체 개수는 쪽과 관계없이 조건에 맞는 로드맵 수라 커서 값을 넣기 전의 바인드 사용
+  const filterSql = where.join(" AND ");
+  const countBinds = { ...binds };
+
   const sort = SORTS[q.sort];
   let after = "";
   if (q.cursor !== undefined) {
@@ -167,18 +171,23 @@ async function listShared(requestQuery, scope, binds = {}, toItem = toShared) {
   }
 
   // 가져오기 수 별칭으로 거르고 정렬하려고 한 번 감쌈. 다음 쪽이 있는지 알기 위해 한 행 더 읽음
-  const rows = await withConnection(async (conn) => {
+  const { rows, totalCount } = await withConnection(async (conn) => {
     const r = await conn.execute(
-      `SELECT * FROM (${SHARED_SELECT} WHERE ${where.join(" AND ")}) t ${after}
+      `SELECT * FROM (${SHARED_SELECT} WHERE ${filterSql}) t ${after}
         ORDER BY ${sort.orderBy} FETCH FIRST :fetchRows ROWS ONLY`,
       { ...binds, fetchRows: q.limit + 1 },
     );
-    return r.rows;
+    const count = await conn.execute(
+      `SELECT COUNT(*) AS "n" FROM roadmaps r JOIN accounts a ON a.id = r.owner_id WHERE ${filterSql}`,
+      countBinds,
+    );
+    return { rows: r.rows, totalCount: count.rows[0].n };
   });
   const items = rows.slice(0, q.limit);
   return {
     items: items.map(toItem),
     nextCursor: rows.length > q.limit ? sort.toCursor(items.at(-1)) : null,
+    totalCount,
   };
 }
 

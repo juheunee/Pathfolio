@@ -40,7 +40,7 @@ export default function ReportDialog({ target, auth, onClose }) {
       {action.error && <p role="alert">{action.error.status === 404 ? '이미 삭제되었거나 볼 수 없는 ' + name + '이에요.' : action.error.message}</p>}
       <div className="actions">
         <button type="button" className="button secondary" disabled={action.busy} onClick={onClose}>취소</button>
-        <button className="button" disabled={action.busy || !reason}>신고하기</button>
+        <button className="button" disabled={action.busy || !reason}>신고</button>
       </div>
     </form>
   </SharingDialog>;

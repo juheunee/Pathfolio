@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeRelation, comparison, countLabel, friendCounts, friendError, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
+import { changeRelation, comparison, countLabel, friendCounts, friendError, friendGone, issueInvite, listFriends, refreshOnFocus, previewInvite, secondsLeft, sendRequest, sharing, sharingSummary, validCode } from '../src/friendsApi.js';
 
 const auth = { token: 'test' };
 const code = 'aZ_-'.repeat(5) + '01';
@@ -60,20 +60,20 @@ test('공유 방향별 문구와 서버 비교 가능 플래그', () => {
   const state = (sharingWithFriend, sharedByFriend, canCompare = false) =>
     comparison({ sharingWithFriend, sharedByFriend, canCompare });
   assert.match(state(false, false), /서로/);
-  assert.match(state(true, false), /상대방/);
+  assert.match(state(true, false), /친구가/);
   assert.match(state(false, true), /내 시간표/);
   assert.match(state(true, true, true), /비교 가능/);
   assert.doesNotMatch(state(true, true), /비교 가능/);
 
-  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }).badge, '서로 비공개');
-  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }).badge, '나만 공유 중');
-  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }).badge, '친구만 공유 중');
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: false, canView: false, canCompare: false }).badge, '시간표 비공개');
+  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: false, canView: false, canCompare: false }).badge, '내 시간표만 공유 중');
+  assert.equal(sharingSummary({ sharingWithFriend: false, sharedByFriend: true, canView: true, canCompare: false }).badge, '친구 시간표만 공유 중');
   const mutual = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: true, canCompare: true });
-  assert.equal(mutual.badge, '서로 공유 중');
-  assert.equal(mutual.mineLabel, '내 시간표 공유 중');
-  assert.equal(mutual.peerLabel, '친구 시간표 공유 중');
-  assert.equal(mutual.accessLabel, '시간표 비교 가능');
-  assert.equal(sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false }).accessLabel, '시간표 조회 불가');
+  assert.equal(mutual.badge, '시간표 서로 공유 중');
+  const unavailable = sharingSummary({ sharingWithFriend: true, sharedByFriend: true, canView: false, canCompare: false });
+  assert.equal(unavailable.key, 'unavailable');
+  assert.equal(unavailable.badge, '시간표 서로 공유 중');
+  assert.match(unavailable.hint, /비교할 수 없어요/);
 
   assert.equal(countLabel(null), '');
   assert.equal(countLabel({ items: [], loading: false, error: '' }), '');
@@ -93,6 +93,15 @@ test('관계 ID로 공유 상태를 확인하고 저장 실패를 호출자에�
 test('코드 원문을 포함할 수 있는 서버 메시지는 화면에 전달하지 않는다', () => {
   for (const status of [400, 404, 409, 429, 500, 0]) {
     assert.ok(!friendError({ status, message: code }, true).includes(code));
+  }
+});
+
+test('목록을 끝까지 받은 뒤 그 친구가 없을 때만 끝난 관계로 본다', () => {
+  const list = { items: [{ id: '81' }], nextCursor: null, loading: false, error: '' };
+  assert.equal(friendGone(list, '81'), false);
+  assert.equal(friendGone(list, '82'), true);
+  for (const unsure of [undefined, { ...list, loading: true }, { ...list, error: '오류' }, { ...list, nextCursor: '81' }]) {
+    assert.equal(friendGone(unsure, '82'), false);
   }
 });
 

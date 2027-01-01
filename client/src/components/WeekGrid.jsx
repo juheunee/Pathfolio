@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { clock, days, lanes, range, windowRule } from '../timetable.js';
+import { clock, days, lanes, lessonInfo, range, windowRule } from '../timetable.js';
 
 const ownerText = {
   나: '내 수업',
@@ -15,11 +15,12 @@ function Lesson({ block, close }) {
     return () => dialog.close();
   }, []);
   const { item, owner } = block;
+  const { text } = lessonInfo(item);
   const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
   return <dialog ref={ref} className="tt-detail" aria-labelledby="lesson-title" onCancel={close}>
     <div className="tt-detail-meta">
       <span className={'tt-owner-badge ' + kind}>{ownerText[owner] ?? owner + ' 수업'}</span>
-      <span className="tt-detail-code">{item.courseCode} · {item.sectionNo}분반</span>
+      {text && <span className="tt-detail-code">{text}</span>}
     </div>
     <h2 id="lesson-title">{item.courseName}</h2>
     {owner === '함께' && <p className="tt-detail-note">두 사람 모두 같은 분반으로 수강 중인 수업이에요.</p>}
@@ -48,11 +49,11 @@ function Day({ day, blocks, gaps, selected, start, inspect, showOwner }) {
     {lanes(blocks.filter(b => b.day === day)).map((b, i) => {
       const { item, owner } = b;
       const overlap = b.columns > 1;
-      const label = (ownerText[owner] ?? owner) + ' · ' + item.courseName + ' ' + item.sectionNo + '분반 · ' +
+      const { code, sections, text } = lessonInfo(item);
+      const label = (ownerText[owner] ?? owner) + ' · ' + item.courseName + (text ? ' · ' + text : '') + ' · ' +
         days[day - 1] + ' ' + range(b) + (overlap ? ' · 동시간대 겹침' : '');
       const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
       const durationMin = b.end - b.start;
-      const tall = durationMin >= 70;
       const short = durationMin < 65;
       return <button key={i} type="button"
         className={'tt-class ' + kind + (overlap ? ' narrow overlap' : '') + (short ? ' short' : '')}
@@ -67,8 +68,11 @@ function Day({ day, blocks, gaps, selected, start, inspect, showOwner }) {
           {showOwner && <span className="tt-owner">{owner}</span>}
           <strong className="tt-course-name">{item.courseName}</strong>
         </span>
+        {text && <small className="tt-sec">
+          {code && <span>{code}</span>}
+          {sections && <b>{sections}</b>}
+        </small>}
         <small className="tt-time">{clock(b.start)}–{clock(b.end)}</small>
-        {tall && !overlap && <small className="tt-sec">{item.sectionNo}분반</small>}
       </button>;
     })}
   </div>;
