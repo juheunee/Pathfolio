@@ -7,6 +7,8 @@ import { apiRequest, getMyRoadmaps, isRoadmapId } from '../api.js';
 import { courseLabel, creditSummary, extraRequirements, pointAdvice, selectedRoadmap, status, unit, validReport, verdictBadge, verdictHeadline } from '../graduation.js';
 import { unchosenTrackItems } from '../remainingRequirements.js';
 import { withoutPages } from '../sourceText.js';
+import Tip from '../components/Tip.jsx';
+import { GENERAL_ELECTIVE_HELP, RECOGNIZED_TRACK_HELP, WITH_PLAN_HELP } from '../terms.js';
 import './graduation.css';
 
 function useReport(path, { token, onUnauthenticated }) {
@@ -97,7 +99,7 @@ function Report({ id, trackCodes, ...props }) {
           <small>학점·교양·비교과 계산 기준{extras.length > 0 && ' · 캡스톤디자인·산학협력은 아래에서 따로 확인'}</small></p>}
         <h2>{verdictHeadline(s, basis, p?.inProgressCredits ?? 0)}</h2>
         {basis && s?.missingCredits.length > 0 && <p><a href="#shortfalls">부족 요건 {s.missingCredits.length}개 보기</a></p>}
-        {unchosen > 0 && <p className="muted">인정 트랙 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. <Link to={root + '/edit'}>로드맵에서 고르기</Link></p>}
+        {unchosen > 0 && <p className="muted"><Tip text={RECOGNIZED_TRACK_HELP}>인정 트랙</Tip> 미선택 {unchosen}과목 · 부족한 트랙에 자동 배정해 계산했습니다. <Link to={root + '/edit'}>로드맵에서 고르기</Link></p>}
         {basis && summary && <Credits summary={summary} progress={p} />}
       </section>
       {basis && rows?.length > 0 && <Requirements rows={rows} simulation={s} />}
@@ -110,7 +112,7 @@ function Report({ id, trackCodes, ...props }) {
         {basis && <p>{basis.curriculumType} · {basis.admissionYearFrom}년{basis.admissionYearTo ? ' ~ ' + basis.admissionYearTo + '년' : ' 이후'} 입학자
           <br />{withoutPages(basis.sourceNote)}</p>}
         <p>{(s || p).notice} · 개설 학기와 선수과목, 트랙 변경 시 재인정 및 일반선택의 자유선택 인정 여부는 학교에 확인해 주세요.</p>
-        {basis && p?.generalElective && <p>일반선택 {p.generalElective.actual} → {p.generalElective.withPlan}학점 · 별도 필수 요건으로 판정하지 않습니다.</p>}
+        {basis && p?.generalElective && <p><Tip text={GENERAL_ELECTIVE_HELP}>일반선택</Tip> {p.generalElective.actual} → {p.generalElective.withPlan}학점 · 별도 필수 요건으로 판정하지 않습니다.</p>}
         {s?.convertedToGeneralElective.map(c => <p key={c.code}>{c.name} ({c.code}) · 일반선택 전환 {c.credits}학점</p>)}
         {s?.plannedAssignments.filter(c => c.assumed).map(c => <p key={c.itemId}>{c.code} · {c.credits}학점을 {s.tracks.find(t => t.id === c.trackId)?.name}에 배정한 것으로 가정했습니다.</p>)}
       </details>
@@ -124,7 +126,7 @@ function Credits({ summary, progress }) {
   const values = [actual, progress?.inProgressCredits, progress?.plannedCredits, remaining];
   return <div className="grad-credits">
     <div className="grad-totals">
-      <div>현재 취득 <strong>{actual}</strong> → 계획 반영 <strong>{withPlan}</strong> / {required ?? '—'}학점</div>
+      <div>현재 취득 <strong>{actual}</strong> → <Tip text={WITH_PLAN_HELP}>계획 반영</Tip> <strong>{withPlan}</strong> / {required ?? '—'}학점</div>
       {remaining != null && <b>총학점 기준 {remaining}학점 남음</b>}
     </div>
     {progress && <>
@@ -146,7 +148,7 @@ function Requirements({ rows, simulation }) {
     </div>
     <p>계획 반영 값에는 수강 중인 과목도 포함돼요. 서로 겹치는 요건의 부족량은 더하지 마세요.</p>
     <div className="grad-scroll"><table aria-label="현재와 계획 반영 후 졸업 요건 비교">
-      <thead><tr>{['영역', '필요 기준', '현재', '계획 반영', '남은 요건', '상태'].map(t => <th key={t}>{t}</th>)}</tr></thead>
+      <thead><tr>{['영역', '필요 기준', '현재', '계획 반영', '남은 요건', '상태'].map(t => <th key={t}>{t === '계획 반영' ? <Tip text={WITH_PLAN_HELP}>{t}</Tip> : t}</th>)}</tr></thead>
       <tbody>{rows.filter(r => !simulation || !onlyMissing || missing.has(r.key)).map(r => {
         const u = unit(r.key);
         const state = status(r.metActual, r.metWithPlan);
