@@ -4,9 +4,9 @@ const STUDENT_SCREENS = [
   { label: '홈', group: '', to: '/', keywords: ['처음', '메인', '학사일정', '다가오는 일정'] },
   { label: '학과 둘러보기', group: '트랙 탐색', to: '/explore/departments', keywords: ['학과', '학부', '트랙 소개', '트랙 분석'] },
   { label: '트랙 추천', group: '트랙 탐색', to: '/recommend', keywords: ['홀랜드', '적성', '흥미', '추천'] },
-  { label: '트랙 조합 비교', group: '트랙 탐색', to: '/tracks/compare', keywords: ['트랙 비교', '조합', '비교', '로드맵 만들기', '희망 직무', '인기 직무'] },
+  { label: '트랙 조합 비교', group: '트랙 탐색', to: '/tracks/compare', keywords: ['트랙 비교', '조합', '비교', '희망 직무', '인기 직무'] },
   { label: '트랙 변경', group: '트랙 탐색', to: '/track-change', keywords: ['트랙 바꾸기', '트랙 변경 시뮬레이션'], studentOnly: true },
-  { label: '로드맵 목록', group: '내 로드맵', to: '/roadmaps', keywords: ['내 로드맵', '로드맵 만들기', '대표 로드맵', '공개 범위'] },
+  { label: '로드맵 목록', group: '내 로드맵', to: '/roadmaps', keywords: ['내 로드맵', '새 로드맵 만들기', '로드맵 편집', '대표 로드맵', '공개 범위'] },
   { label: '학업 현황', group: '내 로드맵', to: '/academic', keywords: ['성적', '이수 내역', '취득 학점', '비교과', '학기 회고'] },
   { label: '졸업 시뮬레이션', group: '내 로드맵', to: '/graduation', keywords: ['졸업', '졸업 요건', '졸업 가능', '인정 트랙'] },
   { label: '재수강', group: '내 로드맵', to: '/retake', keywords: ['재수강 시뮬레이션', '평점', '학점 올리기'], studentOnly: true },
@@ -15,6 +15,7 @@ const STUDENT_SCREENS = [
   { label: '게시판', group: '커뮤니티', to: '/community', keywords: ['커뮤니티', '글쓰기', '질문'] },
   { label: '친구', group: '커뮤니티', to: '/community/friends', keywords: ['친구 추가', '친구 로드맵', '친구 관리'] },
   { label: '시간표', group: '커뮤니티', to: '/community/friends/timetable', keywords: ['공강', '친구 시간표', '시간표 비교', '시간표 공유'] },
+  { label: '마이페이지', group: '', to: '/mypage', keywords: ['내 정보', '학적', '실제 트랙', '이용 정지', '소명'] },
 ];
 const ADMIN_SCREENS = [
   { label: '관리자 홈', group: '', to: '/admin', keywords: ['집계', '내려받기', 'CSV', '엑셀', '통계'] },

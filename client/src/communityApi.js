@@ -146,6 +146,9 @@ export function hideText({ state, isAuto, appealUntil }) {
   }[state];
 }
 
+// 이용 정지 중이 아니고 숨겨진 글과 댓글도 없는 상태. 다시 보이게 된 글은 정상으로 판단
+export const canUseCommunity = ({ restrictedUntil, hides }) => !restrictedUntil && hides.every(hide => hide.state === 'RESTORED');
+
 // 커뮤니티 맨 위 안내의 제목과 설명. 숨겨진 글 목록은 접혀 있어 소명 기한과 진행 상태도 설명에 포함. 알릴 내용이 없으면 null
 export function noticeText({ restrictedUntil, warning, hides }) {
   const hidden = hides.filter(hide => hide.state !== 'RESTORED');

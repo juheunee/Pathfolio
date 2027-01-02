@@ -1102,12 +1102,12 @@ GET /me/friends?view=received&limit=20 예시
 ### 신고, 소명, 이용 정지 · COMM-02
 
 - `POST /api/v1/community/reports`: `postId`와 `commentId` 중 하나, `reason`(ABUSE 욕설·비방, SPAM 광고·도배, PRIVACY 개인정보 노출, OTHER 기타), `detail`(1~300자, OTHER만 필수)을 보낸다. 성공하면 201과 `{ "id": "7" }`를 준다. 신고 당시 제목과 내용을 함께 저장하고, 처리 전 신고가 5건 모이면 같은 요청에서 자동으로 숨긴다. 삭제되거나 숨긴 대상은 404, 같은 사람의 중복 신고는 409, 한국 시각으로 하루 10번을 넘으면 429 `REPORT_LIMIT`다.
-- `GET /api/v1/community/status`: 본인의 이용 정지 종료 시각, 경고, 숨겨진 글과 댓글. 정지 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고, 소명은 가능하다. `warning`은 정지 중이 아니고 최근 7일 안에 횟수가 올라갔을 때만 값이 있다.
+- `GET /api/v1/community/status`: 본인의 최근 1년 숨겨진 횟수, 이용 정지 종료 시각, 경고, 숨겨진 글과 댓글. 정지 중에는 글과 댓글의 작성, 수정이 403 `COMMUNITY_RESTRICTED`이고 조회, 삭제, 신고, 소명은 가능하다. `warning`은 정지 중이 아니고 최근 7일 안에 횟수가 올라갔을 때만 값이 있다.
 - `POST /api/v1/community/hides/{id}/appeal`: 본인의 숨겨진 글이나 댓글에 `{ "content": "1~500자" }`로 소명한다. 숨김마다 한 번, 숨긴 뒤 7일 안에만 가능하며 성공하면 201과 `{ "id": "3" }`이다. 남의 숨김은 404다.
 
 ```json
 {
-  "restrictedUntil": null, "warning": { "nextRestrictDays": 3 },
+  "hiddenCount": 1, "restrictedUntil": null, "warning": { "nextRestrictDays": 3 },
   "hides": [{ "id": "3", "targetType": "POST", "postId": "12", "text": "스터디 모집", "isAuto": true, "state": "OPEN", "appealUntil": "2027-01-07T04:44:00.000Z" }]
 }
 ```

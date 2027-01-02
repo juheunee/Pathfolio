@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   commentBody, currentTrack, feedParams, feedPath, lengthOf, loadLatest,
-  appealBody, hideText, mayDelete, mayEdit, noticeText, postBody, posts, readCommunity, reportBody, writeCommunity, writtenAt,
+  appealBody, canUseCommunity, hideText, mayDelete, mayEdit, noticeText, postBody, posts, readCommunity, reportBody, writeCommunity, writtenAt,
 } from '../src/communityApi.js';
 
 const params = query => new URLSearchParams(query);
@@ -118,6 +118,8 @@ test('커뮤니티 안내는 이용 정지, 숨겨진 글, 소명 결과 순으�
   const hide = (state, targetType = 'POST', appealUntil = null) => ({ state, targetType, appealUntil });
   const none = { restrictedUntil: null, warning: null, hides: [] };
   assert.equal(noticeText(none), null);
+  assert.deepEqual([none, { ...none, hides: [hide('RESTORED')] }, { ...none, hides: [hide('PENDING')] }, { ...none, restrictedUntil: '2027-01-03T06:04:00Z' }]
+    .map(canUseCommunity), [true, true, false, false]);
   assert.match(noticeText({ ...none, restrictedUntil: '2027-01-03T06:04:00Z', hides: [hide('REJECTED')] }).title, /까지 이용이 정지됐어요$/);
   assert.deepEqual(noticeText({ ...none, hides: [hide('PENDING'), hide('EXPIRED', 'COMMENT'), hide('RESTORED')] }),
     { title: '내 게시글과 댓글이 숨겨졌어요', detail: '관리자가 소명을 확인하고 있어요.' });

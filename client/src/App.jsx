@@ -9,6 +9,7 @@ import Academic from './pages/Academic.jsx';
 import Courses from './pages/Courses.jsx';
 import PublicRoadmaps from './pages/PublicRoadmaps.jsx';
 import MyRoadmaps from './pages/MyRoadmaps.jsx';
+import MyPage from './pages/MyPage.jsx';
 import RoadmapEditor from './pages/RoadmapEditor.jsx';
 import NotFound from './pages/NotFound.jsx';
 import TrackExplore from './pages/TrackExplore.jsx';
@@ -27,9 +28,10 @@ import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
 import ScreenSearch from './components/ScreenSearch.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
+import Tip from './components/Tip.jsx';
 
 const TOKEN_KEY = 'pathfolio.accessToken';
-const titles = { '/': '홈', '/roadmaps': '내 로드맵', '/courses': '교과목',
+const titles = { '/': '홈', '/mypage': '마이페이지', '/roadmaps': '내 로드맵', '/courses': '교과목',
   '/graduation': '졸업 시뮬레이션', '/academic': '학업 현황', '/admin': '관리자 홈', '/admin/schedule': '학사일정 관리', '/admin/reports': '신고 관리',
   '/explore/departments': '학과 둘러보기', '/tracks/compare': '트랙 조합 비교', '/retake': '재수강 시뮬레이션',
   '/track-change': '트랙 변경 시뮬레이션', '/recommend': '나에게 맞는 트랙 찾기' };
@@ -62,12 +64,15 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
   return <>
     <header className="site-header">
       <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
-      <span>{profile.displayName}</span>
-      <ScreenSearch role={profile.role} />
-      <button type="button" className="button secondary logout" onClick={() => {
-        onLogout();
-        navigate('/login', { replace: true });
-      }}>로그아웃</button>
+      {admin && <span>{profile.displayName}</span>}
+      <div className="account">
+        <ScreenSearch key={path} role={profile.role} />
+        {!admin && <Tip text="마이페이지"><NavLink to="/mypage" className="icon-button" aria-label="마이페이지"><Icon name="user" /></NavLink></Tip>}
+        <button type="button" className="button secondary logout" onClick={() => {
+          onLogout();
+          navigate('/login', { replace: true });
+        }}>로그아웃</button>
+      </div>
     </header>
     <div className="layout">
       <nav aria-label="주 메뉴">
@@ -99,6 +104,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <Navigate to="/" replace />} />
           <Route path="/public/roadmaps/:id?" element={admin ? <Navigate to="/admin" replace />
             : <PublicRoadmaps token={token} onUnauthenticated={onUnauthenticated} />} />
+          <Route path="/mypage" element={admin ? <Navigate to="/admin" replace />
+            : <MyPage profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps" element={admin ? <Navigate to="/admin/roadmaps" replace />
             : <MyRoadmaps profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/roadmaps/:id/edit" element={

@@ -6,7 +6,6 @@ import { academicView, activityView, amount } from '../academicRecords.js';
 import { GENERAL_ELECTIVE_HELP } from '../terms.js';
 import Tip from '../components/Tip.jsx';
 import PageTitle from '../components/PageTitle.jsx';
-import ProfileStrip from '../components/ProfileStrip.jsx';
 import CourseRecords from '../components/CourseRecords.jsx';
 import ActivityRecords from '../components/ActivityRecords.jsx';
 import SemesterReflection from '../components/SemesterReflection.jsx';
@@ -103,7 +102,6 @@ export default function Academic({ profile, token, onUnauthenticated }) {
         {!total && <p className="ledger-hint">수강 중인 학점과 계획은 취득 학점에서 제외됩니다.</p>}
         {academic.data && summary?.credits == null && <p role="status">과목별 확정 정보가 부족해 일부 합계를 표시할 수 없습니다.</p>}
       </section>
-      <details className="academic-profile"><summary>학적과 실제 트랙 확인</summary><ProfileStrip profile={profile} /></details>
     </>}
     <LedgerStatus label="교과" ledger={academic} />
     <LedgerStatus label="비교과" ledger={activity} />
