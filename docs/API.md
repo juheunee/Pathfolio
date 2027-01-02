@@ -470,13 +470,14 @@ POST 요청(종류별로 대상 칸 하나만):
 ```
 
 - `creditsByCategory[].key`: `TOTAL_CREDITS`, `MAJOR_CREDITS`, `TRACK_TOTAL:{trackId}`, `TRACK_MAJOR_BASIC|MAJOR_REQUIRED|MAJOR_ELECTIVE:{trackId}`, `LIBERAL_CREDITS`, `LIBERAL_REQUIRED`, `LIBERAL_DISTRIBUTION`, `LIBERAL_AREAS`(영역 수).
+- `creditsByCategory[].exemption`: 전공기초 예외 안내 문장. 두 트랙의 전공기초가 같은 과목이면(모바일소프트웨어+빅데이터, 웹공학+디지털콘텐츠·가상현실) 한 트랙의 `TRACK_MAJOR_BASIC` 행에만 붙고 그 행의 `required` 는 0. 예외가 아니면 이 칸이 없다. 트랙 합계 39, 전공필수 15, 전공 78 기준은 그대로다. 근거: 컴퓨터공학부 공지 「학점 및 졸업 관련 문의 답변 모음」(2026.08.05) 2번.
 - `plannedCredits` = 계획 합계 − 실제 − 수강 중. `roadmapCompletion` 은 완료 체크했거나 공식 기록에서 취득이 확인된 교과 카드 수.
 - `pointGuide`: 지금 학기부터 8학기까지 더 받을 수 있는 최대 포인트로 800pt 달성 가능 여부. 졸업생은 null.
 
 ### GET /api/v1/roadmaps/{id}/graduation-simulation
 
 - `eligibleActual`, `eligibleWithPlan`: 실제만, 계획 포함 졸업 요건 충족 여부
-- `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId? }` (비교과 `EXTRACURRICULAR_POINTS` 포함)
+- `requirements[]`: `{ key, label, required, actual, withPlan, metActual, metWithPlan, trackId?, exemption? }` (비교과 `EXTRACURRICULAR_POINTS` 포함, `exemption` 은 진행률과 같음)
 - `missingCredits[]`: 계획까지 넣어도 모자란 요건 `{ key, label, shortBy }`
 - `missingCourses[]`: 전필이 모자란 트랙의 아직 넣지 않은 전공필수 과목 `{ trackId, trackName, courseId, code, name, credits, recommendedYear, isIppOnly }`. `recommendedYear` 는 그 트랙 기준 권장 학년(1~4, 없으면 null). `isIppOnly: true` 는 IPP 일학습병행 참여 학생 지정과목(과목명 끝 "(IPP)", 가이드 48쪽)이라 화면에서 "IPP 참여 학생용"으로 따로 표시한다. 학점 판정에는 영향 없음
 - `convertedToGeneralElective[]`, `plannedAssignments[]`, `basis`, `notice`
@@ -507,7 +508,7 @@ POST 요청(종류별로 대상 칸 하나만):
 
 - `courses[]`: 취득했거나 수강 중(`status: "IN_PROGRESS"`)인 전공 중 로드맵의 두 트랙이 모두 인정하는 과목. `from` 은 성적표의 인정 트랙과 이수구분, `to` 는 옮길 트랙과 그 트랙 기준 이수구분. 옮긴 뒤 이수구분이 옮긴 트랙 기준이라는 것은 계산상 가정이며 최종 구분은 학교에서 확인한다.
 - 졸업생이거나 로드맵 조합이 학적의 실제 1·2트랙과 다르면 `courses` 는 빈 배열(학교 신청이 실제 두 트랙 사이에서만 됨).
-- `changes[]`: 값이 달라지는 요건만. 수강 중 과목은 `withPlan` 만 바뀐다. 총 취득학점은 달라지지 않는다.
+- `changes[]`: 값이 달라지는 요건만. 수강 중 과목은 `withPlan` 만 바뀐다. 총 취득학점은 달라지지 않는다. 전공기초가 같은 조합에서 그 과목을 옮기면 예외를 받는 트랙만 바뀌므로 전공기초 행은 넣지 않는다.
 - `reassigned[]`: 직접 옮기지 않았지만 자동 배정이 달라진 계획 과목. 인정 트랙을 고르지 않은 카드는 부족한 트랙에 자동 배정하므로 과목을 옮기면 함께 바뀔 수 있고, 화면은 이를 눈에 띄게 알린다.
 - 400: `courses` 에 없는 과목이나 `to` 가 아닌 트랙, 같은 과목 중복, 형식 오류. 404: 내 로드맵이 아님.
 
@@ -544,7 +545,7 @@ POST 요청(종류별로 대상 칸 하나만):
 }
 ```
 
-- `newTrackStatus[]`: 바꿀 조합의 두 트랙(1트랙, 2트랙 순서). `isNew` 는 지금 조합에 없던 트랙. `shortBy` 는 계획까지 넣고도 모자란 학점(0 이상).
+- `newTrackStatus[]`: 바꿀 조합의 두 트랙(1트랙, 2트랙 순서). `isNew` 는 지금 조합에 없던 트랙. `shortBy` 는 계획까지 넣고도 모자란 학점(0 이상). `byCategory[].exemption` 은 진행률의 전공기초 예외와 같음.
 - `missingCredits`, `missingCourses`: 바꾼 조합 기준 졸업 시뮬레이션과 같은 모양.
 - `remainingTerms`: 8학기까지 남은 정규학기 수(지금 학기 제외).
 - 입학년도에 맞는 졸업 요건이 없으면 `basis: null`, 요건 값(`required`, `shortBy`)은 null, `eligibleWithPlan` 은 null, `notice` 에 확인 필요 안내.
