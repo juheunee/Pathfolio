@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildRequirements, compareRecognition, compareTrackChange, computeGraduation, computePoints, movableCourses, summarizeRecords, termOrdinal,
+  SHARED_BASIC_EXEMPTION, buildRequirements, compareRecognition, compareTrackChange, computeGraduation, computePoints, movableCourses, summarizeRecords, termOrdinal,
 } from "../src/graduation.js";
 
 // 시드와 같은 24학번 융합전공Ⅰ 요건 행
@@ -18,7 +18,8 @@ const requirements = buildRequirements(
 const MOBILE = 1;
 const WEB = 2;
 const BA = 3;
-const tracksOf = (...ids) => ids.map((id) => ({ id, name: { 1: "모바일", 2: "웹공학", 3: "BA" }[id] }));
+const BIGDATA = 9;
+const tracksOf = (...ids) => ids.map((id) => ({ id, name: { 1: "모바일", 2: "웹공학", 3: "BA", 9: "빅데이터" }[id] }));
 
 // 가상 이수 기록 만들기: [과목 번호, 구분, 인정 트랙, 학점, 성적, 연도, 학기, 영역]
 let seq = 0;
@@ -359,4 +360,70 @@ test("인정 트랙 바꿔 보기: 트랙을 고르지 않은 계획 과목의 �
     { itemId: "7", code: "C821", name: "계획 과목", credits: 3, fromTrackId: WEB, toTrackId: MOBILE },
   ]);
   assert.deepEqual(compareRecognition(input(WEB), moved).reassigned, []);
+});
+
+// 전공기초가 같은 과목인 트랙 조합(5-4). 근거: 컴퓨터공학부 공지 「학점 및 졸업 관련 문의 답변 모음」(2026.08.05) 2번
+// 모바일소프트웨어와 빅데이터의 전공기초는 둘 다 컴퓨터프로그래밍(과목 500) 하나뿐
+const SHARED_BASIC = { [MOBILE]: [500], [BIGDATA]: [500] };
+const mobileFull = () => [
+  rec("MAJOR_BASIC", MOBILE, 3, "A0", 2024, "1", null, 500),
+  ...times(5, () => rec("MAJOR_REQUIRED", MOBILE)), ...times(7, () => rec("MAJOR_ELECTIVE", MOBILE)),
+];
+const runShared = (records, basicCourses = SHARED_BASIC, tracks = tracksOf(MOBILE, BIGDATA)) =>
+  computeGraduation({ requirements, tracks, records, plannedCourses: [], basicCourses });
+
+test("전공기초가 같은 조합: 과목을 받지 못한 트랙은 전공기초 0학점, 다른 전공으로 39학점을 채우면 트랙 요건 충족", () => {
+  // 빅데이터: 전공기초 0, 전필 15, 전선 24 = 39
+  const r = runShared([...mobileFull(), ...times(5, () => rec("MAJOR_REQUIRED", BIGDATA)), ...times(8, () => rec("MAJOR_ELECTIVE", BIGDATA))]);
+  const basic = row(r, `TRACK_MAJOR_BASIC:${BIGDATA}`);
+  assert.deepEqual([basic.required, basic.actual, basic.metWithPlan], [0, 0, true]);
+  assert.equal(basic.exemption, SHARED_BASIC_EXEMPTION);
+  assert.equal(row(r, `TRACK_MAJOR_BASIC:${MOBILE}`).required, 3);
+  assert.equal(row(r, `TRACK_TOTAL:${BIGDATA}`).required, 39);
+  assert.equal(row(r, `TRACK_MAJOR_REQUIRED:${BIGDATA}`).required, 15);
+  assert.equal(row(r, "MAJOR_CREDITS").required, 78);
+  assert.deepEqual(r.missingCredits.filter((m) => m.key.endsWith(`:${BIGDATA}`) || m.key.endsWith(`:${MOBILE}`)), []);
+});
+
+test("전공기초가 같은 조합: 빅데이터가 36학점(전필 15, 전선 21)이면 전공기초는 통과지만 트랙 합계 3학점 부족", () => {
+  const r = runShared([...mobileFull(), ...times(5, () => rec("MAJOR_REQUIRED", BIGDATA)), ...times(7, () => rec("MAJOR_ELECTIVE", BIGDATA))]);
+  const bigdata = r.missingCredits.filter((m) => m.key.endsWith(`:${BIGDATA}`));
+  assert.deepEqual(bigdata, [{ key: `TRACK_TOTAL:${BIGDATA}`, label: "빅데이터 합계", shortBy: 3 }]);
+});
+
+test("전공기초가 같은 조합: 과목을 2트랙에 인정받았으면 1트랙이 예외, 아무도 못 받았으면 2트랙이 예외", () => {
+  const onSecond = runShared([rec("MAJOR_BASIC", BIGDATA, 3, "A0", 2024, "1", null, 500)]);
+  assert.equal(row(onSecond, `TRACK_MAJOR_BASIC:${MOBILE}`).required, 0);
+  assert.equal(row(onSecond, `TRACK_MAJOR_BASIC:${BIGDATA}`).required, 3);
+  const none = runShared([]);
+  assert.equal(row(none, `TRACK_MAJOR_BASIC:${MOBILE}`).required, 3);
+  assert.equal(row(none, `TRACK_MAJOR_BASIC:${BIGDATA}`).required, 0);
+});
+
+test("전공기초 과목이 다른 조합(모바일+웹공학)과 과목 정보가 없을 때는 예외 없이 두 트랙 모두 전공기초 3학점", () => {
+  const different = runShared(case1Records(), { [MOBILE]: [500], [WEB]: [501] }, tracksOf(MOBILE, WEB));
+  assert.equal(row(different, `TRACK_MAJOR_BASIC:${WEB}`).required, 3);
+  assert.equal(row(different, `TRACK_MAJOR_BASIC:${MOBILE}`).required, 3);
+  assert.ok(!different.requirements.some((x) => x.exemption));
+  const unknown = runShared([], {});
+  assert.ok(!unknown.requirements.some((x) => x.exemption));
+});
+
+test("인정 트랙 바꿔 보기: 전공기초가 같은 조합에서 그 과목을 옮기면 전공기초 부족이 아니라 트랙 합계 변화만 알림", () => {
+  const input = { requirements, tracks: tracksOf(MOBILE, BIGDATA), records: mobileFull(), plannedCourses: [], basicCourses: SHARED_BASIC };
+  const { changes } = compareRecognition(input, [{ courseId: 500, to: { trackId: BIGDATA, category: "MAJOR_BASIC" } }]);
+  assert.deepEqual(changes.map((c) => [c.key, c.before.withPlan, c.after.withPlan]),
+    [[`TRACK_TOTAL:${MOBILE}`, 39, 36], [`TRACK_TOTAL:${BIGDATA}`, 0, 3]]);
+});
+
+test("트랙 변경: 바꾼 조합의 전공기초가 같은 과목이면 새 트랙 전공기초 필요 학점을 0으로 보여 줌", () => {
+  const r = compareTrackChange({
+    requirements, currentTracks: tracksOf(MOBILE, WEB), newTracks: tracksOf(MOBILE, BIGDATA),
+    records: mobileFull(), plannedCourses: [], basicCourses: SHARED_BASIC,
+  });
+  const bigdata = r.newTrackStatus.find((t) => t.trackId === BIGDATA);
+  assert.deepEqual(bigdata.byCategory.map((c) => [c.category, c.required, c.shortBy]),
+    [["MAJOR_BASIC", 0, 0], ["MAJOR_REQUIRED", 15, 15], ["MAJOR_ELECTIVE", 21, 21]]);
+  assert.equal(bigdata.byCategory[0].exemption, SHARED_BASIC_EXEMPTION);
+  assert.deepEqual([bigdata.required, bigdata.shortBy], [39, 39]);
 });

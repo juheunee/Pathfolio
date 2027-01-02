@@ -59,6 +59,7 @@ nav details > a[aria-current] { color: var(--blue); font-weight: 700; }
 .nav-disabled small { font-size: .68rem; font-weight: 400; }
 main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align-content: start; gap: 1rem; padding: 1.5rem 2rem 2rem; }
 .sample-notice { color: var(--muted); font-size: .85rem; }
+.grad-exempt { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; cursor: help; }
 .site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }

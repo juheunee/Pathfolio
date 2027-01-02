@@ -44,7 +44,7 @@ progressRouter.get("/progress", async (req, res) => {
       requiredCredits: total?.required ?? null,
       creditsByCategory: result.requirements
         .filter((r) => r.key !== "EXTRACURRICULAR_POINTS")
-        .map(({ key, label, required, actual, withPlan, trackId }) => ({ key, label, required, actual, withPlan, trackId })),
+        .map(({ key, label, required, actual, withPlan, trackId, exemption }) => ({ key, label, required, actual, withPlan, trackId, ...(exemption && { exemption }) })),
       generalElective: result.info.generalElective,
       extracurricular: {
         required: points.required,
