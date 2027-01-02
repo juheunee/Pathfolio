@@ -7,6 +7,4 @@ export const TRACK_REQUIREMENT = [
 
 export const requirementTotal = () => TRACK_REQUIREMENT.reduce((sum, r) => sum + r.credits, 0);
 
-// 과목 탭 설명: 탭의 학점은 목록에 있는 과목의 합계라 졸업 기준보다 큼
-export const listedCreditsHelp = category =>
-  `목록에 있는 과목 수와 학점이에요. 졸업하려면 이 중 ${TRACK_REQUIREMENT.find(r => r.category === category).credits}학점 이상이 필요해요.`;
+export const requiredCredits = category => TRACK_REQUIREMENT.find(r => r.category === category).credits;

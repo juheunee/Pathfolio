@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import Tip from '../components/Tip.jsx';
 import { getDepartments, getTracks } from '../api.js';
 import { RENAMED_2027 } from '../trackInfo.js';
 
@@ -32,29 +33,26 @@ export default function TrackExplore({ token, onUnauthenticated }) {
 
   return <>
     <PageTitle title="학과 둘러보기" />
-    <p className="callout">트랙은 2학년 진학 때 2개를 고릅니다. <strong>1트랙은 입학한 단과대학의 트랙</strong>에서, 2트랙은 대학 전체에서 고를 수 있어요(상상력인재학부는 둘 다 자유). 트랙 카드를 눌러 과목 구성을 확인해 보세요.</p>
-    {state.status === 'loading' && <p role="status">트랙 목록을 불러오는 중입니다.</p>}
-    {state.status === 'error' && <section className="panel" role="alert">
-      <h2>트랙 목록을 불러오지 못했습니다</h2>
-      <p>{state.message}</p>
-      <button type="button" className="button secondary" onClick={() => { setState({ status: 'loading' }); setAttempt(v => v + 1); }}>다시 시도</button>
-    </section>}
-    {colleges.map(({ college, departments }) => <section key={college} className="college">
-      <h2>{college} {RENAMED_2027[college] && <small className="muted">→ {RENAMED_2027[college]}</small>}</h2>
+    <p>2학년이 될 때 트랙 2개를 골라요.{' '}
+      <Tip text="상상력인재학부는 1트랙도 대학 전체에서 고를 수 있어요.">1트랙</Tip>은 입학한 단과대학에서, 2트랙은 대학 전체에서 고를 수 있어요.</p>
+    {state.status === 'loading' && <p role="status">불러오는 중이에요.</p>}
+    {state.status === 'error' && <p role="alert">{state.message}{' '}
+      <button type="button" className="button secondary" onClick={() => { setState({ status: 'loading' }); setAttempt(v => v + 1); }}>다시 시도</button></p>}
+    {colleges.map(({ college, departments }) => <section key={college} className="panel college">
+      <h2>{college} {RENAMED_2027[college] && <small className="muted">{RENAMED_2027[college]}</small>}</h2>
       {departments.map(d => <div key={d.id} className="department">
-        <h3>{d.name} {RENAMED_2027[d.name] && <small className="muted">→ {RENAMED_2027[d.name]}</small>}</h3>
+        <h3>{d.name} {RENAMED_2027[d.name] && <small className="muted">{RENAMED_2027[d.name]}</small>}</h3>
         <ul className="track-grid">
           {d.tracks.map(t => <li key={t.id}>
-            <Link to={`/tracks/${t.id}`} className="track-card panel">
+            <Link to={`/tracks/${t.id}`} className="track-card">
               <strong>{t.name}</strong>
-              {RENAMED_2027[t.name] && <span className="badge amber">2027 명칭: {RENAMED_2027[t.name]}</span>}
               {t.educationGoal && <span className="muted">{t.educationGoal}</span>}
-              {t.isSample && <span className="badge">시연용 데이터</span>}
+              {RENAMED_2027[t.name] && <small>{RENAMED_2027[t.name]}</small>}
+              {t.isSample && <span className="badge amber">예시</span>}
             </Link>
           </li>)}
         </ul>
       </div>)}
     </section>)}
-    <p className="sample-notice">트랙 소개: 한성대학교 각 트랙 홈페이지의 트랙 소개를 요약</p>
   </>;
 }
