@@ -48,23 +48,23 @@ export const MAX_KEYWORDS = 2;
 
 // 트랙 RIASEC 가중치(0~3, 팀이 정한 값)와 한 줄 근거. 배열 순서가 마지막 동점 처리 순서(매핑표 1장)
 export const TRACK_PROFILES = [
-  { code: "MOBILE", weights: { R: 2, I: 3, A: 1, S: 0, E: 1, C: 1 }, reason: "논리적으로 앱을 설계하고 실제 기기에서 동작하는 결과물을 만든다" },
-  { code: "WEB", weights: { R: 1, I: 3, A: 2, S: 0, E: 1, C: 1 }, reason: "서비스의 구조를 설계하고 사용자가 보는 화면까지 구현한다" },
-  { code: "BIGDATA", weights: { R: 0, I: 3, A: 0, S: 0, E: 1, C: 3 }, reason: "데이터를 체계적으로 모으고 분석해 패턴을 찾는다" },
-  { code: "DCVR", weights: { R: 2, I: 2, A: 3, S: 0, E: 0, C: 0 }, reason: "기술로 게임·VR 같은 몰입형 콘텐츠를 만든다" },
-  { code: "ELEC", weights: { R: 3, I: 3, A: 0, S: 0, E: 0, C: 1 }, reason: "회로와 하드웨어를 직접 설계하고 다룬다" },
-  { code: "UXUI", weights: { R: 0, I: 1, A: 3, S: 2, E: 1, C: 0 }, reason: "사용자를 이해하고 그 경험을 화면으로 디자인한다" },
-  { code: "VISUAL", weights: { R: 1, I: 0, A: 3, S: 1, E: 1, C: 0 }, reason: "아이디어를 시각적으로 표현하고 전달한다" },
-  { code: "BA", weights: { R: 0, I: 2, A: 0, S: 0, E: 2, C: 3 }, reason: "데이터로 경영 의사결정을 돕는다" },
-  { code: "BIZMGMT", weights: { R: 0, I: 0, A: 0, S: 2, E: 3, C: 1 }, reason: "조직과 사람을 이끌며 사업을 기획한다" },
-  { code: "PUBADMIN", weights: { R: 0, I: 1, A: 0, S: 3, E: 1, C: 2 }, reason: "공공의 문제를 제도와 절차로 해결한다" },
+  { code: "MOBILE", weights: { R: 2, I: 3, A: 1, S: 0, E: 1, C: 1 }, reason: "논리적으로 앱을 설계하고 실제 기기에서 동작하는 결과물을 만들어요" },
+  { code: "WEB", weights: { R: 1, I: 3, A: 2, S: 0, E: 1, C: 1 }, reason: "서비스의 구조를 설계하고 사용자가 보는 화면까지 구현해요" },
+  { code: "BIGDATA", weights: { R: 0, I: 3, A: 0, S: 0, E: 1, C: 3 }, reason: "데이터를 체계적으로 모으고 분석해 패턴을 찾아요" },
+  { code: "DCVR", weights: { R: 2, I: 2, A: 3, S: 0, E: 0, C: 0 }, reason: "기술로 게임, VR 같은 몰입형 콘텐츠를 만들어요" },
+  { code: "ELEC", weights: { R: 3, I: 3, A: 0, S: 0, E: 0, C: 1 }, reason: "회로와 하드웨어를 직접 설계하고 다뤄요" },
+  { code: "UXUI", weights: { R: 0, I: 1, A: 3, S: 2, E: 1, C: 0 }, reason: "사용자를 이해하고 그 경험을 화면으로 디자인해요" },
+  { code: "VISUAL", weights: { R: 1, I: 0, A: 3, S: 1, E: 1, C: 0 }, reason: "아이디어를 시각적으로 표현하고 전달해요" },
+  { code: "BA", weights: { R: 0, I: 2, A: 0, S: 0, E: 2, C: 3 }, reason: "데이터로 경영 의사결정을 도와요" },
+  { code: "BIZMGMT", weights: { R: 0, I: 0, A: 0, S: 2, E: 3, C: 1 }, reason: "조직과 사람을 이끌며 사업을 기획해요" },
+  { code: "PUBADMIN", weights: { R: 0, I: 1, A: 0, S: 3, E: 1, C: 2 }, reason: "공공의 문제를 제도와 절차로 해결해요" },
 ];
 
 // 공식 검사로 이어 주는 링크(고용24 홈 → 직업심리검사 → 직업선호도검사). 하위 주소는 자주 바뀌어 홈 주소만 둠
 export const EXTERNAL_TEST = {
   label: "고용24 직업선호도검사",
   url: "https://www.work24.go.kr",
-  guide: "고용24에서 회원가입 후 '직업심리검사' 메뉴의 직업선호도검사(S형 약 25분, L형 약 60분)를 받을 수 있습니다.",
+  guide: "고용24에 가입한 뒤 '직업심리검사' 메뉴에서 받을 수 있어요. S형은 약 25분, L형은 약 60분 걸려요.",
 };
 
 // 1트랙을 입학 단과대학과 관계없이 고를 수 있는 학부(전공자율선택제)

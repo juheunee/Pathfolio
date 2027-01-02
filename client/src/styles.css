@@ -63,7 +63,7 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .sample-notice { color: var(--muted); font-size: .85rem; }
 .grad-exempt { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; cursor: help; }
 .site-notice { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
-.site-notice p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.6; }
+.site-notice p { margin: 0; white-space: pre-line; color: var(--muted); font-size: .8rem; line-height: 1.6; }
 .login-main { width: min(520px, 100%); margin: 3rem auto; display: grid; gap: 1rem; padding: 1rem; }
 .login-page { width: min(452px, 100%); margin-top: 11vh; gap: 1.75rem; }
 .login-page .logo { height: 2.75rem; justify-self: center; }
@@ -74,6 +74,9 @@ main { width: 100%; max-width: 1480px; margin-inline: auto; display: grid; align
 .login-panel input { width: 100%; padding: .65rem; border: 1px solid var(--border); border-radius: 8px; }
 .login-panel input + label { margin-top: .6rem; }
 .login-panel .button { margin-top: .9rem; }
+.auth-state > [role=status] { color: var(--muted); text-align: center; }
+.auth-state .actions { margin-top: 1rem; }
+.auth-state .button { margin-top: 0; }
 .login-panel .login-note { margin-top: 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
 .form-error { color: #9b1c1c; }
 .page-title, .split, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
@@ -235,10 +238,13 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .empty { color: var(--muted); padding: .8rem 0; }
 /* 트랙 탐색(S-06~08) */
 .muted { color: var(--muted); font-size: .88rem; font-weight: 400; }
-.college { display: grid; gap: .75rem; }
-.department { display: grid; gap: .5rem; }
-.track-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-.track-card { display: grid; gap: .4rem; align-content: start; height: 100%; color: inherit; text-decoration: none; }
+.college { word-break: keep-all; }
+/* 학부 이름을 왼쪽에 두어 어느 학부의 트랙인지 한눈에 보이게 함 */
+.department { display: grid; gap: .5rem 1rem; grid-template-columns: 11rem minmax(0, 1fr); padding-top: 1rem; border-top: 1px solid var(--border); }
+.department h3 small { display: block; margin-top: .2rem; }
+.track-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+.track-card { display: grid; align-content: start; gap: .35rem; height: 100%; padding: .9rem; border: 1px solid var(--border); border-radius: 10px; color: inherit; text-decoration: none; }
+.track-card small { color: var(--muted); font-size: .8rem; }
 .track-card:hover { border-color: var(--blue); box-shadow: 0 2px 10px #064ca81f; }
 .track-card strong { color: var(--blue); font-size: 1.05rem; }
 .compare-pickers { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -246,11 +252,15 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .compare-pickers select { width: 100%; min-width: 0; box-sizing: border-box; }
 .field { display: grid; gap: .35rem; font-weight: 700; }
 .field select { font: inherit; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
-.compare-summary { justify-content: flex-start; }
-.compare-summary .button { margin-left: auto; }
-.compare-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.compare-category { padding-top: .6rem; border-top: 1px solid var(--border); }
-.compare-category ul { margin: .35rem 0 0; padding-left: 1.1rem; line-height: 1.7; }
+/* 트랙 조합 비교: 항목은 줄, 두 트랙은 칸 */
+.compare-table { min-width: 640px; table-layout: fixed; }
+.compare-table thead th:first-child { width: 9rem; }
+.compare-table :is(th, td) { padding: .7rem .6rem; vertical-align: top; word-break: keep-all; }
+.compare-table thead th { font-size: 1rem; }
+.compare-table th small { display: block; color: var(--muted); font-weight: 400; }
+.compare-table td > div { margin-top: .5rem; }
+.compare-table ul { margin: 0; padding-left: 1.1rem; columns: 11rem; column-gap: 1.5rem; line-height: 1.7; }
+.compare-table li { break-inside: avoid; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; }
 @media (max-width: 1000px) {
   .layout { grid-template-columns: 175px minmax(0, 1fr); }
@@ -266,7 +276,7 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   nav { display: flex; flex-wrap: wrap; align-items: start; padding: .5rem; border-right: 0; border-bottom: 1px solid var(--border); }
   nav a, nav summary, .nav-disabled { padding: .4rem; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .compare-pickers, .compare-grid, .term-grid { grid-template-columns: 1fr; }
+  .compare-pickers, .term-grid, .department { grid-template-columns: 1fr; }
   .board-fold-toggle { margin-left: 0; }
   .page-title > .button { margin-left: 0; }
 }
@@ -344,18 +354,8 @@ fieldset.panel { min-width: 0; }
 .retake-table select { font: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
 .metrics small { color: var(--muted); }
 
-/* 트랙 분석: 졸업 기준 막대와 로드맵 만들기 안내 */
-.req-bar { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; background: white; border: 1px solid var(--border); border-radius: 12px; }
-.req-bar p { margin: 0 0 .7rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
-.req-bar-track { display: flex; gap: 3px; min-height: 44px; }
-.req-seg { flex-basis: 0; min-width: 118px; white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: .4rem;
-  padding: .45rem .7rem; border: 0; border-radius: 6px; color: white; font-weight: 700; text-align: left; opacity: .72; }
-.req-seg b { font-size: 1.05rem; }
-.req-seg.MAJOR_BASIC { background: #5b8fd6; }
-.req-seg.MAJOR_REQUIRED { background: #0b4ea2; }
-.req-seg.MAJOR_ELECTIVE { background: #2f7f8f; }
-.req-seg[aria-pressed="true"] { opacity: 1; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25); }
-.req-seg:hover { opacity: .92; }
-.track-next { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.track-next h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
-.track-next p { margin: 0; }
+/* 트랙 분석: 졸업 기준을 이수 구분별 학점 비율로 표시. 고르는 것은 아래 탭에서 함 */
+.req-bar { display: flex; gap: 3px; }
+.req-bar span { flex-basis: 0; padding: .1rem; border-radius: 5px; background: #cfe1f5; color: var(--blue); font-size: .85rem; font-weight: 700; text-align: center; }
+.req-bar .selected { background: var(--blue); color: white; }
+.track-courses td { font-variant-numeric: tabular-nums; }

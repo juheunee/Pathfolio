@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { getTracks } from '../api.js';
-import { createErrorText, createFromTracks, firstTrackOptions, lastTracks, startTracks } from '../newRoadmap.js';
+import { createErrorText, createFromTracks, firstTrackOptions, lastTracks, startTracks, startWithTrack } from '../newRoadmap.js';
 import { useHome } from './HomeCard.jsx';
 import SharingDialog from './SharingDialog.jsx';
 import Tip from './Tip.jsx';
@@ -18,8 +18,8 @@ function TrackOptions({ tracks, other }) {
   </>;
 }
 
-// 새 로드맵 만들기 창. 두 트랙을 고르면 바로 만들고 편집 화면으로 이동
-function Dialog({ profile, token, onUnauthenticated, onClose }) {
+// 새 로드맵 만들기 창. 두 트랙을 고르면 바로 만들고 편집 화면으로 이동. trackId: 미리 고를 트랙
+function Dialog({ profile, trackId, token, onUnauthenticated, onClose }) {
   const { data: tracks, error: loadError, reload } = useHome(useCallback(
     () => getTracks(token, onUnauthenticated).then(body => body.items), [token, onUnauthenticated]));
   const [chosen, setChosen] = useState(null);
@@ -27,7 +27,8 @@ function Dialog({ profile, token, onUnauthenticated, onClose }) {
   const [error, setError] = useState('');
   const lock = useRef(false);
   const navigate = useNavigate();
-  const [first, second] = chosen ?? (tracks ? startTracks(tracks, profile, lastTracks(profile.id)) : ['', '']);
+  const [first, second] = chosen ?? (!tracks ? ['', '']
+    : trackId ? startWithTrack(tracks, profile, trackId) : startTracks(tracks, profile, lastTracks(profile.id)));
   const firsts = tracks ? firstTrackOptions(tracks, profile.department) : [];
 
   async function submit(event) {

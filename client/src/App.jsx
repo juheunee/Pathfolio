@@ -66,7 +66,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
       <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
       {admin && <span>{profile.displayName}</span>}
       <div className="account">
-        <ScreenSearch key={path} role={profile.role} />
+        <ScreenSearch key={path} profile={profile} />
         {!admin && <Tip text="마이페이지"><NavLink to="/mypage" className="icon-button" aria-label="마이페이지"><Icon name="user" /></NavLink></Tip>}
         <button type="button" className="button secondary logout" onClick={() => {
           onLogout();
@@ -83,7 +83,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             <Icon name="roadmap" />추천 로드맵 관리</Link>
           <NavLink to="/admin/schedule"><Icon name="calendar" />학사일정 관리</NavLink>
           <NavLink to="/admin/reports"><Icon name="flag" />신고 관리</NavLink>
-        </> : <StudentMenu role={profile.role} />}
+        </> : <StudentMenu profile={profile} />}
       </nav>
       <main ref={main}>
         <Routes>
@@ -129,7 +129,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
           <Route path="/tracks/compare" element={admin ? <Navigate to="/admin" replace />
             : <TrackCompare profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/tracks/:trackId" element={admin ? <Navigate to="/admin" replace />
-            : <TrackDetail token={token} onUnauthenticated={onUnauthenticated} />} />
+            : <TrackDetail profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <SiteNotice />
@@ -227,14 +227,22 @@ export default function App() {
       setAuth(current => ({ ...current, preserveTarget: true }));
   }, [location.pathname, auth.status, auth.preserveTarget]);
 
-  if (auth.status === 'checking') return <main role="status">본인 정보를 확인하는 중입니다.</main>;
-  if (auth.status === 'error') return <main className="login-main">
-    <h1>본인 정보를 확인하지 못했습니다</h1><p role="alert">{auth.notice}</p>
-    <div className="actions"><button className="button" onClick={retryProfile}>다시 시도</button>
-      <button className="button secondary" onClick={() => {
-        clearAuth();
-        navigate('/login', { replace: true });
-      }}>로그아웃</button></div>
+  if (auth.status === 'checking') return <main className="login-main login-page auth-state">
+    <Logo /><p role="status">불러오는 중이에요.</p>
+  </main>;
+  if (auth.status === 'error') return <main className="login-main login-page auth-state">
+    <Logo />
+    <section className="panel login-panel">
+      <h1 className="sr-only">본인 정보 확인 실패</h1>
+      <p role="alert">{auth.notice}</p>
+      <div className="actions">
+        <button className="button secondary" onClick={() => {
+          clearAuth();
+          navigate('/login', { replace: true });
+        }}>로그아웃</button>
+        <button className="button" onClick={retryProfile}>다시 시도</button>
+      </div>
+    </section>
   </main>;
 
   if (!auth.profile && location.pathname !== '/login')

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eligibilityText, groupByDepartment, sameCombination, trackChangeError, trackChangeRequest } from '../src/trackChangeApi.js';
+import { eligibilityText, groupByDepartment, sameCombination, trackChangeBlock, trackChangeError, trackChangeRequest } from '../src/trackChangeApi.js';
 
 test('지금과 같은 조합은 1·2트랙 순서만 바꿔도 같은 조합으로 본다', () => {
   const current = { primary: '1', secondary: '2' };
@@ -19,8 +19,18 @@ test('로드맵을 고른 경우에만 roadmapId 를 보낸다', () => {
 
 test('422 오류는 학생이 이해할 문장으로 바꾼다', () => {
   assert.match(trackChangeError({ code: 'TRACK_CHANGE_NOT_ALLOWED', details: { currentTermOrdinal: 2 } }), /3~7학기.*지금 2학기/);
-  assert.match(trackChangeError({ code: 'NO_CURRENT_TRACKS' }), /1·2트랙 정보가 없어/);
+  assert.match(trackChangeError({ code: 'NO_CURRENT_TRACKS' }), /등록된 내 트랙이 없어/);
   assert.equal(trackChangeError({ code: 'OTHER', message: '서버 메시지' }), '서버 메시지');
+});
+
+test('3~7학기 재학생이 아니거나 내 트랙이 없으면 계산 전에 이유를 안내한다', () => {
+  const student = { role: 'STUDENT', gradeLevel: 3, currentTermCode: '2', actualPrimaryTrack: { id: '1' }, actualSecondaryTrack: { id: '2' } };
+  assert.equal(trackChangeBlock(student), null);
+  assert.equal(trackChangeBlock({ ...student, gradeLevel: 2, currentTermCode: '1' }), null);
+  assert.match(trackChangeBlock({ ...student, gradeLevel: 1 }), /지금 2학기/);
+  assert.match(trackChangeBlock({ ...student, gradeLevel: 4 }), /지금 8학기/);
+  assert.equal(trackChangeBlock({ ...student, role: 'ALUMNI' }), '트랙은 3~7학기 재학생만 바꿀 수 있어요.');
+  assert.match(trackChangeBlock({ ...student, actualSecondaryTrack: null }), /내 트랙이 없어/);
 });
 
 test('졸업 판정 문구와 학부별 트랙 묶음', () => {
@@ -33,11 +43,11 @@ test('졸업 판정 문구와 학부별 트랙 묶음', () => {
   assert.deepEqual(groups.map(g => [g.name, g.items.map(t => t.id)]), [['컴퓨터공학부', ['1', '2']], ['사회과학부', ['3']]]);
 });
 
-test('트랙 변경과 조합 비교는 같은 묶음 기준: 학부별, 이름은 "단과대학 · 학부"', async () => {
+test('트랙 변경과 조합 비교는 같은 묶음 기준: 학부별, 이름은 "단과대학 학부"', async () => {
   const { groupByDepartment: shared } = await import('../src/trackGroups.js');
   assert.equal(groupByDepartment, shared);
   const groups = shared([{ id: '1', name: '모바일', department: { name: '컴퓨터공학부', collegeName: 'IT공과대학' } }, { id: '9', name: '기타' }]);
-  assert.deepEqual(groups.map(g => g.label), ['IT공과대학 · 컴퓨터공학부', '기타']);
+  assert.deepEqual(groups.map(g => g.label), ['IT공과대학 컴퓨터공학부', '기타']);
 });
 
 test('트랙 변경 결론 한 줄', async () => {

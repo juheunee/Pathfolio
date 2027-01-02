@@ -134,7 +134,7 @@ recommendationsRouter.post("/explore/recommendations", requireAuth, async (req, 
           sameCollege: primary.collegeName === secondary.collegeName,
         }
       : null,
-    unavailableReason: picked ? null : "입학한 단과대학의 트랙이 시연 범위에 없어 추천할 수 없습니다.",
+    unavailableReason: picked ? null : "입학한 단과대학의 트랙이 아직 등록되지 않아 추천할 수 없어요.",
     alternative: picked?.alternative ? { label: "관심 분야 기준 대안", track: trackView(byCode.get(picked.alternative.code), picked.alternative) } : null,
     externalTest: EXTERNAL_TEST,
     notice: NOTICE,

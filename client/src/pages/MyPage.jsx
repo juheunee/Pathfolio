@@ -4,9 +4,11 @@ import { apiRequest, getMyRoadmaps } from '../api.js';
 import { canUseCommunity } from '../communityApi.js';
 import { friendsPath } from '../friendRoadmaps.js';
 import { friendCounts } from '../friendsApi.js';
+import { NEW_ROADMAP_LINK } from '../newRoadmap.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
 import CommunityNotice from '../components/CommunityNotice.jsx';
 import Icon from '../components/Icon.jsx';
+import NewRoadmapDialog from '../components/NewRoadmapDialog.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import ReportRules from '../components/ReportRules.jsx';
 import Tip from '../components/Tip.jsx';
@@ -63,14 +65,16 @@ export default function MyPage({ profile, ...auth }) {
         ['이름', profile.displayName],
         ['학과', department ? [department.collegeName, department.name].filter(Boolean).join(' ') : '정보 없음'],
         ['아이디', profile.loginId],
-        ['학년', gradeText(profile)],
+        [profile.role === 'ALUMNI' ? '학적' : '학년', gradeText(profile)],
         ['이메일', profile.email ?? '정보 없음'],
         ['트랙', tracks.join(' / ') || '미선택'],
       ]} />
     </section>
     <div className="my-cards">
       <section className="panel" aria-labelledby="my-maps">
-        <div className="split"><h2 id="my-maps">내 로드맵</h2><Link className="button secondary" to="/roadmaps">내 로드맵으로</Link></div>
+        <div className="split"><h2 id="my-maps">내 로드맵</h2>{maps.data?.length === 0
+          ? <Link className="button" to={NEW_ROADMAP_LINK}>로드맵 만들기</Link>
+          : <Link className="button secondary" to="/roadmaps">내 로드맵으로</Link>}</div>
         {!maps.data ? <Waiting {...maps} /> : maps.data.length === 0 ? <p className="muted">아직 로드맵이 없어요.</p>
           : <ul className="my-map-list">{maps.data.map(map => <li key={map.id}>
             <div>
@@ -81,25 +85,24 @@ export default function MyPage({ profile, ...auth }) {
             {map.job && <p className="muted">{map.job.name}</p>}
           </li>)}</ul>}
       </section>
-      <div>
-        <section className="panel" aria-labelledby="my-friends">
-          <div className="split"><h2 id="my-friends">친구{friends.data && ' ' + friends.data.total + '명'}</h2><Link className="button secondary" to={friendsPath}>친구 관리</Link></div>
-          {!friends.data ? <Waiting {...friends} />
-            : friends.data.total > 0 && <Rows items={[['내 시간표를 볼 수 있는 친구', friends.data.sharing + '명']]} />}
-        </section>
-        <section className="panel" aria-labelledby="my-community">
-          <div className="my-status">
-            <h2 id="my-community">커뮤니티 이용 상태</h2>
-            {community.data && canUseCommunity(community.data) && <Tip text="정상">
-              <span role="img" aria-label="정상" className="my-ok"><Icon name="check" /></span></Tip>}
-            <ReportRules />
-          </div>
-          {community.data ? <>
-            {community.data.hiddenCount > 0 && <Rows items={[['최근 1년 동안 숨겨진 횟수', community.data.hiddenCount + '회']]} />}
-            <div className="community"><CommunityNotice status={community.data} auth={auth} onChange={community.reload} rules={false} /></div>
-          </> : <Waiting {...community} />}
-        </section>
-      </div>
+      <section className="panel" aria-labelledby="my-friends">
+        <div className="split"><h2 id="my-friends">친구{friends.data && ' ' + friends.data.total + '명'}</h2><Link className="button secondary" to={friendsPath}>친구 관리</Link></div>
+        {!friends.data ? <Waiting {...friends} />
+          : friends.data.total > 0 && <Rows items={[['내 시간표를 볼 수 있는 친구', friends.data.sharing + '명']]} />}
+      </section>
     </div>
+    <section className="panel" aria-labelledby="my-community">
+      <div className="my-status">
+        <h2 id="my-community">커뮤니티 이용 상태</h2>
+        {community.data && canUseCommunity(community.data) && <Tip text="정상">
+          <span role="img" aria-label="정상" className="my-ok"><Icon name="check" /></span></Tip>}
+        <ReportRules />
+      </div>
+      {community.data ? <>
+        {community.data.hiddenCount > 0 && <Rows items={[['최근 1년 동안 숨겨진 횟수', community.data.hiddenCount + '회']]} />}
+        <div className="community"><CommunityNotice status={community.data} auth={auth} onChange={community.reload} rules={false} /></div>
+      </> : <Waiting {...community} />}
+    </section>
+    <NewRoadmapDialog profile={profile} {...auth} />
   </>;
 }

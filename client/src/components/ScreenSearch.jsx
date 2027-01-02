@@ -4,13 +4,13 @@ import { searchScreens } from '../screenSearch.js';
 import Icon from './Icon.jsx';
 
 // 상단 화면 검색: 입력하면 맞는 화면 목록이 열리고, 누르거나 Enter 로 이동한다.
-export default function ScreenSearch({ role }) {
+export default function ScreenSearch({ profile }) {
   const id = useId();
   const list = useRef(null);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
-  const results = searchScreens(query, role);
+  const results = searchScreens(query, profile);
   const shown = open && query.trim() !== '';
 
   const clear = () => { setQuery(''); setOpen(false); };
@@ -26,7 +26,7 @@ export default function ScreenSearch({ role }) {
   return <div className="screen-search" role="search">
     <label htmlFor={id + 'input'} className="sr-only">화면 검색</label>
     <Icon name="search" />
-    <input id={id + 'input'} type="search" value={query} placeholder={`화면 검색 (예: ${role === 'ADMIN' ? '신고 관리' : '트랙 비교'})`} autoComplete="off"
+    <input id={id + 'input'} type="search" value={query} placeholder={`화면 검색 (예: ${profile.role === 'ADMIN' ? '신고 관리' : '트랙 비교'})`} autoComplete="off"
       role="combobox" aria-expanded={shown} aria-controls={id + 'list'} aria-autocomplete="list"
       aria-activedescendant={shown && results.length ? `${id}opt${active}` : undefined}
       onChange={e => { setQuery(e.target.value); setActive(0); setOpen(true); }}
