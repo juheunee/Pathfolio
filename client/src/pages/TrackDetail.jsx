@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getTrackCourses } from '../api.js';
 import PopularJobs from '../components/PopularJobs.jsx';
+import Tip from '../components/Tip.jsx';
 import { CATEGORIES, CATEGORY_LABELS, RENAMED_2027, offeredText } from '../trackInfo.js';
-import { TRACK_REQUIREMENT, requirementTotal } from '../trackRequirement.js';
+import { TRACK_REQUIREMENT, listedCreditsHelp, requirementTotal } from '../trackRequirement.js';
 
 // S-07 트랙 분석(EXPL-02): 전공기초·전공필수·전공선택 탭별 과목과 내 이수 여부
 export default function TrackDetail({ token, onUnauthenticated }) {
@@ -50,9 +51,11 @@ export default function TrackDetail({ token, onUnauthenticated }) {
     <RequirementBar tab={tab} onSelect={setTab} />
 
     <div className="view-controls" role="group" aria-label="이수 구분">
-      {CATEGORIES.map(cat => <button key={cat} type="button" aria-pressed={tab === cat} onClick={() => setTab(cat)}>
-        {CATEGORY_LABELS[cat]} ({items.filter(c => c.recognitionCategory === cat).length}과목 · {credits(cat)}학점)
-      </button>)}
+      {CATEGORIES.map(cat => <Tip key={cat} text={listedCreditsHelp(cat)}>
+        <button type="button" aria-pressed={tab === cat} onClick={() => setTab(cat)}>
+          {CATEGORY_LABELS[cat]} ({items.filter(c => c.recognitionCategory === cat).length}과목 · {credits(cat)}학점)
+        </button>
+      </Tip>)}
     </div>
     <section className="panel">
       {list.length === 0 ? <p className="empty">이 구분에 등록된 과목이 없습니다.</p> : <div className="table-scroll"><table>
