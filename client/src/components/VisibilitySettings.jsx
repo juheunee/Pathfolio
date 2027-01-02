@@ -5,10 +5,10 @@ import { saveVisibility, sharingError, visibilityBody } from '../sharing.js';
 import SharingDialog from './SharingDialog.jsx';
 
 const descriptions = {
-  PRIVATE: '나만 볼 수 있습니다.',
-  FRIENDS: '수락한 친구만 볼 수 있습니다. 친구를 삭제하면 이 로드맵을 볼 수 없습니다.',
-  ANONYMOUS: '모든 로그인 사용자에게 이름과 이메일을 숨기고 공유합니다.',
-  PUBLIC: '모든 로그인 사용자에게 아래에서 선택한 작성자 정보를 공개합니다.',
+  PRIVATE: '나만 볼 수 있어요.',
+  FRIENDS: '내 친구만 볼 수 있어요.',
+  ANONYMOUS: '모두 볼 수 있고, 내 이름과 이메일은 숨겨요.',
+  PUBLIC: '모두 볼 수 있고, 내 이름이나 이메일도 보여요.',
 };
 
 export default function VisibilitySettings({ roadmap, auth, update }) {
@@ -39,7 +39,7 @@ export default function VisibilitySettings({ roadmap, auth, update }) {
       update(await getRoadmap(auth.token, roadmap.id, auth.onUnauthenticated));
       close();
     } catch (e) {
-      setError(written ? '공개 설정은 저장됐지만 상세 조회에 실패했습니다.' : sharingError(e));
+      setError(written ? '저장했지만 로드맵을 다시 불러오지 못했어요.' : sharingError(e));
     } finally {
       setBusy(false);
       lock.current = false;
@@ -54,12 +54,10 @@ export default function VisibilitySettings({ roadmap, auth, update }) {
       setSaved(false);
       setError('');
     }}>공개 설정</button>
-    {saved && !draft && <small role="status">공개 범위 변경 완료</small>}
+    <span className="sr-only" role="status">{saved && !draft && '공개 범위를 바꿨어요.'}</span>
     {draft && <SharingDialog busy={busy} onClose={close}>
-      <h2 id="sharing-title">공개 범위 설정</h2>
-      <strong>{roadmap.title}</strong>
-      <fieldset disabled={busy || saved}>
-        <legend>공개 대상</legend>
+      <h2 id="sharing-title">공개 설정</h2>
+      <fieldset disabled={busy || saved} aria-label="공개 범위">
         {Object.entries(descriptions).map(([visibility, hint]) =>
           <label className="share-option" key={visibility}>
             <input type="radio" name="visibility" value={visibility} checked={visibility === draft.visibility}
@@ -68,17 +66,17 @@ export default function VisibilitySettings({ roadmap, auth, update }) {
           </label>)}
       </fieldset>
       {draft.visibility === 'PUBLIC' && <fieldset disabled={busy || saved}>
-        <legend>작성자 정보</legend>
-        <div className="actions">{[['showName', '이름 공개'], ['showEmail', '이메일 공개']].map(([key, name]) =>
+        <legend>보여 줄 정보</legend>
+        <div className="actions">{[['showName', '이름'], ['showEmail', '이메일']].map(([key, name]) =>
           <label key={key}><input type="checkbox" checked={draft[key]}
             onChange={e => setDraft({ ...draft, [key]: e.target.checked })} /> {name}</label>)}</div>
         {missing && <p role="alert">이름 또는 이메일을 하나 이상 선택해 주세요.</p>}
       </fieldset>}
-      {draft.visibility !== 'PRIVATE' && <p className="callout">제목, 학기별 계획과 졸업 후 목표의 메모도 공유됩니다. 개인 정보가 들어 있는지 확인해 주세요.</p>}
+      {draft.visibility !== 'PRIVATE' && <p className="callout">계획과 목표에 쓴 메모도 함께 보여요. 개인 정보가 없는지 확인해 주세요.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button disabled={busy} className="button secondary" onClick={close}>{saved ? '닫기' : '취소'}</button>
-        <button disabled={busy || missing} className="button" onClick={save}>{busy ? '처리 중…' : saved ? '다시 조회' : '공개 설정 저장'}</button>
+        <button disabled={busy || missing} className="button" onClick={save}>{busy ? '처리 중…' : saved ? '다시 시도' : '저장'}</button>
       </div>
     </SharingDialog>}
   </>;

@@ -216,8 +216,9 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
 .term-badge.official-done { background: #e3f5ec; color: #146643; }
 .term-badge.current-term { background: var(--blue); color: #fff; }
 .term-summary { font-size: .82rem; font-variant-numeric: tabular-nums; }
-.term-toggle-cue { flex: none; color: var(--blue); font-size: .81rem; font-weight: 700; white-space: nowrap; }
-.term-completed .term-toggle-cue { color: var(--muted); }
+/* 왼쪽 메뉴와 같은 꺾쇠. 펼친 학기는 위쪽을 향함 */
+.term-toggle-cue { flex: none; width: .5rem; height: .5rem; margin: .25rem .25rem 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(-135deg); }
+.term-collapsed .term-toggle-cue { margin-top: -.25rem; transform: rotate(45deg); }
 .roadmap-board .term .empty { margin: 0; padding: .75rem .9rem; font-size: .89rem; }
 .roadmap-board .term .plan-items { margin: 0; padding: .16rem .5rem; }
 .plan-items { list-style: none; }
@@ -298,12 +299,13 @@ fieldset { border: 1px solid var(--border); border-radius: 8px; margin: 0; }
   .catalog.detail-open { grid-template-columns: 1fr; }
   .catalog .detail { grid-row: 1; position: static; }
 }
-.roadmap-board .term-body > .button { margin: .25rem .95rem .8rem; font-size: .86rem; padding: .45rem .8rem; }
+.roadmap-board .term-body > :is(.button, .tip-anchor) { margin: .25rem 0 .8rem .95rem; }
+.roadmap-board .term-body .button { font-size: .86rem; padding: .45rem .8rem; }
 fieldset.panel { min-width: 0; }
 
 .plan-item { position: relative; }
-.item-trigger, .item-dialog .close-note { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; max-width: 100%; }
-.item-dialog .close-note { color: var(--blue); font-size: .85rem; }
+.item-trigger { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; max-width: 100%; }
+
 .item-trigger:focus-visible { outline: none; }
 .item-trigger::after { content: ''; position: absolute; inset: 2px 0; border-radius: 7px; transition: background .12s; }
 .plan-item[data-interactive="true"]:hover .item-trigger::after { background: #064ca80d; }
@@ -317,7 +319,7 @@ fieldset.panel { min-width: 0; }
 .item-dialog form { gap: .85rem; }
 .item-dialog .field { margin: 0; }
 .item-dialog textarea { font: inherit; font-weight: 400; border: 1px solid var(--border); padding: .7rem; border-radius: 8px; resize: vertical; width: 100%; }
-.item-dialog small, .item-dialog time { color: var(--muted); }
+.item-dialog small { color: var(--muted); font-weight: 400; }
 .item-dialog form > .actions:last-child { justify-content: flex-end; }
 .item-dialog .button.secondary.danger { margin-right: auto; }
 .item-order { display: flex; align-items: center; gap: .25rem; }
@@ -327,8 +329,7 @@ fieldset.panel { min-width: 0; }
 .year-heading h3 { margin: 0; }
 .plan-action { color: var(--blue); border: none; background: transparent; font-weight: 700; font-size: .9rem; padding: .35rem .5rem; border-radius: 6px; }
 .plan-action:hover { background: var(--light); }
-.remove-term { color: #9b1c1c; }
-.term-help { display: block; margin: 0 1rem .8rem; color: var(--muted); }
+
 .plan-dialog input[type=text] { border: 1px solid var(--border); padding: .65rem; border-radius: 8px; width: 100%; font-weight: 400; }
 .goal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .plan-dialog .field { min-width: 0; }
@@ -351,6 +352,10 @@ fieldset.panel { min-width: 0; }
 /* S-27 재수강 시뮬레이션 */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .retake-table td { vertical-align: middle; }
+.retake-table td:last-child { text-align: right; }
+.retake-table td .badge { margin-left: .4rem; }
+.retake-diff { margin-left: .3rem; font-size: 1rem; color: #146643; }
+.retake-diff[data-down] { color: #a12a1b; }
 .retake-table select { font: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
 .metrics small { color: var(--muted); }
 
