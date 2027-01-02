@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import { groupByDepartment } from '../trackGroups.js';
 import { getTrackComparison, getTracks } from '../api.js';
 import { createErrorText, createFromTracks, rememberTracks } from '../newRoadmap.js';
 import { CATEGORIES, CATEGORY_LABELS, combinationLabel } from '../trackInfo.js';
@@ -69,9 +70,9 @@ export default function TrackCompare({ profile, token, onUnauthenticated }) {
     <span>{label}</span>
     <select value={value} disabled={saving.status === 'saving'} onChange={e => choose(key, e.target.value)}>
       <option value="">트랙 선택</option>
-      {options.map(t => <option key={t.id} value={t.id} disabled={t.id === other}>
-        {t.department.collegeName} · {t.name}
-      </option>)}
+      {groupByDepartment(options).map(g => <optgroup key={g.name} label={g.label}>
+        {g.items.map(t => <option key={t.id} value={t.id} disabled={t.id === other}>{t.name}</option>)}
+      </optgroup>)}
     </select>
   </label>;
 

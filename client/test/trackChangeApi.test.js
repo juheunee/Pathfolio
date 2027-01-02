@@ -33,6 +33,13 @@ test('졸업 판정 문구와 학부별 트랙 묶음', () => {
   assert.deepEqual(groups.map(g => [g.name, g.items.map(t => t.id)]), [['컴퓨터공학부', ['1', '2']], ['사회과학부', ['3']]]);
 });
 
+test('트랙 변경과 조합 비교는 같은 묶음 기준: 학부별, 이름은 "단과대학 · 학부"', async () => {
+  const { groupByDepartment: shared } = await import('../src/trackGroups.js');
+  assert.equal(groupByDepartment, shared);
+  const groups = shared([{ id: '1', name: '모바일', department: { name: '컴퓨터공학부', collegeName: 'IT공과대학' } }, { id: '9', name: '기타' }]);
+  assert.deepEqual(groups.map(g => g.label), ['IT공과대학 · 컴퓨터공학부', '기타']);
+});
+
 test('트랙 변경 결론 한 줄', async () => {
   const { trackChangeSummary } = await import('../src/trackChangeApi.js');
   const base = {
