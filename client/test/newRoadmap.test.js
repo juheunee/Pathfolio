@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createErrorText, firstTrackOptions, lastTracks, rememberTracks, startTracks } from '../src/newRoadmap.js';
+import { createErrorText, firstTrackOptions, lastTracks, rememberTracks, startTracks, startWithTrack } from '../src/newRoadmap.js';
 
 const track = (id, collegeName) => ({ id, name: id + '트랙', department: { collegeName } });
 const tracks = [track('1', 'IT공과대학'), track('2', 'IT공과대학'), track('3', '디자인대학')];
@@ -24,6 +24,11 @@ test('지금 고를 수 없는 조합은 미리 고르지 않는다', () => {
   assert.deepEqual(startTracks(tracks, freshman, ['3', '1']), ['', '']);
   assert.deepEqual(startTracks(tracks, freshman, ['1', '99']), ['', '']);
   assert.deepEqual(startTracks(tracks, freshman, ['1', '1']), ['', '']);
+});
+
+test('트랙 분석에서 열면 보던 트랙을 고를 수 있는 칸에 미리 넣는다', () => {
+  assert.deepEqual(startWithTrack(tracks, { department: it }, '2'), ['2', '']);
+  assert.deepEqual(startWithTrack(tracks, { department: it }, '3'), ['', '3']);
 });
 
 test('본 조합은 계정별로 보관하고, 저장소 오류는 무시한다', () => {

@@ -38,6 +38,11 @@ export function startTracks(tracks, profile, saved) {
     && firsts.some(track => track.id === first) && tracks.some(track => track.id === second)) ?? ['', ''];
 }
 
+// 트랙 분석에서 연 만들기 창의 첫 선택: 1트랙으로 고를 수 있으면 1트랙, 아니면 2트랙 칸에 넣음
+export function startWithTrack(tracks, profile, trackId) {
+  return firstTrackOptions(tracks, profile.department).some(track => track.id === trackId) ? [trackId, ''] : ['', trackId];
+}
+
 // 트랙 이름으로 제목을 붙여 만들고 새 로드맵 ID 반환
 export async function createFromTracks({ token, onUnauthenticated }, first, second) {
   const names = [first, second].map(track => track.name.replace(/트랙$/, ''));
