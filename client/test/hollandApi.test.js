@@ -1,8 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clearSavedResult, loadSavedResult, recommendationRequest, saveResult, toggleKeyword } from '../src/hollandApi.js';
+import { clearSavedResult, loadSavedResult, recommendationRequest, saveResult, sortedScores, toggleKeyword } from '../src/hollandApi.js';
 
 const questions = ['R1', 'R2', 'I1'].map(id => ({ id }));
+
+test('유형별 점수는 추천에 쓴 상위 2개 다음에 점수가 높은 순으로 놓는다', () => {
+  const scores = sortedScores({ typeScores: { R: 8, I: 8, A: 4, S: 2, E: 8, C: 6 }, topTypes: [{ code: 'E' }, { code: 'R' }] });
+  assert.deepEqual(scores.map(s => s.label), ['진취형', '현실형', '탐구형', '관습형', '예술형', '사회형']);
+  assert.deepEqual(scores.filter(s => s.top).map(s => s.code), ['E', 'R']);
+});
 
 test('12문항을 다 답해야 요청을 만든다', () => {
   const form = { method: 'QUESTIONNAIRE', answers: { R1: 4, R2: 3 }, selectedTypes: [], keywords: ['APP_SW'] };
