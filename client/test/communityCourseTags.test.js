@@ -93,7 +93,7 @@ test('postBody는 등록·수정에서 courseIds 생략(유지), 빈 배열(전�
   assert.deepEqual(postBody({ ...base, courseIds: [] }, true).courseIds, []);
 
   // 유효성 위반 차단
-  assert.throws(() => postBody({ ...base, courseIds: ['1', '1'] }, false), /중복/);
+  assert.throws(() => postBody({ ...base, courseIds: ['1', '1'] }, false), /한 번만/);
   assert.throws(() => postBody({ ...base, courseIds: ['1', '2', '3', '4', '5', '6'] }, false), /최대 5개/);
   assert.throws(() => postBody({ ...base, courseIds: ['bad'] }, true), /올바르지 않은/);
 });
@@ -166,7 +166,7 @@ test('CourseTagPicker SSR: 선택 카운터, 태그 해제 버튼의 접근 가�
   const emptyHtml = renderToStaticMarkup(createElement(CourseTagPicker, {
     auth: { token: 't' }, value: [], onChange: () => {},
   }));
-  assert.match(emptyHtml, /관련 교과목 \(선택\)/);
+  assert.match(emptyHtml, /관련 교과목<\/button>.*\(선택\)/);
   assert.match(emptyHtml, /0 \/ 5/);
   assert.doesNotMatch(emptyHtml, /교과목은 5개까지 넣을 수 있어요/);
 

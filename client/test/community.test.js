@@ -77,7 +77,7 @@ test('빈 목록과 잘못된 응답, 네트워크 오류, 권한 오류를 구�
   });
   assert.deepEqual(await readCommunity(posts, {}), empty);
   response = Response.json({ items: [{}] });
-  await assert.rejects(readCommunity(posts, {}), /응답 형식/);
+  await assert.rejects(readCommunity(posts, {}), /불러오지 못했어요/);
   response = null;
   await assert.rejects(readCommunity(posts, {}), { code: 'NETWORK_ERROR' });
   response = Response.json({ error: { message: '거부', code: 'FORBIDDEN' } }, { status: 403 });

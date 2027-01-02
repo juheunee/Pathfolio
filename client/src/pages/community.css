@@ -52,8 +52,6 @@
 .community .cm-danger { color: #9b1c1c; }
 /* 글과 댓글마다 반복되는 신고는 눈에 덜 띄는 회색으로 표시 */
 .community .cm-report { color: var(--muted); font-weight: 600; }
-.cm-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .4rem 1rem; }
-.cm-head h1 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
 .cm-switch, .cm-tabs, .cm-tools, .cm-tools form, .cm-pages, .cm-tags, .cm-byline {
   display: flex;
   gap: .55rem;
@@ -151,7 +149,6 @@
   .cm-row, .community .panel { padding: .95rem; }
   .cm-row .split, .cm-byline { gap: .35rem; }
   .cm-byline, .cm-count { font-size: .79rem; }
-  .cm-head h1 { font-size: 1.29rem; }
   .community .cm-link { padding-inline: .4rem; }
   .layout:has(.community) main { min-width: 0; padding: 1rem .75rem; }
 }
@@ -190,17 +187,12 @@
   border-top: 1px solid var(--border);
   min-width: 0;
 }
-.cm-course-picker-head label { font-weight: 700; display: inline; }
+.cm-course-picker-head > span:first-child { font-weight: 700; }
 .cm-course-counter {
   font-size: .86rem;
   font-weight: 700;
   color: var(--blue);
   font-variant-numeric: tabular-nums;
-}
-.cm-course-hint {
-  color: var(--muted);
-  font-size: .85rem;
-  line-height: 1.5;
 }
 .cm-selected-courses {
   list-style: none;

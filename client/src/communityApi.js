@@ -105,10 +105,10 @@ export function postBody({ trackId, relatedTrackId, category, title, content, co
   let validatedCourseIds;
   if (courseIds !== undefined) {
     if (!Array.isArray(courseIds)) throw new Error('관련 교과목 형식을 확인해 주세요.');
-    if (courseIds.length > 5) throw new Error('관련 교과목은 최대 5개까지 선택할 수 있습니다.');
+    if (courseIds.length > 5) throw new Error('관련 교과목은 최대 5개까지 넣을 수 있어요.');
     const normalized = courseIds.map(id => String(id));
-    if (!normalized.every(isRoadmapId)) throw new Error('올바르지 않은 교과목이 포함되어 있습니다.');
-    if (new Set(normalized).size !== normalized.length) throw new Error('같은 교과목을 중복 선택할 수 없습니다.');
+    if (!normalized.every(isRoadmapId)) throw new Error('올바르지 않은 교과목이 들어 있어요.');
+    if (new Set(normalized).size !== normalized.length) throw new Error('같은 교과목은 한 번만 넣을 수 있어요.');
     if (editing || normalized.length > 0) validatedCourseIds = normalized;
   }
   return {
@@ -190,7 +190,7 @@ export async function readCommunity(path, credentials, signal) {
     : item => validPost(item) && typeof item.preview === 'string';
   if (id ? !validPost(data) || data.id !== id || typeof data.content !== 'string'
     : !Array.isArray(data?.items) || !data.items.every(validRow)) {
-    throw new Error('응답 형식을 확인할 수 없습니다.');
+    throw new Error('정보를 불러오지 못했어요.');
   }
   return data;
 }
@@ -206,6 +206,6 @@ export async function loadLatest(path, auth, signal, publish) {
 
 export async function writeCommunity(path, method, body, auth, signal) {
   const data = await apiRequest(path, { ...activeAuth(auth, signal), method, signal, body: JSON.stringify(body) });
-  if (method !== 'DELETE' && !isRoadmapId(data?.id)) throw new Error('저장 결과를 확인할 수 없습니다.');
+  if (method !== 'DELETE' && !isRoadmapId(data?.id)) throw new Error('저장됐는지 확인하지 못했어요.');
   return data;
 }

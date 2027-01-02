@@ -30,7 +30,7 @@ export default function CommunityPost({ auth, back, restricted }) {
     replies.retry();
   }
   return <>
-    <Link className="cm-back" to={back} state={state}>← 목록으로</Link>
+    <Link className="cm-back" to={back} state={state}>← 게시판</Link>
     {missing ? <h1 tabIndex={-1} className="cm-message">삭제되었거나 볼 수 없는 게시글이에요.</h1> : <>
       <Feedback result={detail} loading="게시글을 불러오는 중…" />
       {post && <article className="cm-article panel">

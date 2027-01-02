@@ -21,7 +21,7 @@ function useAsync(load, deps) {
       if (active && !controller.signal.aborted) setState({ data, loading: false });
     }).catch(error => {
       if (active && !controller.signal.aborted && error?.status !== 401) {
-        setState({ error: error?.message || '정보를 불러오지 못했습니다.', loading: false });
+        setState({ error: error?.message || '정보를 불러오지 못했어요.', loading: false });
       }
     });
     return () => { active = false; controller.abort(); };
@@ -100,7 +100,7 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
       <div className="actions">
         <Link className="button" to={`/roadmaps/${added.roadmapId}/edit`}
           state={{ courseSaved: true, focusTerm: added.termId }}>로드맵에서 보기</Link>
-        <button type="button" className="button secondary" onClick={close}>게시글로 돌아가기</button>
+        <button type="button" className="button secondary" onClick={close}>닫기</button>
       </div>
     </div>}
     {courseState.loading ? <div className="panel detail">
@@ -108,7 +108,7 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
         <h2>{tag.name}</h2>
         <button type="button" className="close" aria-label="상세 닫기" onClick={close}>×</button>
       </div>
-      <p role="status">교과목 상세 정보를 불러오는 중…</p>
+      <p role="status">불러오는 중…</p>
     </div> : courseState.error ? <div className="panel detail">
       <div className="split">
         <h2>{tag.name}</h2>
@@ -117,7 +117,6 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
       <p role="alert" className="form-error">{courseState.error}</p>
       <div className="actions">
         <button type="button" className="button secondary" onClick={courseState.reload}>다시 시도</button>
-        <button type="button" className="button secondary" onClick={close}>닫기</button>
       </div>
     </div> : !course ? <div className="panel detail">
       <div className="split">
@@ -125,10 +124,7 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
         <button type="button" className="close" aria-label="상세 닫기" onClick={close}>×</button>
       </div>
       <p>{[tag.code, Number.isFinite(tag.credits) ? `${tag.credits}학점` : null].filter(Boolean).join(' / ')}</p>
-      <p role="alert">교과목 상세 정보를 찾을 수 없어요.</p>
-      <div className="actions">
-        <button type="button" className="button secondary" onClick={close}>닫기</button>
-      </div>
+      <p role="alert">교과목 정보를 찾을 수 없어요.</p>
     </div> : <CourseDetail key={course.id} status={status} loading={historyLoading}
       target={{ maps: maps.data?.items, terms,
         setMap(id) { setTarget(id); setTerm(''); setAdded(null); }, setTerm(id) { setTerm(id); setAdded(null); } }}
