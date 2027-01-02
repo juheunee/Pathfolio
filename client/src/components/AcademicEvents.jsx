@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { getMe } from '../api.js';
 import { listEvents } from '../adminSchedule.js';
-import { foldTermEvents, periodText, targetNotice, todayText, upcomingEvents } from '../academicEvents.js';
+import { foldTermEvents, periodText, registrationPlan, targetNotice, todayText, upcomingEvents } from '../academicEvents.js';
 import Tip from './Tip.jsx';
 import './academicEvents.css';
 
@@ -34,12 +35,13 @@ const EventBadges = ({ event, today }) => <>
   {event.isSample && <> <span className="badge amber">예시</span></>}
 </>;
 
-// 홈: 다가오는 일정 3개
-export function UpcomingEvents({ grade, token, onUnauthenticated }) {
+// 홈: 다가오는 일정 3개. 수강신청 일정에는 대표 로드맵의 해당 학기로 가는 버튼 표시
+export function UpcomingEvents({ grade, roadmapId, token, onUnauthenticated }) {
   const { items, currentTermCode, error, reload } = useAcademicEvents(token, onUnauthenticated);
   const today = todayText();
   const upcoming = items && upcomingEvents(items, today, grade)
     .map(event => ({ ...event, notice: targetNotice(event, grade, currentTermCode) }));
+  const plan = roadmapId && upcoming && registrationPlan(upcoming, grade, currentTermCode);
   return <section className="panel" aria-labelledby="upcoming-title">
     <h2 id="upcoming-title"><Tip text="일정은 바뀔 수 있어요. 신청 전에 학사공지를 확인해 주세요.">다가오는 학사일정</Tip></h2>
     {error ? <p role="alert">{error.message}<br />
@@ -48,10 +50,14 @@ export function UpcomingEvents({ grade, token, onUnauthenticated }) {
       : upcoming.length === 0 ? <p className="empty">다가오는 학사일정이 없어요.</p>
       : <ul className="upcoming-events">{upcoming.map(event => <li key={event.id}>
           <span className="event-period">{periodText(event)}</span>
-          <div>
-            <strong>{event.title}</strong><EventBadges event={event} today={today} />
-            {event.notice && <p>{event.notice}</p>}
-            {event.description && <p className="muted">{event.description}</p>}
+          <div className="event-body">
+            <div>
+              <strong>{event.title}</strong><EventBadges event={event} today={today} />
+              {event.notice && <p>{event.notice}</p>}
+              {event.description && <p className="muted">{event.description}</p>}
+            </div>
+            {plan?.eventId === event.id && <Link className="button secondary" to={'/roadmaps/' + roadmapId + '/edit'}
+              state={{ focusSlot: plan }}>계획 보기</Link>}
           </div>
         </li>)}</ul>}
   </section>;

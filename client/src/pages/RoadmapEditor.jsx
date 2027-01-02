@@ -15,7 +15,7 @@ import VisibilitySettings from '../components/VisibilitySettings.jsx';
 export default function RoadmapEditor({ admin, isSample, token, onUnauthenticated, currentTerm = null }) {
   const { id } = useParams();
   const [revision, refreshGraduationSimulation] = React.useReducer(n => n + 1, 0);
-  const { courseSaved: saved, focusTerm } = useLocation().state ?? {};
+  const { courseSaved: saved, focusTerm, focusSlot } = useLocation().state ?? {};
   const [state, setState] = useState({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -101,7 +101,7 @@ export default function RoadmapEditor({ admin, isSample, token, onUnauthenticate
       </section>
       {!admin && <RemainingRequirements isSample={isSample} id={id} revision={revision} token={token} onUnauthenticated={onUnauthenticated} onUnchosen={setUnchosen} />}
       <RoadmapBoard roadmapId={id} terms={roadmap.terms} token={token} onUnauthenticated={onUnauthenticated}
-        admin={admin} currentTerm={admin ? null : currentTerm} focusTerm={focusTerm}
+        admin={admin} currentTerm={admin ? null : currentTerm} focusTerm={focusTerm ?? roadmap.terms.find(t => t.planYear === focusSlot?.planYear && t.termCode === focusSlot.termCode)?.id}
         refresh={refresh} openPlan={openPlan} notice={notice} refreshGraduationSimulation={refreshGraduationSimulation} unchosen={unchosen} />
       {notice && !notice.year && <p role="status" id="plan-notice" tabIndex={-1} className="callout">{notice.message}</p>}
       <CareerTimeline goals={roadmap.milestones} open={openPlan} />

@@ -13,6 +13,15 @@ const forGrade = ({ targetGrade, targetSemesterFrom: from, targetSemesterTo: to 
 export const upcomingEvents = (items, today, grade) => items.filter(event =>
   event.endDate >= today && forGrade(event, grade)).slice(0, 3);
 
+// 가장 가까운 수강신청 일정과 그 학기의 로드맵 칸. 휴학해도 맞도록 입학년도가 아닌 현재 학년과 학기로 계산
+// 2학기에 하는 1학기 신청은 다음 학년이고, 4학년을 넘으면 없음
+export function registrationPlan(events, grade, currentTermCode) {
+  const event = events.find(e => e.category === 'REGISTRATION' && e.targetYear != null);
+  if (!event || !grade || !currentTermCode) return null;
+  const planYear = semesterOf(1, event.targetTermCode) < semesterOf(1, currentTermCode) ? grade + 1 : grade;
+  return planYear <= 4 ? { eventId: event.id, planYear, termCode: event.targetTermCode } : null;
+}
+
 export const semestersText = ({ targetSemesterFrom: from, targetSemesterTo: to }) =>
   (from === to ? from : from + '~' + to) + '학기 재학생';
 
