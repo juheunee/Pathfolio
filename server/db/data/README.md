@@ -41,7 +41,8 @@ pnpm --filter server db:seed      # 검사 통과 후 DB 에 다시 넣기 (기�
 | `code` | ✅ | 영문 대문자, 숫자, 하이픈. 예: `MOBILE` |
 | `name` | ✅ | 예: `모바일소프트웨어트랙` |
 | `department` | ✅ | 소속 학부. 예: `컴퓨터공학부` |
-| `sourceUrl` | | 공식 페이지 주소 |
+| `educationGoal` | | 학과 둘러보기 카드의 한 줄 소개. 학교 트랙 홈페이지의 트랙 소개를 요약(200자 이하) |
+| `sourceUrl` | | 공식 페이지 주소(한 줄 소개의 출처) |
 | `isSample` | | 시연용이면 `true` |
 
 ### `courses` (교과목)

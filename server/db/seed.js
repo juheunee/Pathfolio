@@ -107,6 +107,7 @@ try {
       department_id: department[t.department],
       name: t.name,
       is_sample: t.isSample,
+      education_goal: t.educationGoal ?? null,
       source_note: t.sourceUrl ?? `${GUIDE} 13쪽`,
     });
   }

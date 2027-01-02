@@ -48,12 +48,13 @@ export default function TrackExplore({ token, onUnauthenticated }) {
             <Link to={`/tracks/${t.id}`} className="track-card panel">
               <strong>{t.name}</strong>
               {RENAMED_2027[t.name] && <span className="badge amber">2027 명칭: {RENAMED_2027[t.name]}</span>}
-              <span className="muted">{t.educationGoal ?? '교육목표 안내 준비 중'}</span>
+              {t.educationGoal && <span className="muted">{t.educationGoal}</span>}
               {t.isSample && <span className="badge">시연용 데이터</span>}
             </Link>
           </li>)}
         </ul>
       </div>)}
     </section>)}
+    <p className="sample-notice">트랙 소개: 한성대학교 각 트랙 홈페이지의 트랙 소개를 요약</p>
   </>;
 }

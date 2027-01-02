@@ -28,6 +28,7 @@ const schema = z.object({
         code: z.string().regex(/^[A-Z0-9-]+$/, "영문 대문자, 숫자, 하이픈만 허용"),
         name: text,
         department: text,
+        educationGoal: z.string().trim().min(1).max(200).nullable().optional(),
         sourceUrl: url,
         isSample: z.boolean().default(false),
       }),
