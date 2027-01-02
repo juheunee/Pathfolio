@@ -31,6 +31,14 @@ export function isCompletedTerm(term, records, currentTerm = null) {
   return courses.every(item => item.isRetake !== true && records.get(item.courseId)?.status === 'EARNED');
 }
 
+// 현재 학기 다음의 정규 학기. 4학년 2학기 다음은 없음
+export function nextRegularTerm(currentTerm) {
+  if (!currentTerm) return null;
+  const { planYear, termCode } = currentTerm;
+  if (termCode === '1' || termCode === 'SUMMER') return { planYear, termCode: '2' };
+  return planYear < 4 ? { planYear: planYear + 1, termCode: '1' } : null;
+}
+
 export function summarizeTerm(term, records = null, currentTerm = null) {
   if (!term) {
     return {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildBoard, courseCredits, expandTerm, findItemTermId, isCompletedTerm,
-  isTermCollapsed, itemLabel, summarizeTerm, summarizeYear, termSummaryText,
+  isTermCollapsed, itemLabel, nextRegularTerm, summarizeTerm, summarizeYear, termSummaryText,
 } from '../src/roadmapBoard.js';
 
 const term = (id, termCode, planYear = 1, items = []) => ({ id, termCode, planYear, items });
@@ -240,4 +240,11 @@ test('접힘 상태 오버라이드와 카드 저장·이동 후 대상 학기 �
   assert.equal(expandTerm(nextOverrides, '11'), nextOverrides);
 });
 
-
+test('다음 정규 학기: 계절학기를 건너뛰고 4학년 2학기 다음은 없음', () => {
+  const next = (planYear, termCode) => nextRegularTerm({ planYear, termCode });
+  assert.deepEqual(next(3, '1'), { planYear: 3, termCode: '2' });
+  assert.deepEqual(next(3, 'SUMMER'), { planYear: 3, termCode: '2' });
+  for (const code of ['2', 'WINTER', 'SANGSANG']) assert.deepEqual(next(3, code), { planYear: 4, termCode: '1' });
+  assert.equal(next(4, '2'), null);
+  assert.equal(nextRegularTerm(null), null);
+});
