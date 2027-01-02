@@ -1,0 +1,30 @@
+.sheet { box-sizing: border-box; width: 1122px; height: 792px; padding: 28px 32px 20px; overflow: hidden; display: flex; flex-direction: column; gap: .9em; background: #fff; color: #101f3e; font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; font-size: 14px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet * { box-sizing: border-box; margin: 0; padding: 0; }
+.sheet > * { flex: none; }
+.sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding-bottom: 12px; border-bottom: 2px solid #064ca8; }
+.sheet-head h1 { font-size: 24px; line-height: 1.3; letter-spacing: -.03em; }
+.sheet-head p { margin-top: 4px; font-size: 14px; }
+.sheet-head .sheet-person { color: #475675; }
+.sheet p { line-height: inherit; }
+.sheet-needs { flex: none; width: auto; min-width: 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sheet-needs th, .sheet-needs td { border: 0; padding: 2px 0 2px 18px; text-align: right; font-weight: 400; white-space: nowrap; }
+.sheet-needs thead { background: none; }
+.sheet-needs th { color: #475675; }
+.sheet-needs tbody th { padding-left: 0; text-align: left; }
+.sheet-needs td { font-weight: 700; }
+.sheet .sheet-years { flex: 1 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.sheet-year { display: flex; flex-direction: column; gap: .7em; }
+.sheet-term h2 { display: flex; justify-content: space-between; align-items: baseline; padding: .15em .5em; border-radius: 5px; background: #e1f0fb; color: #064ca8; font-size: 1em; }
+.sheet-term h2 span { font-size: .9em; font-weight: 400; }
+.sheet-term.current h2 { background: #064ca8; color: #fff; }
+.sheet ul { list-style: none; }
+.sheet li { display: flex; justify-content: space-between; gap: .6em; padding: .16em .5em; }
+.sheet-term li + li { border-top: 1px solid #e6ecf4; }
+.sheet li span:last-child { flex: none; color: #475675; }
+.sheet li b { margin-right: .5em; color: #101f3e; }
+.sheet li.activity { color: #0b5f4b; }
+.sheet li.activity span:last-child { color: inherit; }
+.sheet-none { padding: .16em .5em; color: #475675; }
+.sheet-goals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; padding-top: .7em; border-top: 1px solid #ccd7e6; }
+.sheet-goals h2 { font-size: 1em; color: #064ca8; }
+.sheet-foot { font-size: 10.5px; color: #475675; text-align: right; }
