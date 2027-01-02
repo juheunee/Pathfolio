@@ -9,6 +9,8 @@ export async function initPool() {
     user: process.env.ORACLE_USER,
     password: process.env.ORACLE_PASSWORD,
     connectString: process.env.ORACLE_CONNECT_STRING,
+    // 연결을 기다리는 요청 수 제한. 홈 하나가 7건을 요청해 100명이 몰리면 기본값 500을 넘으므로 늘림. 그보다 몰리면 오래 기다리게 하지 않고 바로 실패
+    queueMax: 2000,
   });
   // 풀 생성만으로는 접속하지 않으므로 잘못된 접속 정보를 시작 시점에 확인
   await withConnection((conn) => conn.ping());
