@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router';
-import { ApiError, getMe, login } from './api.js';
+import { ApiError, getMe, login, recordUsage } from './api.js';
 import { clearImports } from './sharing.js';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -23,9 +23,10 @@ import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Icon from './components/Icon.jsx';
 import Logo from './components/Logo.jsx';
-import StudentMenu from './components/StudentMenu.jsx';
+import StudentMenu, { screenOf } from './components/StudentMenu.jsx';
 import ScreenSearch from './components/ScreenSearch.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
 import Tip from './components/Tip.jsx';
@@ -61,6 +62,10 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     moved.current = true;
   }, [path]);
 
+  // 다른 화면으로 옮길 때만 셈. 같은 화면 안의 탭, 목록과 상세 이동은 세지 않음
+  const screen = admin ? undefined : screenOf(path);
+  useEffect(() => { if (screen) recordUsage(token, screen); }, [screen, token]);
+
   return <>
     <header className="site-header">
       <Link to={admin ? '/admin' : '/'} className="brand"><Logo /></Link>
@@ -86,6 +91,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
         </> : <StudentMenu profile={profile} />}
       </nav>
       <main ref={main}>
+        {/* 화면 하나에서 오류가 나도 메뉴는 그대로 사용 */}
+        <ErrorBoundary path={path}>
         <Routes>
           <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin" element={admin
@@ -132,6 +139,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <TrackDetail profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
         <SiteNotice />
       </main>
     </div>

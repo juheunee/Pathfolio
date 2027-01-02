@@ -74,7 +74,7 @@ function StudentHome({ profile, token, onUnauthenticated }) {
   // 첫 로드맵 안내와 대표 로드맵 중 무엇을 보일지 정해질 때까지 기다려 화면이 바뀌며 깜빡이지 않게 함
   if (freshman && !main.data && !main.error) return <p role="status">불러오는 중이에요.</p>;
   const first = freshman && main.data?.empty;
-  const events = <UpcomingEvents grade={profile.gradeLevel} token={token} onUnauthenticated={onUnauthenticated} />;
+  const events = <UpcomingEvents grade={profile.gradeLevel} roadmapId={main.data?.roadmap?.id} token={token} onUnauthenticated={onUnauthenticated} />;
   return <>
     {first ? <><FreshmanSteps />{events}<NewRoadmapDialog profile={profile} token={token} onUnauthenticated={onUnauthenticated} /></>
       : <div className="dashboard-grid"><MainRoadmap state={main} />{events}</div>}

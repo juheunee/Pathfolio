@@ -70,8 +70,8 @@ export default function Academic({ profile, token, onUnauthenticated }) {
   const progress = useLedger(token, onUnauthenticated, getAcademicProgress, identity);
   // 홈의 비교과 포인트 카드에서 오면 비교과 탭부터 표시
   const [params] = useSearchParams();
-  const [tab, setTab] = useState(params.get('tab') === 'activity' ? 'activity' : 'course');
-  const [opened, setOpened] = useState(false);
+  const [tab, setTab] = useState(['activity', 'reflection'].find(name => name === params.get('tab')) ?? 'course');
+  const [opened, setOpened] = useState(tab === 'reflection');
   const showReflection = profile.role === 'STUDENT';
   const summary = academic.data?.summary;
   const report = progress.data?.report;

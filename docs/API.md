@@ -38,13 +38,16 @@
 | 409 | `ALREADY_EXISTS` | 같은 로드맵에 이미 있는 교과 카드 추가 |
 | 422 | `COURSE_NOT_OFFERED` | 그 학기에 열리지 않는다고 확인된 과목을 학기 칸에 추가, 이동 |
 | 422 | `RETAKE_NOT_ALLOWED` | 이미 이수(B0 이상)했거나 수강 중인 과목, 재수강 표시 없이 C+ 이하 과목 추가, 이수한 적 없는 과목에 재수강 표시 |
+| 429 | `RATE_LIMITED` | 같은 아이디와 접속 위치에서 로그인을 10번 틀림(아래 login) |
 | 500 | `INTERNAL_ERROR` | 서버 내부 오류 |
+| 503 | `DB_UNAVAILABLE` | DB 확인 주소에서 DB 조회 실패 |
 
 ## 2. 목록
 
 | 메서드 | 주소 | 하는 일 | 로그인 |
 | --- | --- | --- | --- |
 | GET | `/api/v1/health` | 서버 실행 여부 | 불필요 |
+| GET | `/api/v1/health/db` | DB 조회까지 되는지 | 불필요 |
 | POST | `/api/v1/auth/login` | 로그인, 토큰 발급 | 불필요 |
 | GET | `/api/v1/me` | 내 프로필, 학적 요약, 실제 트랙, 모드 | 필요 |
 | POST | `/api/v1/me/friend-invites` | 내 친구 초대 코드 | 학생·졸업생 |
@@ -117,6 +120,12 @@
 { "status": "ok", "time": "2026-12-07T01:00:00.000Z" }
 ```
 
+DB를 조회하지 않으므로 DB가 멈춰도 200이다.
+
+### GET /api/v1/health/db
+
+DB에 간단한 조회를 보내 성공하면 위와 같은 200을 준다. DB가 멈췄거나 3초 안에 답하지 않으면 503 `DB_UNAVAILABLE`이다.
+
 ### POST /api/v1/auth/login
 
 요청:
@@ -137,7 +146,9 @@
 - `role`: `STUDENT`, `ALUMNI`, `ADMIN`
 - `defaultMode`: 학적으로 계산한 모드. 졸업생 `JOB_SEEKER`, 1학년 `FRESHMAN`, 그 외 학생 `ENROLLED`, 관리자 `null`
 - `effectiveMode`: 프로필에서 바꾼 모드(`modeOverride`)가 있으면 그 값, 없으면 `defaultMode`
-- 없는 아이디와 틀린 비밀번호는 같은 401 로 답한다(아이디 존재 여부를 알리지 않음)
+- 없는 아이디와 틀린 비밀번호는 같은 401 로 답하고, 없는 아이디도 비밀번호를 확인할 때와 비슷한 시간이 걸린다(아이디 존재 여부를 알리지 않음)
+- 같은 아이디와 같은 접속 위치(IP)에서 10번 틀리면 마지막 실패부터 5분 동안 맞는 비밀번호도 429 `RATE_LIMITED` 로 답한다. 로그인에 성공하거나 5분 동안 실패가 없으면 횟수를 처음부터 센다. 횟수는 서버 메모리에 두므로 서버를 다시 시작하면 초기화된다.
+- `loginId` 는 50자까지. 넘으면 400
 
 ### GET /api/v1/me
 
@@ -633,7 +644,7 @@ POST 요청(종류별로 대상 칸 하나만):
 - `reason`: `null`(정상), `FEW_COURSES`(본인 이수 과목 5개 미만, 계산 안 함), `FEW_PEERS`(겹치는 과목이 있는 학생 5명 미만, 결과 숨김). 이때 `items` 는 빈 배열.
 - `recognitions`: 본인 실제 1·2트랙의 가장 최근 교육과정 인정 규칙. 트랙 인정 과목이 아니면 빈 배열.
 - `plannedExcluded`: 2명 이상이 들었지만 본인 대표 로드맵에 이미 담겨 있어 뺀 과목 수. 대표 로드맵이 없으면 0. 비슷한 학생을 고를 때는 계획을 쓰지 않음(실제 이수 기록만 비교).
-- `isSample`: 비교에 쓴 기록이 모두 시연용 가상 데이터이면 true.
+- `isSample`: 추천에 쓴 비슷한 학생의 기록이 모두 시연용 가상 데이터이면 true. 비슷한 학생이 없으면 false.
 - 수강 순서 같은 학기·성적은 반영하지 않음. 재수강으로 여러 번 들은 과목은 한 번으로 셈.
 
 ## 8. 홀랜드(RIASEC) 기반 1·2트랙 추천
@@ -843,6 +854,40 @@ POST 요청(종류별로 대상 칸 하나만):
   - `xlsx`: `요약`, `트랙별`, `조합과 공개 범위` 시트 3개.
 - 422 `TOO_FEW_ACCOUNTS`: 조건에 맞는 계정이 5명 미만(파일을 만들지 않음).
 - 400: `format` 이 없거나 다른 값, 학부 ID 형식 오류, 없는 학년 값.
+
+### POST /api/v1/usage
+
+```json
+{ "screen": "graduation" }
+```
+
+- 로그인한 학생, 졸업생이 화면을 연 횟수를 1 더한다. 화면은 다른 메뉴로 옮길 때 한 번 보내고, 같은 메뉴 안의 탭이나 목록과 상세 이동은 보내지 않는다.
+- `screen`: `home`, `departments`, `recommend`, `track-compare`, `track-change`, `roadmaps`, `academic`, `graduation`, `retake`, `courses`, `public-roadmaps`, `community`, `friends`, `timetable`, `mypage`. 이름은 `server/src/usage.js` 에 있다.
+- 날짜, 시간대(한국 시각), 화면, 학년별 횟수만 저장한다. 계정 번호, IP, 정확한 시각은 저장하지 않아 같은 학생이 여러 번 연 것과 여러 학생이 연 것을 구분할 수 없다.
+- 204: 내용 없음. 관리자가 보내면 204 이지만 세지 않는다. 400: 없는 화면.
+
+### GET /api/v1/admin/analytics/usage?days=&gradeLevel=
+
+- 오늘을 포함한 최근 `days`(`7`, `30`, `90`, 기본 30)일의 화면 이용 횟수. `gradeLevel` 은 로드맵 집계와 같다. 학부는 저장하지 않아 고를 수 없다.
+- 200:
+
+```json
+{
+  "isHidden": false, "days": 30, "totalCount": 120,
+  "screens": [{ "id": "home", "name": "홈", "count": 52 }],
+  "daily": [{ "date": "2027-01-03", "count": 14 }],
+  "hourly": [{ "hour": 19, "count": 9 }]
+}
+```
+
+- `screens` 는 횟수가 많은 순, `daily` 는 오래된 순, `hourly` 는 0~23시이며 기록이 없는 화면, 날짜, 시간대도 0으로 보낸다.
+- 그 학년의 계정이 5명 미만이면 `{ "isHidden": true, "minAccounts": 5 }` 만 보낸다.
+- 400: 없는 기간이나 학년 값.
+
+### GET /api/v1/admin/analytics/usage/export?format=&days=&gradeLevel=
+
+- 위 이용 횟수를 `csv` 또는 `xlsx` 로 내려받는다. 기준일, 기간, 학년과 화면별, 날짜별, 시간대별 횟수를 담는다(`xlsx` 는 `요약`, `화면별`, `날짜별`, `시간대별` 시트).
+- 422 `TOO_FEW_ACCOUNTS`, 400 은 로드맵 집계 파일과 같다.
 
 
 ## 학기 회고 · PROG-04

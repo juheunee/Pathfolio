@@ -1,6 +1,6 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyticsFileName, analyticsFilters, getAnalyticsFile, percent } from '../src/adminAnalytics.js';
+import { analyticsFileName, analyticsFilters, getAnalyticsFile, percent, usageFilters } from '../src/adminAnalytics.js';
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -30,4 +30,13 @@ test('파일 요청이 실패하면 서버의 안내 문구로 오류 처리', a
 
 test('파일 이름에 내려받은 날짜와 형식을 표시', () => {
   assert.equal(analyticsFileName('xlsx', new Date(2027, 0, 4)), 'pathfolio-집계-20270104.xlsx');
+});
+
+test('이용 현황 조건은 정해진 기간과 학년만 사용하고 기간이 없으면 최근 30일', () => {
+  assert.equal(usageFilters(new URLSearchParams('tab=usage&days=7&gradeLevel=3')).toString(), 'days=7&gradeLevel=3');
+  assert.equal(usageFilters(new URLSearchParams('days=5&gradeLevel=9')).toString(), 'days=30');
+});
+
+test('이용 현황 파일 이름은 로드맵 집계 파일과 구분', () => {
+  assert.equal(analyticsFileName('csv', new Date(2027, 0, 4), '이용현황'), 'pathfolio-이용현황-20270104.csv');
 });

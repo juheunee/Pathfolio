@@ -47,6 +47,10 @@ export const login = (loginId, password) => apiRequest('/auth/login', {
 export const getMe = (token, onUnauthenticated) =>
   apiRequest('/me', { token, onUnauthenticated });
 
+// 화면 이용 횟수 기록. 실패해도 화면 사용에는 영향이 없어 알리지 않음
+export const recordUsage = (token, screen) =>
+  apiRequest('/usage', { token, method: 'POST', body: JSON.stringify({ screen }) }).catch(() => {});
+
 export const getAcademicRecords = (token, onUnauthenticated, signal) =>
   apiRequest('/me/academic-records', { token, onUnauthenticated, signal });
 

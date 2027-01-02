@@ -4,29 +4,34 @@ import { Link, useLocation } from 'react-router';
 import { hiddenScreens } from '../screenSearch.js';
 import Icon from './Icon.jsx';
 
+// screen: 이용 횟수를 셀 때 쓰는 화면 구분값(server/src/usage.js와 같은 값)
 // here: 이 메뉴로 표시할 주소. 상세 화면(로드맵 편집, 트랙 분석, 친구 로드맵 등)도 해당 메뉴에 포함
 const menus = [
-  { icon: 'home', label: '홈', to: '/', here: /^\/$/ },
+  { icon: 'home', label: '홈', to: '/', screen: 'home', here: /^\/$/ },
   { icon: 'compass', label: '트랙 탐색', items: [
-    { label: '학과 둘러보기', to: '/explore/departments', here: /^\/(explore|tracks\/(?!compare(\/|$)))/ },
-    { label: '트랙 추천', to: '/recommend', here: /^\/recommend/ },
-    { label: '트랙 조합 비교', to: '/tracks/compare', here: /^\/tracks\/compare/ },
-    { label: '트랙 변경', to: '/track-change', here: /^\/track-change/ },
+    { label: '학과 둘러보기', to: '/explore/departments', screen: 'departments', here: /^\/(explore|tracks\/(?!compare(\/|$)))/ },
+    { label: '트랙 추천', to: '/recommend', screen: 'recommend', here: /^\/recommend/ },
+    { label: '트랙 조합 비교', to: '/tracks/compare', screen: 'track-compare', here: /^\/tracks\/compare/ },
+    { label: '트랙 변경', to: '/track-change', screen: 'track-change', here: /^\/track-change/ },
   ] },
   { icon: 'roadmap', label: '내 로드맵', items: [
-    { label: '로드맵 목록', to: '/roadmaps', here: /^\/roadmaps/ },
-    { label: '학업 현황', to: '/academic', here: /^\/academic/ },
-    { label: '졸업 시뮬레이션', to: '/graduation', here: /^\/graduation/ },
-    { label: '재수강', to: '/retake', here: /^\/retake/ },
+    { label: '로드맵 목록', to: '/roadmaps', screen: 'roadmaps', here: /^\/roadmaps/ },
+    { label: '학업 현황', to: '/academic', screen: 'academic', here: /^\/academic/ },
+    { label: '졸업 시뮬레이션', to: '/graduation', screen: 'graduation', here: /^\/graduation/ },
+    { label: '재수강', to: '/retake', screen: 'retake', here: /^\/retake/ },
   ] },
-  { icon: 'book', label: '교과목', to: '/courses', here: /^\/courses/ },
-  { icon: 'globe', label: '공개 로드맵', to: '/public/roadmaps', here: /^\/public\/roadmaps/ },
+  { icon: 'book', label: '교과목', to: '/courses', screen: 'courses', here: /^\/courses/ },
+  { icon: 'globe', label: '공개 로드맵', to: '/public/roadmaps', screen: 'public-roadmaps', here: /^\/public\/roadmaps/ },
   { icon: 'chat', label: '커뮤니티', items: [
-    { label: '게시판', to: '/community', here: /^\/community(?!\/friends(\/|$))/ },
-    { label: '친구', to: '/community/friends', here: /^\/community\/friends(?!.*\/timetable\/?$)/ },
-    { label: '시간표', to: '/community/friends/timetable', here: /^\/community\/friends\/(.+\/)?timetable\/?$/ },
+    { label: '게시판', to: '/community', screen: 'community', here: /^\/community(?!\/friends(\/|$))/ },
+    { label: '친구', to: '/community/friends', screen: 'friends', here: /^\/community\/friends(?!.*\/timetable\/?$)/ },
+    { label: '시간표', to: '/community/friends/timetable', screen: 'timetable', here: /^\/community\/friends\/(.+\/)?timetable\/?$/ },
   ] },
 ];
+
+// 주소가 속한 화면 구분값. 없는 주소는 undefined
+export const screenOf = path => (path === '/mypage' ? 'mypage'
+  : menus.flatMap(menu => menu.items ?? menu).find(item => item.here.test(path))?.screen);
 
 export default function StudentMenu({ profile }) {
   const path = useLocation().pathname;

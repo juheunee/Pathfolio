@@ -103,6 +103,7 @@ gh secret set RENDER_DEPLOY_HOOK_URL --repo juheunee/Pathfolio
 
 - `https://<운영 주소>/roadmaps` 새로고침 시 404 없음
 - `https://<API 주소>/api/v1/health` 200
+- `https://<API 주소>/api/v1/health/db` 200(DB까지 확인. 멈췄으면 503)
 - 운영 주소에서 시연 계정 4개 로그인, 홈 표시
 - 다른 주소의 요청은 CORS 차단: `curl.exe -s -o NUL -D - -H "Origin: https://example.com" https://<API 주소>/api/v1/health`에 `Access-Control-Allow-Origin` 줄 없음
 - 15분 넘게 두었다가 다시 접속해도 약 1분 뒤 정상 응답
@@ -130,7 +131,8 @@ main에 병합되면 화면은 Vercel이, API 서버는 GitHub Actions의 `deplo
 
 ## 6. 문제 해결
 
-- 서버 로그: Render 서비스 화면의 Logs
+- 서버 로그: Render 서비스 화면의 Logs. 서버 오류, 로그인 제한, 2초 넘게 걸린 요청은 `[요청] GET /api/v1/roadmaps/:id 500 120ms`처럼 주소 종류, 결과, 걸린 시간만 남는다.
+- Render의 Health Check Path는 `/api/v1/health`로 둔다. DB 확인 주소로 바꾸면 DB가 잠시 멈췄을 때 Render가 서버까지 계속 다시 시작한다.
 - `[DB 연결 오류]`: ADB가 정지됐는지(7일 동안 쓰지 않으면 정지, 콘솔에서 Start), Access control list에 Render IP 대역이 있는지, 접속 문자열이 전부 들어갔는지 확인
 - 배포 기록에 `마이그레이션 완료` 없이 `ORA-` 오류: 마이그레이션 실패. Oracle은 DDL을 문장마다 확정하므로 앞 문장이 남아 있을 수 있어, 적용된 문장을 확인해 DB를 정리한 뒤 다시 배포
 - 배포 기록에 `마이그레이션 완료` 뒤 `시드 완료`나 `시드 변경 없음`이 없이 오류: 시드 실패. 기존 데이터는 그대로이므로 원인을 고쳐 다시 배포

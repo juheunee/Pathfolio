@@ -11,6 +11,16 @@ export function analyticsFilters(params) {
   return filters;
 }
 
+export const usagePeriods = { 7: '최근 7일', 30: '최근 30일', 90: '최근 90일' };
+
+// 이용 현황 조건. 기간을 고르지 않으면 최근 30일
+export function usageFilters(params) {
+  const days = params.get('days');
+  const filters = new URLSearchParams({ days: Object.hasOwn(usagePeriods, days) ? days : '30' });
+  if (Object.hasOwn(gradeLevels, params.get('gradeLevel'))) filters.set('gradeLevel', params.get('gradeLevel'));
+  return filters;
+}
+
 export const percent = (count, total) => total ? Math.round(count / total * 100) : 0;
 
 export async function getAnalytics(query, options) {
@@ -19,8 +29,17 @@ export async function getAnalytics(query, options) {
   return data;
 }
 
+export async function getUsage(query, options) {
+  const data = await apiRequest('/admin/analytics/usage?' + query, options);
+  if (!data?.isHidden && !Array.isArray(data?.screens)) throw new Error('이용 현황 응답 형식을 확인해야 합니다.');
+  return data;
+}
+
 // format: csv, xlsx. 화면에서 고른 조건 그대로 파일 요청
 export const getAnalyticsFile = (query, format, options) =>
   apiRequest('/admin/analytics/export?format=' + format + (query ? '&' + query : ''), { ...options, blob: true });
 
-export const analyticsFileName = (format, now) => 'pathfolio-집계-' + todayText(now).replaceAll('-', '') + '.' + format;
+export const getUsageFile = (query, format, options) =>
+  apiRequest('/admin/analytics/usage/export?format=' + format + '&' + query, { ...options, blob: true });
+
+export const analyticsFileName = (format, now, name = '집계') => 'pathfolio-' + name + '-' + todayText(now).replaceAll('-', '') + '.' + format;

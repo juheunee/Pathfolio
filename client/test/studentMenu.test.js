@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
@@ -11,12 +12,23 @@ test('학생 메뉴', async t => {
     optimizeDeps: { noDiscovery: true },
   });
   t.after(() => server.close());
-  const { default: StudentMenu } = await server.ssrLoadModule('/src/components/StudentMenu.jsx');
+  const { default: StudentMenu, screenOf } = await server.ssrLoadModule('/src/components/StudentMenu.jsx');
   const student = { role: 'STUDENT', gradeLevel: 3, currentTermCode: '2', actualPrimaryTrack: { id: '1' }, actualSecondaryTrack: { id: '2' } };
   const menu = (path, profile = student) => renderToStaticMarkup(
     h(MemoryRouter, { initialEntries: [path] }, h(StudentMenu, { profile })));
   const currents = html => [...html.matchAll(/aria-current="page"[^>]*>(?:<svg.*?<\/svg>)?([^<]+)/g)].map(m => m[1]);
   const opened = html => [...html.matchAll(/<details[^>]*open=""[^>]*><summary><svg.*?<\/svg>([^<]+)/g)].map(m => m[1]);
+
+  await t.test('이용 횟수를 세는 화면 구분값은 상세 화면도 속한 메뉴로 묶고 서버 목록과 같음', () => {
+    const paths = ['/', '/explore/departments', '/recommend', '/tracks/compare', '/track-change', '/roadmaps', '/academic',
+      '/graduation', '/retake', '/courses', '/public/roadmaps', '/community', '/community/friends', '/community/friends/timetable', '/mypage'];
+    const source = readFileSync(new URL('../../server/src/usage.js', import.meta.url), 'utf8');
+    const server = [...source.match(/SCREENS = \{([^}]+)\}/)[1].matchAll(/^\s+"?([a-z-]+)"?:/gm)].map(m => m[1]);
+    assert.deepEqual(paths.map(screenOf).sort(), server.sort());
+    assert.equal(screenOf('/roadmaps/3/edit'), 'roadmaps');
+    assert.equal(screenOf('/community/posts/5'), 'community');
+    assert.equal(screenOf('/없는주소'), undefined);
+  });
 
   await t.test('큰 메뉴는 6개이고 하위 메뉴가 있는 항목만 펼치는 항목으로 표시', () => {
     const html = menu('/');

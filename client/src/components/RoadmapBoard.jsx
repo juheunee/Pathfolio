@@ -4,10 +4,11 @@ import { canRemoveTerm, termOptions } from '../roadmapPlans.js';
 import ActivityDialog, { usePrograms } from './ActivityDialog.jsx';
 import { programMeta } from '../activityCards.js';
 import React, { useEffect, useRef, useState } from 'react';
+import LastReflection, { useLastReflection } from './LastReflection.jsx';
 import RoadmapItemDialog from './RoadmapItemDialog.jsx';
 import {
   buildBoard, expandTerm, findItemTermId, isTermCollapsed,
-  itemLabel, summarizeTerm, summarizeYear, termSummaryText,
+  itemLabel, nextRegularTerm, summarizeTerm, summarizeYear, termSummaryText,
 } from '../roadmapBoard.js';
 import { TERM_LABELS } from '../trackInfo.js';
 import { TermEvents, useAcademicEvents } from './AcademicEvents.jsx';
@@ -66,7 +67,7 @@ function RoadmapItem({ item, open, action, termCompleted }) {
   </li>;
 }
 
-function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add, summary, collapsed, canToggle, onToggle }) {
+function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add, summary, collapsed, canToggle, onToggle, lastReflection }) {
   const { code, regular, term } = slot;
   const { schedule } = React.useContext(BoardData);
   const label = TERM_LABELS[code] + (code === 'SUMMER' || code === 'WINTER' ? ' 계절학기' : '');
@@ -100,6 +101,7 @@ function RoadmapTerm({ year, slot, roadmapId, open, openPlan, add, summary, coll
     </div>
     {!collapsed && <div id={bodyId} className="term-body">
       <TermEvents items={termEvents(schedule, year, code)} />
+      {lastReflection && <LastReflection text={lastReflection} />}
       {term?.items.length ? <ul className="plan-items">
         {term.items.map(item => <RoadmapItem key={item.id} item={item} action={roadmapId ? '관리' : '상세'}
           open={!term.incomplete && open} termCompleted={summary.isCompleted} />)}
@@ -140,6 +142,8 @@ export default function RoadmapBoard({
 
   const [adding, setAdding] = useState(null);
   const [kind, setKind] = useState('COURSE');
+  const nextTerm = nextRegularTerm(activeCurrentTerm);
+  const lastReflection = useLastReflection(nextTerm ? token : null, onUnauthenticated);
   const auth = { token, onUnauthenticated };
   const needed = type => !onInspect && ((adding && kind === type)
     || available.some(t => t.items.some(item => item.kind === type)));
@@ -288,6 +292,7 @@ export default function RoadmapBoard({
                 const collapsed = canToggle && isCollapsed(slot.term.id);
                 return <RoadmapTerm key={slot.term?.id ?? slot.code} year={year} slot={slot}
                   summary={summary} collapsed={collapsed} canToggle={canToggle} onToggle={toggleTerm}
+                  lastReflection={nextTerm?.planYear === year && nextTerm.termCode === slot.code ? lastReflection : null}
                   add={id => { setNotice(''); setKind('COURSE'); setAdding(id); }}
                   roadmapId={onInspect ? undefined : roadmapId} openPlan={onInspect ? undefined : openPlan}
                   open={onInspect ?? (refresh && editCard)} />;

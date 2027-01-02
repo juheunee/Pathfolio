@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyDraft, getReflections, reflectionBody, reflectionState, reflectionTerms, saveReflection,
+  emptyDraft, getReflections, lastNextChange, reflectionBody, reflectionState, reflectionTerms, saveReflection,
 } from '../src/reflections.js';
 
 const input = { satisfaction: 4, wentWell: '  과제  ', nextChange: '복습' };
@@ -69,4 +69,12 @@ test('신규와 수정 모두 본인 학기의 동일 PUT을 사용하고 계정
     assert.equal(options.headers.Authorization, 'Bearer test');
     assert.deepEqual(JSON.parse(options.body), { ...input, wentWell: '과제' });
   }
+});
+
+test('지난 회고의 바꿀 점은 회고를 쓴 가장 최근 학기에서 가져오고 회고가 없으면 없음', () => {
+  const wrote = (academicYear, termCode, nextChange) => ({ academicYear, termCode, reflection: { nextChange } });
+  const items = [wrote(2026, 'SUMMER', '여름'), wrote(2025, '2', '작년'), wrote(2026, '1', '봄'), { academicYear: 2026, termCode: '2', reflection: null }];
+  assert.equal(lastNextChange(items), '여름');
+  assert.equal(lastNextChange(items.slice(3)), null);
+  assert.equal(lastNextChange([]), null);
 });

@@ -46,6 +46,12 @@ export function reflectionState(term) {
   return term.writable ? '미작성' : '작성 불가';
 }
 
+// 회고를 쓴 학기 중 가장 최근 학기의 '다음 학기에 바꿀 점'
+export function lastNextChange(items) {
+  return items.filter(term => term.reflection).sort((a, b) => a.academicYear - b.academicYear
+    || order.indexOf(a.termCode) - order.indexOf(b.termCode)).at(-1)?.reflection.nextChange ?? null;
+}
+
 export const getReflections = (auth, signal) => apiRequest('/me/reflections', { ...auth, signal });
 
 export function saveReflection(auth, term, draft) {

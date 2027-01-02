@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { app } from "../src/app.js";
 import { signToken } from "../src/auth.js";
 import { initPool, closePool, query } from "../src/db.js";
+import { groupCourses, similarCourses } from "../src/similar-courses.js";
 
 let server;
 let baseUrl;
@@ -83,6 +84,33 @@ test("신입생: 수강 중인 과목도 들은 과목으로 세어 추천하고
   assert.equal(body.reason, null);
   assert.equal(body.myCourseCount, 6);
   assert.ok(body.items.length > 0 && body.items.every((i) => i.recognitions.length === 0));
+});
+
+test("DB가 고른 비슷한 학생으로 계산한 추천이 모든 학생을 서버에서 비교한 결과와 같음", async () => {
+  const rows = await query(
+    `SELECT DISTINCT r.account_id AS "accountId", r.course_id AS "courseId", a.department_id AS "departmentId"
+       FROM academic_records r JOIN accounts a ON a.id = r.account_id
+      WHERE a.role IN ('STUDENT', 'ALUMNI') AND a.status = 'ACTIVE'`,
+  );
+  const plans = groupCourses(await query(
+    `SELECT m.owner_id AS "accountId", i.course_id AS "courseId" FROM roadmap_items i JOIN roadmaps m ON m.id = i.roadmap_id
+      WHERE m.is_representative AND i.kind = 'COURSE'`,
+  ));
+  const skip = new Set((await query(`SELECT id AS "id" FROM courses WHERE liberal_category = 'LIBERAL_REQUIRED'`)).map((r) => r.id));
+  const taken = groupCourses(rows);
+  const departments = new Map(rows.map((r) => [r.accountId, r.departmentId]));
+  assert.ok(taken.size > 50);
+  await Promise.all([...taken].map(async ([id, mine]) => {
+    const peers = new Map([...taken].filter(([other]) => other !== id && departments.get(other) === departments.get(id)));
+    const expected = similarCourses(mine, peers, plans.get(id), skip);
+    const { body } = await api(signToken(id), "/me/similar-courses");
+    const actual = {
+      reason: body.reason, peerCount: body.peerCount, plannedExcluded: body.plannedExcluded,
+      items: body.items.map((i) => ({ courseId: Number(i.course.id), count: i.count, ratio: i.ratio })),
+    };
+    const { reason, peerCount, plannedExcluded, items } = expected;
+    assert.deepEqual(actual, { reason, peerCount, plannedExcluded, items }, `계정 ${id}`);
+  }));
 });
 
 test("이수 과목이 5개 미만이면 계산하지 않음", async () => {

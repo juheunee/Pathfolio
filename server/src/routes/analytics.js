@@ -1,10 +1,11 @@
-// 관리자 홈 집계와 파일 내보내기: 학생, 졸업생이 만든 로드맵 수를 트랙, 조합, 공개 범위별로 셈. 개인을 알아볼 수 있는 칸은 응답에 넣지 않음
+// 관리자 홈 집계와 파일 내보내기: 학생, 졸업생이 만든 로드맵 수(트랙, 조합, 공개 범위별)와 화면 이용 횟수. 개인을 알아볼 수 있는 칸은 응답에 넣지 않음
 import { Router } from "express";
 import { z } from "zod";
-import { analyticsCsv, analyticsXlsx } from "../analytics-export.js";
+import { analyticsCsv, analyticsXlsx, usageCsv, usageXlsx } from "../analytics-export.js";
 import { query, withConnection } from "../db.js";
 import { parseOrThrow, unprocessable } from "../errors.js";
 import { idField } from "../roadmap-store.js";
+import { loadUsage } from "../usage.js";
 
 export const adminAnalyticsRouter = Router();
 
@@ -15,7 +16,15 @@ const querySchema = z.object({
   departmentId: idField.optional(),
   gradeLevel: z.enum(["1", "2", "3", "4", "ALUMNI"]).optional(),
 });
-const exportSchema = querySchema.extend({ format: z.enum(["csv", "xlsx"]) });
+const format = z.enum(["csv", "xlsx"]);
+const exportSchema = querySchema.extend({ format });
+// 이용 기록에는 학부가 없어 학년과 기간만 고름
+const usageSchema = querySchema.pick({ gradeLevel: true }).extend({
+  days: z.enum(["7", "30", "90"]).default("30").transform(Number),
+});
+const usageExportSchema = usageSchema.extend({ format });
+
+const tooFew = () => unprocessable("TOO_FEW_ACCOUNTS", `집계 대상이 ${MIN_ACCOUNTS}명 미만이라 파일을 만들지 않습니다.`);
 
 // 관리자가 작성한 추천용 로드맵은 제외. 졸업생은 학년 값이 없어 역할로 구분
 const TARGET = `a.role IN ('STUDENT', 'ALUMNI')
@@ -81,12 +90,33 @@ adminAnalyticsRouter.get("/", async (req, res) => {
 adminAnalyticsRouter.get("/export", async (req, res) => {
   const { format, ...q } = parseOrThrow(exportSchema, req.query);
   const analytics = await loadAnalytics(q);
-  if (analytics.isHidden) {
-    throw unprocessable("TOO_FEW_ACCOUNTS", `집계 대상이 ${MIN_ACCOUNTS}명 미만이라 파일을 만들지 않습니다.`);
-  }
+  if (analytics.isHidden) throw tooFew();
   const [department] = q.departmentId
     ? await query(`SELECT name AS "name" FROM departments WHERE id = :id`, { id: q.departmentId })
     : [];
   const condition = { departmentName: department?.name, gradeLevel: q.gradeLevel };
   res.type(format).send(await (format === "csv" ? analyticsCsv : analyticsXlsx)(analytics, condition));
+});
+
+// 로드맵 집계와 같은 기준으로 대상이 적은 학년은 숫자를 보내지 않음
+async function usageFor(q) {
+  const [{ accounts }] = await query(
+    `SELECT COUNT(*) AS "accounts" FROM accounts a WHERE ${TARGET}`,
+    { departmentId: null, gradeLevel: q.gradeLevel ?? null },
+  );
+  if (accounts < MIN_ACCOUNTS) return { isHidden: true, minAccounts: MIN_ACCOUNTS };
+  return { isHidden: false, ...(await loadUsage(q)) };
+}
+
+// GET /api/v1/admin/analytics/usage?days=7|30|90&gradeLevel=: 화면별, 날짜별, 시간대별 이용 횟수
+adminAnalyticsRouter.get("/usage", async (req, res) => {
+  res.json(await usageFor(parseOrThrow(usageSchema, req.query)));
+});
+
+// GET /api/v1/admin/analytics/usage/export?format=csv|xlsx&days=&gradeLevel=: 같은 조건의 이용 횟수를 파일로 내려받기
+adminAnalyticsRouter.get("/usage/export", async (req, res) => {
+  const { format, ...q } = parseOrThrow(usageExportSchema, req.query);
+  const usage = await usageFor(q);
+  if (usage.isHidden) throw tooFew();
+  res.type(format).send(await (format === "csv" ? usageCsv : usageXlsx)(usage, q));
 });

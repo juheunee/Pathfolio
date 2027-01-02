@@ -20,6 +20,21 @@
 dl.analytics-legend > div { display: flex; justify-content: space-between; padding: .35rem 0; }
 dl.analytics-legend dd { color: var(--muted); }
 dl.analytics-legend b { color: #101f3e; }
+/* 이용 현황의 세로 막대. 아래 여백은 날짜, 시간대 이름표 자리 */
+.panel > .usage-columns { display: flex; height: 190px; margin: 2.6rem 0 1.6rem; padding: 0; list-style: none; border-bottom: 1px solid var(--border); }
+.usage-columns li { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.usage-columns li:hover { background: var(--light); }
+.usage-bar { width: 100%; max-width: 24px; min-height: 3px; margin-inline: 1px; border-radius: 4px 4px 0 0; background: var(--blue); }
+.usage-value { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); padding: .15rem .45rem; border-radius: 6px; font-size: .82rem; line-height: 1.4; white-space: nowrap; pointer-events: none; opacity: 0; }
+.usage-columns .peak .usage-value { opacity: 1; }
+.usage-columns:hover .peak:not(:hover) .usage-value { opacity: 0; }
+.usage-columns li:hover .usage-value { opacity: 1; background: #101f3e; color: #fff; }
+.peak:not(:hover) .usage-label { position: absolute; opacity: 0; }
+.usage-columns li:first-child .usage-value { left: 0; transform: none; }
+.usage-columns li:last-child .usage-value { left: auto; right: 0; transform: none; }
+.usage-tick { position: absolute; top: calc(100% + .35rem); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.usage-screens { min-width: 0; }
+.usage-screens .chart { width: 62%; }
 .analytics-export .button { gap: .45rem; }
 .analytics-export p { margin: .5rem 0 0; text-align: right; }
 @media (max-width: 1000px) { .analytics-grid { grid-template-columns: minmax(0, 1fr); } }

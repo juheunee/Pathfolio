@@ -3,7 +3,7 @@ import { Router } from "express";
 import { withConnection } from "../db.js";
 import { requireAuth } from "../auth.js";
 import { loadTrackRules } from "../graduation-store.js";
-import { groupCourses, similarCourses } from "../similar-courses.js";
+import { TOP_PEERS, groupCourses, similarCourses } from "../similar-courses.js";
 
 export const similarCoursesRouter = Router();
 similarCoursesRouter.use(requireAuth);
@@ -27,13 +27,28 @@ similarCoursesRouter.get("/similar-courses", async (req, res) => {
       ),
     );
     // 비교 대상: 같은 학부의 재학생·졸업생(관리자, 비활성 계정, 본인 제외). 신원은 조회하지 않고 번호는 묶는 용도로만 사용
+    // 학생이 늘어도 느려지지 않게 유사도 순위는 DB 가 매기고 상위 학생의 기록만 가져옴. 유사도와 정렬 기준은 similar-courses.js 와 같게 유지
     const rows = (
       await conn.execute(
-        `SELECT DISTINCT r.account_id AS "accountId", r.course_id AS "courseId", a.is_sample AS "isSample"
-           FROM academic_records r JOIN accounts a ON a.id = r.account_id
-          WHERE a.role IN ('STUDENT', 'ALUMNI') AND a.status = 'ACTIVE' AND a.id <> :id
-            AND (:dept IS NULL OR a.department_id = :dept)`,
-        { id: req.accountId, dept: me?.departmentId ?? null },
+        `WITH mine AS (SELECT DISTINCT course_id FROM academic_records WHERE account_id = :id),
+              peers AS (
+                SELECT r.account_id, COUNT(DISTINCT r.course_id) AS total, COUNT(DISTINCT m.course_id) AS common
+                  FROM academic_records r
+                  JOIN accounts a ON a.id = r.account_id
+                  LEFT JOIN mine m ON m.course_id = r.course_id
+                 WHERE a.role IN ('STUDENT', 'ALUMNI') AND a.status = 'ACTIVE' AND a.id <> :id
+                   AND (:dept IS NULL OR a.department_id = :dept)
+                 GROUP BY r.account_id
+                HAVING COUNT(DISTINCT m.course_id) > 0
+              ),
+              top_peers AS (
+                SELECT account_id FROM peers
+                 ORDER BY common / (total + :mineCount - common) DESC, account_id
+                 FETCH FIRST ${TOP_PEERS} ROWS ONLY
+              )
+         SELECT DISTINCT r.account_id AS "accountId", r.course_id AS "courseId", a.is_sample AS "isSample"
+           FROM top_peers p JOIN academic_records r ON r.account_id = p.account_id JOIN accounts a ON a.id = p.account_id`,
+        { id: req.accountId, dept: me?.departmentId ?? null, mineCount: mine.size },
       )
     ).rows;
     // 대표 로드맵에 이미 담은 과목은 추천에서 뺌(다시 담으라고 권하지 않도록). 대표가 없으면 빼지 않음
@@ -81,7 +96,7 @@ similarCoursesRouter.get("/similar-courses", async (req, res) => {
       minMyCourses: calc.minMyCourses,
       myCourseCount: mine.size,
       plannedExcluded: calc.plannedExcluded,
-      // 비교에 쓴 기록이 모두 시연용 가상 데이터인지
+      // 추천에 쓴 비슷한 학생의 기록이 모두 시연용 가상 데이터인지
       isSample: rows.length > 0 && rows.every((r) => r.isSample),
       notice: NOTICE,
       items: calc.items.map((item) => {

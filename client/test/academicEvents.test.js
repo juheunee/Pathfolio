@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { foldTermEvents, periodText, targetNotice, termEvents, todayText, upcomingEvents } from '../src/academicEvents.js';
+import { foldTermEvents, periodText, registrationPlan, targetNotice, termEvents, todayText, upcomingEvents } from '../src/academicEvents.js';
+import { nextRegularTerm } from '../src/roadmapBoard.js';
 
 const event = (title, startDate, endDate, targetGrade = null, targetYear = null, targetTermCode = null) =>
   ({ title, startDate, endDate, targetGrade, targetYear, targetTermCode });
@@ -66,4 +67,28 @@ test('기간 표시: 하루 일정, 같은 해, 해를 넘기는 일정', () => 
   assert.equal(periodText({ startDate: '2027-02-16', endDate: '2027-02-18' }), '2027.2.16 ~ 2.18');
   assert.equal(periodText({ startDate: '2026-12-21', endDate: '2027-01-12' }), '2026.12.21 ~ 2027.1.12');
   assert.equal(todayText(new Date(2027, 0, 5)), '2027-01-05');
+});
+
+test('수강신청 일정에서 그 학기의 로드맵 칸을 찾고 졸업 학년을 넘으면 없음', () => {
+  const registration = { ...items[4], id: '7', category: 'REGISTRATION' };
+  const list = [{ ...items[3], id: '6', category: 'TRACK_SELECTION' }, registration, { ...registration, id: '8' }];
+  // 수강신청과 정정이 함께 있으면 먼저 오는 일정에만 표시
+  assert.deepEqual(registrationPlan(list, 3, '2'), { eventId: '7', planYear: 4, termCode: '1' });
+  assert.equal(registrationPlan(list, 4, '2'), null);
+  assert.equal(registrationPlan(list, null, null), null);
+  assert.equal(registrationPlan([{ ...registration, targetYear: null }], 3, '2'), null);
+  assert.equal(registrationPlan(list.slice(0, 1), 3, '2'), null);
+});
+
+test('수강신청 일정의 로드맵 칸은 지난 회고가 표시되는 다음 정규 학기와 같음', () => {
+  const to = (grade, now, target) => {
+    const plan = registrationPlan([{ ...items[4], id: '7', category: 'REGISTRATION', targetTermCode: target }], grade, now);
+    return plan && { planYear: plan.planYear, termCode: plan.termCode };
+  };
+  for (const grade of [1, 2, 3, 4]) for (const [now, target] of [['2', '1'], ['WINTER', '1'], ['1', '2'], ['SUMMER', '2']]) {
+    assert.deepEqual(to(grade, now, target), nextRegularTerm({ planYear: grade, termCode: now }));
+  }
+  // 계절학기 신청과, 학기가 시작된 뒤의 정정은 같은 학년
+  assert.deepEqual(to(2, '2', 'WINTER'), { planYear: 2, termCode: 'WINTER' });
+  assert.deepEqual(to(3, '1', '1'), { planYear: 3, termCode: '1' });
 });

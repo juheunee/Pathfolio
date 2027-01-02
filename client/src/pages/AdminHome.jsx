@@ -1,14 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { analyticsFileName, analyticsFilters, getAnalytics, getAnalyticsFile, gradeLevels, percent } from '../adminAnalytics.js';
+import { analyticsFileName, analyticsFilters, getAnalytics, getAnalyticsFile, getUsage, getUsageFile, gradeLevels, percent, usageFilters, usagePeriods } from '../adminAnalytics.js';
 import { getDepartments } from '../api.js';
 import { visibilityLabels } from '../publicRoadmaps.js';
+import { useHome } from '../components/HomeCard.jsx';
 import PageTitle from '../components/PageTitle.jsx';
 import Tip from '../components/Tip.jsx';
 import './adminHome.css';
 
-// S-18 관리자 홈: 학부, 학년 조건에 맞는 로드맵 집계
-export default function AdminHome({ token, onUnauthenticated }) {
+// S-18 관리자 홈: 로드맵 집계와 화면 이용 현황
+export default function AdminHome(auth) {
+  const [params, setParams] = useSearchParams();
+  const usage = params.get('tab') === 'usage';
+  return <>
+    <PageTitle title="관리자 홈" />
+    <div className="view-controls" role="group" aria-label="집계 종류">
+      <button type="button" aria-pressed={!usage} onClick={() => setParams({})}>로드맵 집계</button>
+      <button type="button" aria-pressed={usage} onClick={() => setParams({ tab: 'usage' })}>이용 현황</button>
+    </div>
+    {usage ? <Usage {...auth} /> : <Roadmaps {...auth} />}
+  </>;
+}
+
+// 학부, 학년 조건에 맞는 로드맵 집계
+function Roadmaps({ token, onUnauthenticated }) {
   const [params, setParams] = useSearchParams();
   const filters = analyticsFilters(params);
   const query = filters.toString();
@@ -20,13 +35,18 @@ export default function AdminHome({ token, onUnauthenticated }) {
     setParams(next);
   }
 
-  return <>
-    <PageTitle title="관리자 홈" />
-    <Analytics {...{ query, token, onUnauthenticated }}>
-      <Filters {...{ filters, change, token, onUnauthenticated }} reset={() => setParams({})} />
-    </Analytics>
-  </>;
+  return <Analytics {...{ query, token, onUnauthenticated }}>
+    <Filters {...{ filters, change, token, onUnauthenticated }} reset={() => setParams({})} />
+  </Analytics>;
 }
+
+// 학년 선택. 두 집계에서 함께 사용
+const GradeFilter = ({ value, change }) => <label className="field">학년
+  <select value={value ?? ''} onChange={e => change('gradeLevel', e.target.value)}>
+    <option value="">전체</option>
+    {Object.entries(gradeLevels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+  </select>
+</label>;
 
 function Filters({ filters, change, reset, token, onUnauthenticated }) {
   const [departments, setDepartments] = useState([]);
@@ -52,12 +72,7 @@ function Filters({ filters, change, reset, token, onUnauthenticated }) {
           {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
       </label>
-      <label className="field">학년
-        <select value={filters.get('gradeLevel') ?? ''} onChange={e => change('gradeLevel', e.target.value)}>
-          <option value="">전체</option>
-          {Object.entries(gradeLevels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
+      <GradeFilter value={filters.get('gradeLevel')} change={change} />
       {filters.size > 0 && <button type="button" className="button secondary" onClick={reset}>조건 초기화</button>}
     </div>
     {failed && <p role="alert">학부 목록을 불러오지 못했습니다. <button type="button" className="button secondary"
@@ -87,7 +102,8 @@ function Analytics({ query, token, onUnauthenticated, children }) {
   return <>
     <section className="panel analytics-toolbar">
       {children}
-      {!error && !data?.isHidden && <ExportButtons key={query} {...{ query, token, onUnauthenticated }} disabled={!data} />}
+      {!error && !data?.isHidden && <ExportButtons key={query} {...{ query, token, onUnauthenticated }} disabled={!data}
+        getFile={getAnalyticsFile} fileName={analyticsFileName} />}
     </section>
     {error ? <section className="panel"><p role="alert">{error}</p>
       <button type="button" className="button secondary" onClick={() => setAttempt(n => n + 1)}>다시 시도</button></section>
@@ -95,12 +111,14 @@ function Analytics({ query, token, onUnauthenticated, children }) {
   </>;
 }
 
+const Hidden = ({ data }) => <section className="panel">
+  <h2>집계 대상이 {data.minAccounts}명 미만이라 표시하지 않습니다.</h2>
+  <p>조건을 넓혀 주세요.</p>
+</section>;
+
 function Summary({ data }) {
   if (!data) return <p role="status">집계를 불러오는 중입니다.</p>;
-  if (data.isHidden) return <section className="panel">
-    <h2>집계 대상이 {data.minAccounts}명 미만이라 표시하지 않습니다.</h2>
-    <p>학부나 학년 조건을 넓혀 주세요.</p>
-  </section>;
+  if (data.isHidden) return <Hidden data={data} />;
 
   const { accountCount, ownerCount, roadmapCount, representativeCount, tracks, combinations, visibility } = data;
   const maxTrack = Math.max(...tracks.map(t => t.primaryCount + t.secondaryCount));
@@ -152,7 +170,88 @@ function Summary({ data }) {
   </>;
 }
 
-function ExportButtons({ query, token, onUnauthenticated, disabled }) {
+const usageFileName = format => analyticsFileName(format, undefined, '이용현황');
+
+// 학생이 화면을 연 횟수: 날짜별, 화면별, 시간대별
+function Usage({ token, onUnauthenticated }) {
+  const [params, setParams] = useSearchParams();
+  const filters = usageFilters(params);
+  const query = filters.toString();
+  const { data, error, reload } = useHome(useCallback(() => getUsage(query, { token, onUnauthenticated }), [query, token, onUnauthenticated]));
+
+  function change(name, value) {
+    const next = new URLSearchParams(filters);
+    if (value) next.set(name, value);
+    else next.delete(name);
+    next.set('tab', 'usage');
+    setParams(next);
+  }
+
+  return <>
+    <section className="panel analytics-toolbar">
+      <div className="analytics-filters" role="group" aria-label="집계 조건">
+        <label className="field">기간
+          <select value={filters.get('days')} onChange={e => change('days', e.target.value)}>
+            {Object.entries(usagePeriods).map(([days, label]) => <option key={days} value={days}>{label}</option>)}
+          </select>
+        </label>
+        <GradeFilter value={filters.get('gradeLevel')} change={change} />
+      </div>
+      {!error && !data?.isHidden && <ExportButtons key={query} {...{ query, token, onUnauthenticated }} disabled={!data?.totalCount}
+        getFile={getUsageFile} fileName={usageFileName} />}
+    </section>
+    {error ? <section className="panel"><p role="alert">{error.message}</p>
+      <button type="button" className="button secondary" onClick={reload}>다시 시도</button></section>
+      : !data ? <p role="status">이용 현황을 불러오는 중입니다.</p>
+      : data.isHidden ? <Hidden data={data} />
+      : !data.totalCount ? <section className="panel"><p>이 기간의 이용 기록이 없습니다.</p></section>
+      : <UsageSummary data={data} />}
+  </>;
+}
+
+const monthDay = date => date.slice(5).split('-').map(Number).join('.');
+
+function UsageSummary({ data: { totalCount, daily, hourly, screens } }) {
+  const maxScreen = screens[0].count;
+  // 오늘부터 거꾸로 세어 이름표를 최대 7개만 표시
+  const step = Math.ceil(daily.length / 7);
+  return <>
+    <section className="panel">
+      <div className="split">
+        <h2><Tip text="학생과 졸업생이 화면을 연 횟수입니다. 누가 열었는지는 저장하지 않아 사람 수와 다릅니다.">날짜별 이용 횟수</Tip></h2>
+        <p>전체 <b>{totalCount.toLocaleString()}회</b></p>
+      </div>
+      <Columns items={daily.map(({ date, count }, i) => ({
+        key: date, label: monthDay(date), count, tick: (daily.length - 1 - i) % step === 0,
+      }))} />
+    </section>
+    <div className="analytics-grid">
+      <section className="panel"><h2>화면별 이용 횟수</h2>
+        <table className="analytics-table usage-screens"><tbody>{screens.map(({ id, name, count }) => <tr key={id}>
+          <th scope="row">{name}</th>
+          <td className="chart" aria-hidden="true"><Bar parts={[count && Math.max(1, percent(count, maxScreen))]} /></td>
+          <td className="count">{count.toLocaleString()}회</td>
+        </tr>)}</tbody></table>
+      </section>
+      <section className="panel"><h2>시간대별 이용 횟수</h2>
+        <Columns items={hourly.map(({ hour, count }) => ({ key: hour, label: hour + '시', count, tick: hour % 6 === 0 }))} />
+      </section>
+    </div>
+  </>;
+}
+
+// 세로 막대. 가장 많은 막대에만 횟수를 적고 나머지는 마우스를 올리면 표시
+function Columns({ items }) {
+  const max = Math.max(...items.map(item => item.count));
+  const peak = items.findIndex(item => item.count === max);
+  return <ol className="usage-columns">{items.map(({ key, label, count, tick }, i) => <li key={key} className={i === peak ? 'peak' : undefined}>
+    <span className="usage-value" style={{ bottom: percent(count, max) + '%' }}><span className="usage-label">{label} </span><b>{count.toLocaleString()}회</b></span>
+    {count > 0 && <span className="usage-bar" style={{ height: percent(count, max) + '%' }} />}
+    {tick && <span className="usage-tick" aria-hidden="true">{label}</span>}
+  </li>)}</ol>;
+}
+
+function ExportButtons({ query, token, onUnauthenticated, disabled, getFile, fileName }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -160,10 +259,10 @@ function ExportButtons({ query, token, onUnauthenticated, disabled }) {
     setBusy(true);
     setError('');
     try {
-      const url = URL.createObjectURL(await getAnalyticsFile(query, format, { token, onUnauthenticated }));
+      const url = URL.createObjectURL(await getFile(query, format, { token, onUnauthenticated }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = analyticsFileName(format);
+      link.download = fileName(format);
       link.click();
       URL.revokeObjectURL(url);
     } catch (e) {
