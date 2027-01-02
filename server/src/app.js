@@ -14,9 +14,14 @@ import { communityRouter } from "./routes/community.js";
 import { friendsRouter } from "./routes/friends.js";
 import { adminRouter } from "./routes/admin.js";
 import { insightsRouter } from "./routes/insights.js";
-import { notFoundHandler, errorHandler } from "./errors.js";
+import { query } from "./db.js";
+import { HttpError, notFoundHandler, errorHandler } from "./errors.js";
+import { requestLog } from "./request-log.js";
 
 export const app = express();
+// 서버 종류를 알려 주는 X-Powered-By 헤더 제거
+app.disable("x-powered-by");
+app.use(requestLog);
 
 // CLIENT_ORIGIN 은 쉼표로 여러 주소(배포 화면, 시험 API 를 부르는 로컬 화면). 목록에 없는 주소는 허용 헤더 없음
 app.use(cors({ origin: (process.env.CLIENT_ORIGIN ?? "http://localhost:5173").split(",").map((o) => o.trim()) }));
@@ -24,6 +29,23 @@ app.use(express.json());
 
 // GET /api/v1/health: 서버 실행 여부 확인
 app.get("/api/v1/health", (req, res) => {
+  res.json({ status: "ok", time: new Date().toISOString() });
+});
+
+// GET /api/v1/health/db: DB 조회까지 되는지 확인. DB 가 멈췄거나 3초 안에 답하지 않으면 503
+app.get("/api/v1/health/db", async (req, res) => {
+  let timer;
+  try {
+    await Promise.race([
+      query("SELECT 1 FROM dual"),
+      new Promise((_, reject) => { timer = setTimeout(reject, 3000, new Error("DB 응답 시간 초과")); }),
+    ]);
+  } catch (e) {
+    console.error(`[DB 확인 실패] ${e.message}`);
+    throw new HttpError(503, "DB_UNAVAILABLE", "데이터베이스에 연결할 수 없습니다.");
+  } finally {
+    clearTimeout(timer);
+  }
   res.json({ status: "ok", time: new Date().toISOString() });
 });
 

@@ -1,6 +1,6 @@
 // 서버 시작 파일: pnpm dev 를 실행하면 여기부터 시작한다
 import { app } from "./app.js";
-import { initPool } from "./db.js";
+import { closePool, initPool } from "./db.js";
 
 for (const name of ["ORACLE_USER", "ORACLE_PASSWORD", "ORACLE_CONNECT_STRING", "JWT_SECRET"]) {
   if (!process.env[name]) {
@@ -17,6 +17,14 @@ try {
 }
 
 const port = Number(process.env.PORT ?? 4000);
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Pathfolio 서버 실행 중 → http://localhost:${port}/api/v1/health`);
+});
+
+// 배포로 서버가 바뀔 때 새 요청은 받지 않고, 처리 중인 요청을 끝낸 뒤 DB 연결을 닫고 종료
+process.once("SIGTERM", () => {
+  server.close(async () => {
+    await closePool().catch((e) => console.error(e));
+    process.exit(0);
+  });
 });
