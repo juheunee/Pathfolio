@@ -42,7 +42,7 @@ export function reflectionTerms(data, rows, activities) {
 
 export function reflectionState(term) {
   if (term.reflection) return '작성 완료';
-  if (!term.resultsPosted) return '결과 미확정';
+  if (!term.resultsPosted) return '성적 확정 전';
   return term.writable ? '미작성' : '작성 불가';
 }
 

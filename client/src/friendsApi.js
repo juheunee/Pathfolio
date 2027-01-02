@@ -82,7 +82,7 @@ export function friendError(error, invite = false) {
   if (error.status === 403) return '이 계정에서는 친구 기능을 사용할 수 없어요.';
   if (error.status === 429) return '요청이 많아요. 잠시 후 다시 시도해 주세요.';
   if (invite && error.status === 400) return '내 초대 코드로는 친구를 추가할 수 없어요.';
-  if (invite && error.status === 404) return '잘못됐거나 만료된 코드예요. 친구에게 코드 재확인을 요청해 주세요.';
+  if (invite && error.status === 404) return '잘못됐거나 만료된 코드예요. 친구에게 새 코드를 받아 주세요.';
   if (invite && error.code === 'STATE_CONFLICT') return '상대가 먼저 요청했어요. 받은 요청을 확인해 주세요.';
   if (invite && error.code === 'ALREADY_EXISTS') return '이미 요청을 보냈거나 친구인 상대예요.';
   if (error.status === 404 || error.status === 409) return '이미 처리된 요청이거나 삭제된 관계예요. 목록을 다시 확인해 주세요.';

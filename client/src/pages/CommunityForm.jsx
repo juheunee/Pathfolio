@@ -11,7 +11,7 @@ import Tip from '../components/Tip.jsx';
 function useDraftWarning(dirty) {
   useEffect(() => {
     if (!dirty) return;
-    const discard = () => window.confirm('저장하지 않은 내용을 버리고 이동할까요?');
+    const discard = () => window.confirm('저장하지 않은 내용이 사라져요. 나갈까요?');
     function link(e) {
       if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       if (e.target.closest('a[href], .logout') && !discard()) {
@@ -47,7 +47,7 @@ export default function CommunityForm({ profile, auth, tracks, back }) {
   const [params] = useSearchParams();
   const result = useRead(isRoadmapId(postId) ? posts + '/' + postId : null, auth);
   const post = result.data;
-  if (postId && !isRoadmapId(postId)) return <div className="cm-message" role="alert"><p>잘못된 게시글 주소예요.</p><Link className="button secondary" to={back}>목록으로</Link></div>;
+  if (postId && !isRoadmapId(postId)) return <div className="cm-message" role="alert"><p>잘못된 게시글 주소예요.</p><Link className="button secondary" to={back}>게시판</Link></div>;
   return <>
     <PageTitle title={postId ? '게시글 수정' : '글쓰기'} />
     <Feedback result={tracks} loading="트랙을 불러오는 중…" />
@@ -55,7 +55,7 @@ export default function CommunityForm({ profile, auth, tracks, back }) {
     {post && !mayEdit(post) && <p role="alert">이 게시글을 수정할 권한이 없어요.</p>}
     {tracks.data && (!postId || mayEdit(post)) ?
       <Editor {...{ auth, post, back }} tracks={tracks.data.items} selected={currentTrack(profile, params)} />
-      : <Link className="cm-back" to={back}>← 목록으로</Link>}
+      : <Link className="cm-back" to={back}>← 게시판</Link>}
   </>;
 }
 
@@ -98,7 +98,7 @@ function Editor({ auth, post, tracks, selected, back }) {
   }
   if ([403, 404].includes(save.error?.status) && save.error.code !== 'COMMUNITY_RESTRICTED') return <div role="alert" className="cm-message">
     <p>{save.error.status === 404 ? '삭제되었거나 볼 수 없는 게시글이에요.' : '게시글을 저장할 권한이 없어요.'}</p>
-    <Link className="button secondary" to={back}>목록으로</Link>
+    <Link className="button secondary" to={back}>게시판</Link>
   </div>;
   return <form className="cm-editor panel" onSubmit={submit}>
     <fieldset disabled={save.busy}>

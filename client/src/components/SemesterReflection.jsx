@@ -1,38 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { amount, statusLabels } from '../academicRecords.js';
+import { amount } from '../academicRecords.js';
 import {
   emptyDraft, getReflections, limit, ratings, reflectionBody, reflectionState, reflectionTerms, saveReflection,
 } from '../reflections.js';
 import ReflectionPlan from './ReflectionPlan.jsx';
+import Tip from './Tip.jsx';
 import './reflection.css';
 
 function Summary({ term }) {
   const { courses, credits, activities, recognizedPoints } = term;
   return <section className="panel reflection">
-    <h3>{term.label} 학업 결과</h3>
     <dl className="ledger-summary">
-      <div><dt>수강 과목</dt><dd>{courses.length}과목</dd></div>
-      <div><dt>학기 취득</dt><dd>{amount(credits, '학점')}</dd></div>
-      <div><dt>비교과 활동</dt><dd>{amount(activities?.length, '건')}</dd></div>
-      <div><dt>비교과 인정</dt><dd>{amount(recognizedPoints, ' pt')}</dd></div>
+      <div><dt>수강 과목</dt><dd>{courses.length}</dd></div>
+      <div><dt><Tip text="그 학기에 받은 학점이에요. 재수강한 과목이 있으면 전체 취득 학점과 다를 수 있어요.">취득 학점</Tip></dt><dd>{amount(credits)}</dd></div>
+      <div><dt>비교과 활동</dt><dd>{amount(activities?.length)}</dd></div>
+      <div><dt>인정 포인트</dt><dd>{amount(recognizedPoints)}</dd></div>
     </dl>
     <div className="reflection-results">
-      {courses.map(c => <span key={c.id}>{c.course.name} · {statusLabels[c.outcome] ?? '결과 확인 중'} {c.gradeLetter}</span>)}
-      {activities?.map(a => <span key={a.id}>{a.programName ?? a.categoryName} · 획득 {amount(a.earnedPoints, ' pt')}</span>)}
+      {courses.map(c => <span key={c.id}>{c.course.name} <b>{c.gradeLetter}</b></span>)}
+      {activities?.map(a => <span key={a.id}>{a.programName ?? a.categoryName} <b>{amount(a.earnedPoints, 'pt')}</b></span>)}
     </div>
-    <p className="ledger-hint">해당 학기 성적 기록을 기준으로 한 취득 학점입니다. 재수강을 반영한 누적 취득 학점과 다를 수 있습니다. — 표시는 정보가 없는 항목입니다.</p>
   </section>;
 }
 
 const fields = [
-  ['wentWell', '잘된 점', '전공 프로젝트를 마무리하고 관심 분야를 구체화했다.'],
-  ['nextChange', '다음 학기에 바꿀 점', '학기 초부터 자격증 공부와 프로젝트 일정을 분산해서 진행한다.'],
+  ['wentWell', '잘된 점', '예: 전공 프로젝트를 끝까지 마무리했어요.'],
+  ['nextChange', '다음 학기에 바꿀 점', '예: 자격증 공부를 학기 초부터 나눠서 할래요.'],
 ];
 
 function ReflectionForm({ draft, setDraft, disabled, submit, cancel }) {
   return <form className="panel reflection" onSubmit={submit}>
     <fieldset disabled={disabled}>
-      <legend>계획 대비 학기 만족도</legend>
+      <legend>계획 대비 만족도</legend>
       <div className="reflection-ratings">
         {ratings.map((label, i) => <label key={label}>
           <input type="radio" name="satisfaction" checked={draft.satisfaction === i + 1}
@@ -47,10 +46,10 @@ function ReflectionForm({ draft, setDraft, disabled, submit, cancel }) {
         onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
     </label>)}
     <div className="split">
-      <small>모든 항목을 작성해 주세요. 본인만 볼 수 있습니다.</small>
+      <small>회고는 나만 볼 수 있어요.</small>
       <div className="actions">
         <button type="button" className="button secondary" disabled={disabled} onClick={cancel}>취소</button>
-        <button className="button" disabled={disabled}>회고 저장</button>
+        <button className="button" disabled={disabled}>저장</button>
       </div>
     </div>
   </form>;
@@ -111,38 +110,37 @@ export default function SemesterReflection({ token, onUnauthenticated, rows, act
     }
   }
 
+  // 학기 목록으로 돌아가기. 쓰던 내용이 있으면 확인
+  function back() {
+    if (draft && !window.confirm('저장하지 않은 내용이 사라져요. 나갈까요?')) return;
+    reset(); select('');
+  }
+
   return <div className="reflection">
-    <div className="panel split">
-      <div><h2>학기 회고</h2><p className="ledger-hint">결과가 반영된 학기마다 한 건씩 작성할 수 있습니다.</p></div>
-      {!!terms?.length && <label className="field">회고할 학기
-        <select value={key} disabled={busy || written} onChange={e => {
-          if (draft && !window.confirm('저장하지 않은 내용을 버리고 학기를 변경할까요?')) return;
-          reset(); select(e.target.value);
-        }}>
-          <option value="">학기를 선택하세요</option>
-          {terms.map(t => <option key={t.key} value={t.key}>{t.label} · {reflectionState(t)}</option>)}
-        </select>
-      </label>}
-    </div>
-    {!terms && !error && <p role="status">회고 목록을 불러오는 중입니다.</p>}
-    {terms?.length === 0 && <p className="panel empty">아직 회고할 학기가 없습니다. 종강 후 이수 결과가 반영되면 확인해 주세요.</p>}
+    {!terms && !error && <p role="status">불러오는 중…</p>}
+    {terms?.length === 0 && <p className="panel empty">성적이 확정되면 회고를 쓸 수 있어요.</p>}
     {!term && !!terms?.length && <div className="reflection-terms">
       {terms.map(t => <button key={t.key} className="panel split" onClick={() => select(t.key)}>
-        <strong>{t.label}</strong><span className="badge">{reflectionState(t)}</span>
+        <strong>{t.label}</strong><span className="badge" data-state={reflectionState(t)}>{reflectionState(t)}</span>
       </button>)}
     </div>}
     {term && <>
+      <div className="reflection-title">
+        <button type="button" className="cm-back" disabled={busy || written} onClick={back}>← 학기 목록</button>
+        <h2>{term.label}</h2>
+      </div>
       <Summary term={term} />
-      {saved && <p className="callout" role="status">회고를 저장했습니다.</p>}
-      {!term.writable && <p className="callout">{term.resultsPosted ? '현재 작성할 수 없는 학기입니다.' : '결과가 아직 확정되지 않았습니다.'}</p>}
+      {saved && <p className="callout" role="status">회고를 저장했어요.</p>}
+      {!term.writable && !existing && <p className="callout">{term.resultsPosted ? '회고를 쓸 수 없는 학기예요.' : '성적이 확정되면 회고를 쓸 수 있어요.'}</p>}
       {draft ? <ReflectionForm {...{ draft, setDraft, submit }} disabled={busy || written} cancel={reset} />
         : (existing || term.writable) && <section className="panel reflection">
           {existing && <>
-            <h3>계획 대비 만족도 · {existing.satisfaction}점 {ratings[existing.satisfaction - 1]}</h3>
+            <div><strong>계획 대비 만족도</strong>
+              <p className="reflection-text">{existing.satisfaction}점, {ratings[existing.satisfaction - 1]}</p></div>
             {fields.map(([name, label]) => <div key={name}><strong>{label}</strong>
               <p className="reflection-text">{existing[name]}</p></div>)}
           </>}
-          {term.writable && <div><button className="button" onClick={() => {
+          {term.writable && <div><button className={existing ? 'button secondary' : 'button'} onClick={() => {
             setSaved(false); setDraft(existing ?? emptyDraft);
           }}>{existing ? '회고 수정' : '회고 작성'}</button></div>}
         </section>}
@@ -150,9 +148,9 @@ export default function SemesterReflection({ token, onUnauthenticated, rows, act
     </>}
     {busy && <p role="status">{written ? '저장 결과 확인 중…' : '저장 중…'}</p>}
     {error && <div className="panel split" role="alert">
-      <span className="form-error">{written && '저장 요청은 성공했지만 확인하지 못했습니다. '}{error}</span>
+      <span className="form-error">{written && '저장했지만 다시 불러오지 못했어요. '}{error}</span>
       {!terms && <button className="button secondary" onClick={() => setRetry(n => n + 1)}>다시 시도</button>}
-      {written && <button className="button secondary" onClick={submit}>다시 조회</button>}
+      {written && <button className="button secondary" onClick={submit}>다시 시도</button>}
     </div>}
   </div>;
 }

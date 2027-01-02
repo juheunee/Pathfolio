@@ -1,7 +1,9 @@
 .graduation { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .graduation .split, .grad-totals { justify-content: space-between; }
-.grad-picker, .grad-totals, .grad-credits ul, .grad-gaps { display: flex; gap: .8rem 1.3rem; flex-wrap: wrap; align-items: center; }
-.grad-picker, .grad-summary .split, .grad-rows p, .grad-candidates p, .grad-source, .grad-activities p { font-size: .9rem; color: var(--muted); }
+.grad-picker, .grad-totals, .grad-credits ul { display: flex; gap: .8rem 1.3rem; flex-wrap: wrap; align-items: center; }
+.grad-picker, .grad-rows p, .grad-source, .grad-activities p { font-size: .9rem; color: var(--muted); }
+.grad-picker { align-items: end; }
+.grad-picker > b { align-self: end; padding-bottom: .7rem; }
 .grad-picker label { display: grid; gap: .3rem; flex: 1 1 16rem; min-width: 0; }
 .grad-picker select { width: 100%; min-width: 0; padding: .65rem; font: inherit; color: var(--blue); background: white; border: 1px solid var(--border); border-radius: 8px; font-weight: 700; }
 .grad-picker b { color: #223959; }
@@ -9,9 +11,10 @@
 .grad-summary h2 { font-size: clamp(1.2rem, 2vw, 1.65rem); letter-spacing: -.035em; }
 .grad-credits { border-top: 1px solid var(--border); padding-top: .7rem; }
 .grad-totals strong { font-size: 1.95rem; color: var(--blue); margin: 0 .25rem; }
-.grad-totals b, .grad-gaps b { color: #9a470b; }
+.grad-totals b, .grad-short { color: #9a470b; }
+.grad-rows td .grad-short { color: #9a470b; }
 .grad-bar { height: 1.1rem; display: flex; border-radius: 1rem; overflow: hidden; margin: .75rem 0; background: #e5ebf3; }
-.grad-credits ul, .grad-gaps { list-style: none; padding: 0; font-size: .9rem; }
+.grad-credits ul { list-style: none; padding: 0; font-size: .9rem; }
 .grad-credits li::before { content: ''; display: inline-block; width: .72rem; height: .72rem; margin-right: .4rem; border-radius: .2rem; background: #e5ebf3; }
 .grad-bar span:first-child, .grad-credits li:first-child::before { background: var(--blue); }
 .grad-bar span:nth-child(2), .grad-credits li:nth-child(2)::before { background: #0c9484; }
@@ -26,9 +29,11 @@
 .grad-tag { font-size: .8rem; font-weight: 700; padding: .22rem .55rem; border-radius: 6px; background: var(--light); color: var(--blue); }
 .grad-tag[data-state="추가 계획 필요"] { background: #fff3df; color: #91400c; }
 .grad-tag[data-state="현재 충족"] { background: #e3f5ec; color: #146643; }
-.grad-gaps { padding: .5rem 0 1rem; }
+
 .grad-pair { display: grid; gap: 1.2rem; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .grad-candidates h3 { padding: .6rem 0; font-size: 1rem; }
+.grad-candidates h3 b { margin-left: .4rem; font-size: .88rem; }
+.grad-activities .split { min-height: 2.6rem; }
 .grad-candidates a { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .7rem 0; border-top: 1px solid var(--border); text-decoration: none; font-weight: 600; }
 .grad-candidates a:hover { text-decoration: underline; }
 .grad-candidates a > small { white-space: nowrap; color: var(--muted); }
@@ -44,7 +49,7 @@
 .grad-badge[data-tone="hold"] { background: #eef0f3; color: #4a5361; }
 .grad-tag[data-state="확인 필요"] { background: #ffebbc; color: #714000; }
 .grad-extra ul { list-style: none; padding: 0; margin: .4rem 0 0; }
-.grad-extra li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr auto; gap: .3rem 1rem; padding: .65rem 0; border-top: 1px solid var(--border); font-size: .92rem; }
+.grad-extra li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr 9rem; gap: .3rem 1rem; padding: .65rem 0; border-top: 1px solid var(--border); font-size: .92rem; }
 .grad-extra li small { color: #714000; font-weight: 700; }
 .grad-extra p { font-size: .9rem; color: var(--muted); }
 .grad-move summary small, .grad-move > .split p, .grad-move .callout p, .grad-move li small { font-size: .9rem; color: var(--muted); font-weight: 400; }

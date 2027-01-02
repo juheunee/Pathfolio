@@ -17,12 +17,13 @@ export default function ReportDialog({ target, auth, onClose }) {
   }
   if (done) return <SharingDialog onClose={onClose}>
     <h2 id="sharing-title">신고를 접수했어요</h2>
-    <p role="status">신고가 5건 모이면 자동으로 숨겨져요. 누가 신고했는지는 작성자에게 알리지 않아요.</p>
+    <p role="status">5명이 신고하면 자동으로 숨겨져요. 누가 신고했는지는 작성자에게 알리지 않아요.</p>
     <div className="actions"><button type="button" className="button" autoFocus onClick={onClose}>확인</button></div>
   </SharingDialog>;
   return <SharingDialog busy={action.busy} onClose={onClose}>
+    {/* 창을 열 때 안내 버튼에 초점이 가면 풍선이 입력 칸을 가려, 제목이 먼저 초점을 받음 */}
     <div className="split">
-      <h2 id="sharing-title">{name} 신고</h2>
+      <h2 id="sharing-title" tabIndex={-1}>{name} 신고</h2>
       <ReportRules />
     </div>
     <form onSubmit={submit}>
@@ -40,7 +41,7 @@ export default function ReportDialog({ target, auth, onClose }) {
       {action.error && <p role="alert">{action.error.status === 404 ? '이미 삭제되었거나 볼 수 없는 ' + name + '이에요.' : action.error.message}</p>}
       <div className="actions">
         <button type="button" className="button secondary" disabled={action.busy} onClick={onClose}>취소</button>
-        <button className="button" disabled={action.busy || !reason}>신고</button>
+        <button className="button" disabled={action.busy || !reason || (reason === 'OTHER' && !detail.trim())}>신고</button>
       </div>
     </form>
   </SharingDialog>;

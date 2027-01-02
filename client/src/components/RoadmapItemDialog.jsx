@@ -12,7 +12,7 @@ import { TERM_LABELS } from '../trackInfo.js';
 
 const label = t => t.planYear + '학년 ' + TERM_LABELS[t.termCode];
 
-export default function RoadmapItemDialog({ item, program, title, terms, roadmapId, token, onUnauthenticated, close, onSaved, refreshGraduationSimulation }) {
+export default function RoadmapItemDialog({ admin, item, program, title, terms, roadmapId, token, onUnauthenticated, close, onSaved, refreshGraduationSimulation }) {
   const dialog = useRef(null);
   const lock = useRef(false);
   const source = terms.find(t => t.id === item.termId);
@@ -35,6 +35,7 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
   const isCourse = item.kind === 'COURSE';
   const needsCheck = moving && isCourse;
   const changes = itemChanges(item, { termId, position, completed, note, recognizedTrackId }, original);
+  const ending = admin ? '습니다' : '어요';
   const enabled = Object.keys(changes).length > 0 && (!needsCheck || canAdd(check));
 
   useEffect(() => {
@@ -74,7 +75,7 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
         setWritten(true);
       }
       const data = await getRoadmap(token, roadmapId, onUnauthenticated);
-      onSaved(data, deleting ? '카드를 삭제했습니다.' : '변경사항을 저장했습니다.', deleting ? null : item.id);
+      onSaved(data, (deleting ? '카드를 삭제했' : '저장했') + ending + '.', deleting ? null : item.id);
     } catch (e) {
       setError(e.details?.blockingIssues?.map(i => i.message).join(' ') || e.message);
     } finally {
@@ -87,24 +88,23 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
     onCancel={e => { e.preventDefault(); cancel(); }}>
     <form onSubmit={submit}>
       <div className="split">
-        <span className="badge">{itemLabel(item.kind)} · {label(source)}</span>
+        <span className="badge">{itemLabel(item.kind)}</span>
         {!written && <button type="button" className="close" aria-label="닫기" disabled={busy} onClick={cancel}>×</button>}
       </div>
       <h2 id="item-heading">{title}</h2>
-      {written ? <p role="status">{deleting ? '삭제' : '저장'} 완료 · {busy ? '로드맵을 불러오는 중입니다.' : '로드맵을 다시 불러와 주세요.'}</p>
-        : deleting ? <p>이 카드를 삭제할까요? 삭제한 계획과 결과 메모는 복구할 수 없습니다.</p>
+      {written ? <p role="status">{deleting ? '삭제' : '저장'}했{ending}. {busy ? '로드맵을 불러오는 중…' : '로드맵을 다시 불러와 주세요.'}</p>
+        : deleting ? <p>이 카드를 삭제할까요? 메모도 함께 삭제되며 복구할 수 없{ending}.</p>
           : <>
-            {item.kind === 'COURSE' && <p>{item.courseCode ?? '코드 없음'} · {Number.isFinite(item.credits) ? item.credits + '학점' : '학점 정보 없음'}
-              {item.isRetake && ' · 재수강'}</p>}
+            {item.kind === 'COURSE' && <p>{[item.courseCode, Number.isFinite(item.credits) && item.credits + '학점', item.isRetake && '재수강'].filter(Boolean).join(', ')}</p>}
             <ProgramInfo program={program} />
-            <label className="field">배치 학기
+            <label className="field">학기
               <select value={termId} disabled={busy} onChange={e => {
                 setTerm(e.target.value); setCheck(null); setError(''); setPosition(original);
               }}>
-                {terms.map(t => <option key={t.id} value={t.id}>{label(t)}{t.id === source.id && ' (현재)'}</option>)}
+                {terms.map(t => <option key={t.id} value={t.id}>{label(t)}</option>)}
               </select>
             </label>
-            {moving ? <p>선택한 학기의 마지막에 추가됩니다.</p> : <div className="item-order">
+            {!moving && <div className="item-order">
               <span aria-live="polite">순서 {position + 1} / {source.items.length}</span>
               <Tip text="위로"><button type="button" className="icon-button" aria-label="위로" disabled={busy || position === 0}
                 onClick={() => setPosition(position - 1)}><Icon name="up" /></button></Tip>
@@ -112,25 +112,24 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
                 onClick={() => setPosition(position + 1)}><Icon name="down" /></button></Tip>
             </div>}
             {check?.error && <p role="alert">{check.error} <button type="button" className="button secondary"
-              onClick={() => { setCheck(null); setRetry(n => n + 1); }}>다시 {needsCheck ? '검증' : '조회'}</button></p>}
-            {needsCheck && !check?.error && (!check ? <p role="status">배치 확인 중…</p> : <>
+              onClick={() => { setCheck(null); setRetry(n => n + 1); }}>다시 시도</button></p>}
+            {needsCheck && !check?.error && (!check ? <p role="status">확인 중…</p> : <>
                 {check.blockingIssues.map(i => <p className="form-error" role="alert" key={i.code}>{i.message}</p>)}
                 {check.warnings.map((i, n) => <p className="callout" key={n}>{i.message}</p>)}
-                {canAdd(check) && <p role="status">이동 가능 · 이동 후 계획 {check.plannedCredits}학점</p>}
+                {canAdd(check) && <p role="status">옮긴 뒤 {check.plannedCredits}학점</p>}
               </>)}
             <RecognizedTrackSelect tracks={tracks} value={recognizedTrackId} disabled={busy} onChange={setTrack} />
-            <label><input type="checkbox" checked={completed} disabled={busy}
-              onChange={e => setCompleted(e.target.checked)} /> 계획 완료</label>
-            {completed && item.completedAt && <time dateTime={item.completedAt}>완료 일시 · {new Date(item.completedAt).toLocaleString('ko-KR')}</time>}
-            <small>완료 표시는 신청·승인, 공식 이수 내역이나 확정 포인트에 영향을 주지 않습니다.</small>
-            <label className="field">결과 메모
-              <textarea rows={4} maxLength={500} disabled={busy} value={note}
-                placeholder="활동 결과나 회고를 기록하세요." onChange={e => setNote(e.target.value)} />
-            </label>
-            <div className="split">
-              <button type="button" className="close-note" disabled={busy || !note} onClick={() => setNote('')}>메모 지우기</button>
-              <small>{note.length} / 500</small>
+            <div className="item-order">
+              <label><input type="checkbox" checked={completed} disabled={busy}
+                onChange={e => setCompleted(e.target.checked)} /> 계획 완료</label>
+              <Tip text="직접 남기는 표시라 성적이나 비교과 포인트에는 반영되지 않아요.">
+                <button type="button" className="icon-button" aria-label="계획 완료 설명"><Icon name="info" /></button></Tip>
             </div>
+            <label className="field">메모
+              <textarea rows={4} maxLength={500} disabled={busy} value={note}
+                placeholder="예: 활동 결과, 배운 점" onChange={e => setNote(e.target.value)} />
+              <small>{note.length} / 500</small>
+            </label>
           </>}
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="actions">
@@ -140,7 +139,7 @@ export default function RoadmapItemDialog({ item, program, title, terms, roadmap
         {!written && <button type="button" className="button secondary" disabled={busy} onClick={cancel}>취소</button>}
         <button type="submit" className={'button' + (deleting && !written ? ' danger' : '')}
           disabled={busy || (!written && !deleting && !enabled)}>
-          {busy ? '처리 중…' : written ? '다시 조회' : deleting ? '삭제' : needsCheck && check?.warnings?.length ? '주의 확인 후 저장' : '저장'}
+          {busy ? '처리 중…' : written ? '다시 시도' : deleting ? '삭제' : '저장'}
         </button>
       </div>
     </form>

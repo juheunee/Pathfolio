@@ -9,9 +9,8 @@ import './publicRoadmaps.css';
 
 function Denied() {
   return <section className="panel friend-empty" role="alert">
-    <strong>친구 로드맵에 접근할 수 없어요.</strong>
-    <p>친구 관계가 변경되어 로드맵을 확인할 수 없어요.</p>
-    <Link className="button secondary" to={friendsPath}>친구 관리로 돌아가기</Link>
+    <strong>친구가 아니라서 로드맵을 볼 수 없어요.</strong>
+    <Link className="button secondary" to={friendsPath}>친구</Link>
   </section>;
 }
 
@@ -41,33 +40,29 @@ function List({ auth: { token, onUnauthenticated }, id, label, onSelect }) {
   const show = page.status === 'ready' || page.status === 'more';
   const count = show && page.items.length > 0 ? (page.nextCursor ? page.items.length + '+' : String(page.items.length)) : '';
   return <div className="public-explore public-browse friend-roadmaps">
-    <Link className="cm-back" to={friendsPath}>← 친구 관리</Link>
+    <Link className="cm-back" to={friendsPath}>← 친구</Link>
     <PageTitle title={friendRoadmapTitle(label, page.status)}>
       {count && <span className="friend-tab-count" aria-label={count + '개'}>{count}개</span>}
     </PageTitle>
     {show && <FriendCards page={page} id={id} />}
     <div className="public-footer">
       {page.status === 'failed' ? <div role="alert" className="panel friend-empty">
-        <p>{page.more ? '추가 로드맵을 불러오지 못했어요. 첫 페이지부터 다시 확인해 주세요.'
-          : '로드맵을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'}</p>
+        <p>로드맵을 불러오지 못했어요.</p>
         <button type="button" className="button secondary" onClick={() => requests.current.load()}>다시 시도</button>
-      </div> : page.status !== 'ready' ? <p role="status">
-        {page.status === 'more' ? '로드맵을 더 불러오는 중…' : '로드맵을 불러오는 중…'}
-      </p> : page.nextCursor && <button type="button" className="button secondary"
-        onClick={() => requests.current.load(page.nextCursor)}>더 보기</button>}
+      </div> : page.status !== 'ready' ? <p role="status">불러오는 중…</p> : page.nextCursor && <button type="button" className="button secondary"
+        onClick={() => requests.current.load(page.nextCursor)}>더보기</button>}
     </div>
   </div>;
 }
 
 export function FriendCards({ page, id }) {
   if (!page.items.length && !page.nextCursor) return <section className="panel friend-empty">
-    <strong>이 친구가 공개한 로드맵이 아직 없어요.</strong>
-    <Link className="button secondary" to={friendsPath}>친구 목록으로 돌아가기</Link>
+    <strong>아직 공개한 로드맵이 없어요.</strong>
   </section>;
   return <ul className="public-grid">
     {page.items.map(map => <li key={map.id}>
       <Link className="panel public-card" to={friendMapsPath(id) + '/' + map.id}>
-        <MapInfo map={map} showTime />
+        <MapInfo map={map} showScope />
       </Link>
     </li>)}
   </ul>;

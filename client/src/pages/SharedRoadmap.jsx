@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getMyRoadmaps, isRoadmapId } from '../api.js';
-import { koreanTime } from '../koreanTime.js';
+
 import { isFriendMapVisibility } from '../friendRoadmaps.js';
 import { authorTypes, publicError, sharedRoadmap, unavailable, visibilityLabels, watchSharedRoadmap } from '../publicRoadmaps.js';
 import ImportDialog from '../components/ImportDialog.jsx';
@@ -10,10 +10,8 @@ import RecommendButton from '../components/RecommendButton.jsx';
 import CareerTimeline from '../components/CareerTimeline.jsx';
 import RoadmapBoard from '../components/RoadmapBoard.jsx';
 
-const updatedTime = koreanTime({ hour: '2-digit', minute: '2-digit' });
-
-// 공개, 친구, 커뮤니티 목록의 카드와 상세 위쪽에 표시하는 로드맵 요약. showTime 은 친구 목록(공개 범위와 수정 시각 표시)
-export function MapInfo({ map, detail = false, compact = false, showTime = false }) {
+// 공개, 친구, 커뮤니티 목록의 카드와 상세 위쪽에 표시하는 로드맵 요약. showScope 는 친구 목록(공개 범위 표시)
+export function MapInfo({ map, detail = false, compact = false, showScope = false }) {
   const { author, visibility } = map;
   const date = new Date(map.updatedAt ?? NaN);
   const name = visibility === 'ANONYMOUS' ? '익명' : author?.displayName;
@@ -23,15 +21,14 @@ export function MapInfo({ map, detail = false, compact = false, showTime = false
       {map.isRecommended && <span className="badge amber">추천</span>}
       {!compact && name && <span className="public-name">{name}</span>}
       {detail && author?.email && <a href={'mailto:' + author.email}>{author.email}</a>}
-      {showTime && <span>{visibilityLabels[visibility]}</span>}
+      {showScope && <span>{visibilityLabels[visibility]}</span>}
     </div>
     {!detail && <h3>{map.title}</h3>}
     {map.job?.name && <p className="public-job">{map.job.name}</p>}
     <p className="public-tracks">{[map.primaryTrack, map.secondaryTrack].map(t => t?.name).filter(Boolean).join(', ')}</p>
     {map.isRecommended && map.recommendationNote && <p className="public-note">{map.recommendationNote}</p>}
     {!compact && <div className="public-meta">
-      {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')}
-        {showTime && ' ' + updatedTime(date)} 수정</time>}
+      {Number.isFinite(date.getTime()) && <time dateTime={map.updatedAt}>{date.toLocaleDateString('ko-KR')} 수정</time>}
       {map.importCount != null && <span>가져오기 {map.importCount}회</span>}
     </div>}
   </>;

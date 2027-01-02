@@ -15,3 +15,9 @@ dialog.sharing-dialog > .field { margin-top: .9rem; }
 .sharing-dialog .callout { font-size: .9rem; }
 .sharing-dialog small { display: block; margin-top: .4rem; color: var(--muted); }
 .sharing-dialog .field { margin-top: .9rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+/* 저장 및 인쇄 창: 실제 크기(A4 가로)를 창에 맞게 줄여 미리보기 */
+.sharing-dialog.sheet-dialog { width: fit-content; max-width: calc(100% - 2rem); }
+.sheet-dialog label { font-weight: 700; }
+.sheet-preview { overflow: auto; border: 1px solid var(--border); }
+.sheet-preview .sheet { zoom: .8; }
+@media (max-width: 1199px), (max-height: 880px) { .sheet-preview .sheet { zoom: .62; } }

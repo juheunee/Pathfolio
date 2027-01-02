@@ -144,12 +144,12 @@ test('친구 카드와 직접 진입 화면은 공개 목록 필터 없이 상�
   assert.match(html, /친구 공개/);
   assert.match(html, /전체 공개/);
   assert.doesNotMatch(html, /가져오기|실명|탐색 조건/);
-  assert.match(render([]), /이 친구가 공개한 로드맵이 아직 없어요/);
+  assert.match(render([]), /아직 공개한 로드맵이 없어요/);
   const route = path => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [path] },
     h(Routes, null, h(Route, { path: '/community/*', element: h(Community, { profile: { id: '1' } }) }))));
   assert.match(route(friendMapsPath('81')), /<h1[^>]*>친구의 로드맵</);
   assert.match(route(friendMapsPath('81') + '/7'), /href="\/community\/friends\/81\/roadmaps"/);
-  assert.match(route('/community/friends/x/roadmaps'), /친구 관계가 변경/);
+  assert.match(route('/community/friends/x/roadmaps'), /친구가 아니라서/);
 });
 
 test('게시판 제목은 하나로 고정하고 내 트랙이 아닌 게시판은 트랙 둘러보기 버튼에 이름을 표시한다', async t => {

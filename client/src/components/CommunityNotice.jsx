@@ -46,8 +46,8 @@ function AppealDialog({ hide, auth, onClose, onSent }) {
     <h2 id="sharing-title">소명 요청</h2>
     <p className="cm-hidden-text"><span className="badge">{targetNames[hide.targetType]}</span><span>{hide.text}</span></p>
     <form onSubmit={submit}>
-      <label className="field">소명 사유
-        <textarea rows={5} value={content} disabled={action.busy} placeholder="어떤 뜻으로 쓴 글인지 적어 주세요"
+      <label className="field">이유
+        <textarea rows={5} value={content} disabled={action.busy} placeholder="어떤 뜻으로 썼는지 적어 주세요"
           onChange={e => { action.clear(); setContent(e.target.value); }} />
         <small>{lengthOf(content)} / 500자</small>
       </label>

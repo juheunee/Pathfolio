@@ -80,7 +80,7 @@ export default function MyRoadmaps({ profile, token, onUnauthenticated }) {
     </section>}
     {state.status === 'ready' && (empty
       ? <section className="panel empty-maps"><h2>첫 로드맵을 만들어 보세요</h2><p>두 트랙을 고르면 1학년부터 졸업까지 학기별 계획을 세울 수 있어요.</p>{create('로드맵 만들기')}</section>
-      : <><ul className="records my-maps">{state.items.map(item => <li className="panel" key={item.id}>
+      : <ul className="records my-maps">{state.items.map(item => <li className="panel" key={item.id}>
         <div className="roadmap-summary">
           <div>
             <h2><Link to={`/roadmaps/${encodeURIComponent(item.id)}/edit`}>{item.title}</Link></h2>
@@ -91,7 +91,6 @@ export default function MyRoadmaps({ profile, token, onUnauthenticated }) {
           {!alumni && <RoadmapCredits id={item.id} token={token} onUnauthenticated={onUnauthenticated} />}
         </div>
         <RoadmapActions roadmap={item} others={state.items.length > 1} auth={{ token, onUnauthenticated }} done={changed} />
-      </li>)}</ul>
-        {!alumni && <p className="muted">학점·교양·비교과 계산 기준 · 학교 공식 판정 아님</p>}</>)}
+      </li>)}</ul>)}
   </>;
 }

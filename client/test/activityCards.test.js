@@ -56,7 +56,7 @@ test('빈 목록, 형식 오류, 로그인 만료, 연결 실패를 구분한다
 test('표시 정보가 없는 경우 단위와 임의 값은 생략하고 실제 0은 보존한다', () => {
   assert.equal(programMeta({ categoryName: '진로', points: null, offeredTerm: null }), '진로');
   assert.equal(programMeta({ categoryName: '진로', points: 0, offeredTerm: 'SUMMER', isSample: true }),
-    '진로 · 0포인트 · 운영 여름 · 가상 데이터');
+    '진로, 0포인트, 여름 운영, 예시');
   assert.equal(programMeta({ programType: 'MULTI_MAJOR' }), '다전공');
   assert.equal(programMeta({ programType: 'NEW' }), 'NEW');
   assert.equal(programMeta(null), '');

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   addCourseTag, createLatestSearch, MAX_COURSE_TAGS, removeCourseTag,
 } from '../communityCourseTags.js';
+import Tip from './Tip.jsx';
 
 export default function CourseTagPicker({ auth, value, onChange, disabled = false }) {
   const [query, setQuery] = useState('');
@@ -34,7 +35,7 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
       const result = await runner.current?.run(credentials, trimmed);
       if (!result || result.stale) return;
       if (result.error) {
-        setSearch({ status: 'error', items: [], error: result.error.message || '교과목을 검색하지 못했습니다.' });
+        setSearch({ status: 'error', items: [], error: result.error.message || '교과목을 검색하지 못했어요.' });
       } else {
         setSearch({ status: 'ready', items: result.items, error: '' });
       }
@@ -61,12 +62,12 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
     onChange(removeCourseTag(value, courseId));
   }
 
-  return <section className="cm-course-picker" aria-labelledby="cm-course-picker-label">
+  return <section className="cm-course-picker" aria-label="관련 교과목">
     <div className="split cm-course-picker-head">
-      <label id="cm-course-picker-label" htmlFor="cm-course-search">관련 교과목 (선택)</label>
+      <span><Tip text="글을 읽는 사람이 과목 정보를 보고 자기 로드맵에 추가할 수 있어요.">관련 교과목</Tip> (선택)</span>
       <span className="cm-course-counter" aria-live="polite">{value.length} / {MAX_COURSE_TAGS}</span>
     </div>
-    <p className="cm-course-hint">글을 읽는 사람이 과목 정보를 보고 자기 로드맵에 추가할 수 있어요.</p>
+
     {value.length > 0 && <ul className="cm-selected-courses" aria-label="선택된 관련 교과목">
       {value.map(tag => <li key={tag.id} className="cm-selected-chip">
         <span className="cm-selected-chip-text">
@@ -77,8 +78,8 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
           aria-label={`${tag.name} 선택 해제`} onClick={() => remove(tag.id)}>×</button>
       </li>)}
     </ul>}
-    <input id="cm-course-search" type="search" maxLength={50} disabled={disabled || full}
-      placeholder={full ? '교과목은 ' + MAX_COURSE_TAGS + '개까지 넣을 수 있어요' : '과목명 또는 과목 코드 검색 (예: 컴퓨터, CTE0001)'}
+    <input id="cm-course-search" aria-label="관련 교과목 검색" type="search" maxLength={50} disabled={disabled || full}
+      placeholder={full ? '교과목은 ' + MAX_COURSE_TAGS + '개까지 넣을 수 있어요' : '예: 컴퓨터, CTE0001'}
       value={query}
       onCompositionStart={() => setComposing(true)}
       onCompositionEnd={e => {
@@ -107,10 +108,7 @@ export default function CourseTagPicker({ auth, value, onChange, disabled = fals
             </div>
             <button type="button" className="button secondary"
               disabled={disabled || picked || full}
-              aria-label={picked ? `${course.name} 선택됨` : `${course.name} 선택`}
-              onClick={() => select(course)}>
-              {picked ? '선택됨' : '선택'}
-            </button>
+              aria-label={`${course.name} 추가`} onClick={() => select(course)}>추가</button>
           </li>;
         })}
       </ul>}

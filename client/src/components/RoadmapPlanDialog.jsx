@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { getRoadmap } from '../api.js';
 import { canRemoveTerm, careerYears, extraTerms, goalChanges, goalKinds, savePlan } from '../roadmapPlans.js';
 
-export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnauthenticated, close, refresh }) {
+export default function RoadmapPlanDialog({ admin, selection, roadmapId, token, onUnauthenticated, close, refresh }) {
   const { year, goal, options, term } = selection;
   const isTerm = Boolean(options || term);
   const dialog = useRef(null);
@@ -20,7 +20,8 @@ export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnaut
   const allowed = deleting ? (term ? canRemoveTerm(term) : Boolean(goal?.id))
     : isTerm ? options.some(o => o.code === code && !o.disabled) : changes && Object.keys(changes).length > 0;
   const title = isTerm ? (term ? '학기 삭제' : year + '학년 학기 추가')
-    : deleting ? '목표 삭제' : goal ? '진로 목표 수정' : '진로 목표 추가';
+    : deleting ? '목표 삭제' : goal ? '목표 수정' : '목표 추가';
+  const ending = admin ? '습니다.' : '어요.';
 
   useEffect(() => {
     const node = dialog.current;
@@ -46,7 +47,7 @@ export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnaut
         try {
           await savePlan({ token, onUnauthenticated }, roadmapId, isTerm ? 'terms' : 'milestones',
             term?.id ?? goal?.id, deleting ? null : changes);
-          message = (isTerm ? '학기를 ' : '목표를 ') + (deleting ? '삭제했습니다.' : '저장했습니다.');
+          message = (isTerm ? '학기를 ' : '목표를 ') + (deleting ? '삭제했' : goal ? '저장했' : '추가했') + ending;
         } catch (e) {
           if (!isTerm || e.status !== 409) throw e;
           message = e.message;
@@ -71,40 +72,40 @@ export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnaut
         <h2 id="plan-title">{title}</h2>
         {!reload && <button type="button" className="close" aria-label="닫기" disabled={busy} onClick={close}>×</button>}
       </div>
-      {reload ? <p role="status">{reload} {busy ? '로드맵을 불러오는 중입니다.' : '로드맵을 다시 조회해 주세요.'}</p>
+      {reload ? <p role="status">{reload} {busy ? '로드맵을 불러오는 중…' : '로드맵을 다시 불러와 주세요.'}</p>
         : deleting ? <>
-          <strong>{term ? year + '학년 ' + extraTerms[term.termCode] : '졸업 후 ' + year + '년차 · ' + goal.title}</strong>
-          <p>{term ? '이 빈 학기를 삭제할까요?' : '목표와 메모를 삭제할까요? 삭제한 내용은 복구할 수 없습니다.'}</p>
+          <strong>{term ? year + '학년 ' + extraTerms[term.termCode] : goal.title}</strong>
+          <p>{term ? '이 학기를 삭제할까요?' : '메모도 함께 삭제되며 복구할 수 없' + ending}</p>
         </> : isTerm ? <fieldset disabled={busy}>
-          <legend>추가할 학기</legend>
+          <legend className="sr-only">추가할 학기</legend>
           {options.map(o => <label key={o.code}>
             <input type="radio" name="term" value={o.code} checked={code === o.code}
-              disabled={o.disabled} onChange={() => setCode(o.code)} /> {o.label}{o.disabled && ' · 추가됨'}
+              disabled={o.disabled} onChange={() => setCode(o.code)} /> {o.label}{o.disabled && ' (추가됨)'}
           </label>)}
         </fieldset> : <>
           <div className="goal-fields">
-            <label className="field">졸업 후 연차
+            <label className="field">시기
               <select value={draft.yearAfterGraduation} disabled={busy}
                 onChange={e => setDraft({ ...draft, yearAfterGraduation: Number(e.target.value) })}>
-                {careerYears.map(y => <option key={y} value={y}>{y}년차</option>)}
+                {careerYears.map(y => <option key={y} value={y}>졸업 후 {y}년차</option>)}
               </select>
             </label>
-            <label className="field">목표 유형
+            <label className="field">종류
               <select value={draft.kind} disabled={busy} onChange={e => setDraft({ ...draft, kind: e.target.value })}>
                 {Object.entries(goalKinds).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
               </select>
             </label>
           </div>
-          <label className="field">목표 제목
+          <label className="field">목표
             <input type="text" required maxLength={200} autoFocus disabled={busy} value={draft.title}
-              onChange={e => setDraft({ ...draft, title: e.target.value })} />
+              placeholder="예: 정보처리기사 취득" onChange={e => setDraft({ ...draft, title: e.target.value })} />
+            <small>{draft.title.length} / 200</small>
           </label>
-          <small>{draft.title.length} / 200 {draft.title && !draft.title.trim() && '· 공백만 입력할 수 없습니다.'}</small>
           <label className="field">메모 (선택)
             <textarea rows={4} maxLength={500} disabled={busy} value={draft.memo}
               onChange={e => setDraft({ ...draft, memo: e.target.value })} />
+            <small>{draft.memo.length} / 500</small>
           </label>
-          <small>{draft.memo.length} / 500</small>
         </>}
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="actions">
@@ -114,7 +115,7 @@ export default function RoadmapPlanDialog({ selection, roadmapId, token, onUnaut
         {!reload && <button type="button" className="button secondary" disabled={busy} onClick={cancel}>취소</button>}
         <button type="submit" className={'button' + (deleting && !reload ? ' danger' : '')}
           disabled={busy || (!reload && !allowed)}>
-          {busy ? '처리 중…' : reload ? '다시 조회' : deleting ? '삭제' : isTerm ? '학기 추가' : '저장'}
+          {busy ? '처리 중…' : reload ? '다시 시도' : deleting ? '삭제' : goal ? '저장' : '추가'}
         </button>
       </div>
     </form>

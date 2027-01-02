@@ -36,7 +36,7 @@ export default function CommunityRoadmaps({ selected, related, result, alumni, f
     }}>
     <div className="split">
       <h2>{alumni ? '선배들은 어떻게 계획했을까요?' : label}</h2>
-      <Link className="cm-link cm-more" to={list}>관련 로드맵 더보기</Link>
+      <Link className="cm-link cm-more" to={list} aria-label={label + ' 더보기'}>더보기</Link>
     </div>
     {data.sameFirstTrack && <p>선택한 조합의 사례가 없어 같은 1트랙의 {label}을 보여드려요.</p>}
     <div className="cm-maps" ref={cards}>

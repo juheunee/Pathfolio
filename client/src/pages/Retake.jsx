@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Tip from '../components/Tip.jsx';
-import { GPA_CREDITS_HELP } from '../terms.js';
 import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
+import SharingDialog from '../components/SharingDialog.jsx';
+import Tip from '../components/Tip.jsx';
+import { NEW_ROADMAP_LINK } from '../newRoadmap.js';
 import { getMyRoadmaps, getRoadmap } from '../api.js';
 import { canAdd, coursePlacement } from '../courseApi.js';
 import { buildBoard } from '../roadmapBoard.js';
@@ -14,38 +15,26 @@ import { changeText, getRetakeOptions, gpaText, retakeRequest, simulateRetakes }
 
 const termText = (year, code) => `${year}년 ${TERM_LABELS[code] ?? code}`;
 
-function Summary({ current, limit }) {
-  return <section className="metrics">
-    <div className="panel"><h2>지금 평점</h2><p>{gpaText(current.gpa)}</p><small><Tip text={GPA_CREDITS_HELP}>평점 계산 학점</Tip> {current.gpaCredits}</small></div>
-    <div className="panel"><h2>취득 학점</h2><p>{current.earnedCredits}</p><small>P 과목 포함, F 제외</small></div>
-    <div className="panel"><h2>재수강 한도</h2><p>{limit.used} / {limit.total}</p>
-      <small>재학 중 {limit.total}학점까지 (F 과목, 계절학기 제외)
-        <br />{limit.perTerm == null ? '4학년은 학기 제한 없음' : `정규학기마다 ${limit.perTerm}학점까지`}</small></div>
-  </section>;
-}
+// 바뀐 값은 '지금 → 예상'으로 나란히, 그대로면 값 하나만 표시
+const Change = ({ now, next, diff }) => (next === now ? now
+  : <>{now} → {next} <span className="retake-diff" data-down={diff.startsWith('-') || undefined}>{diff}</span></>);
 
-function Result({ state, reset }) {
-  if (state.status === 'idle') return <p className="callout">과목별 예상 성적을 고르면 바뀌는 평점과 취득 학점을 계산합니다.</p>;
-  if (state.status === 'loading') return <p role="status">계산 중…</p>;
-  if (state.status === 'error') return <p role="alert" className="form-error">{state.message}</p>;
-  const { before, after, gpaChange, items, retakeLimit, warnings, notice } = state.data;
-  const credits = after.earnedCredits - before.earnedCredits;
-  return <section className="panel" aria-live="polite">
-    <div className="split"><h2>예상 결과</h2><button type="button" className="button secondary" onClick={reset}>선택 초기화</button></div>
-    <div className="metrics">
-      <div><h3>평점</h3><p>{gpaText(before.gpa)} → {gpaText(after.gpa)}</p><small>{changeText(gpaChange)}</small></div>
-      <div><h3>취득 학점</h3><p>{before.earnedCredits} → {after.earnedCredits}</p><small>{changeText(credits, 0)}학점</small></div>
-      <div><h3>재수강 한도</h3><p>{retakeLimit.used + retakeLimit.selected} / {retakeLimit.total}</p>
-        <small>이번에 고른 {retakeLimit.selected}학점 포함</small></div>
-    </div>
-    <ul className="records">{items.map(i => <li key={i.courseId}>
-      <strong>{i.name}</strong>
-      <span>{i.gradeLetter} → {i.expectedGrade} · 취득 학점 {changeText(i.earnedCreditsChange, 0)}
-        {i.earnedCreditsChange === 0 && ' (이미 취득한 과목이라 그대로)'}</span>
-    </li>)}</ul>
-    {warnings.map(w => <p className="callout" role="alert" key={w.code}>주의 · {w.message}</p>)}
-    <small>{notice}</small>
-  </section>;
+// 지금 값과 예상 결과. 아래 표에서 예상 성적을 고르면 같은 자리에서 값이 바뀜
+function Summary({ current, limit, state }) {
+  const { after, gpaChange, retakeLimit, warnings = [] } = state.data ?? {};
+  const limitHelp = `재학 중 ${limit.total}학점까지 재수강할 수 있어요. ${limit.perTerm == null ? '4학년은 학기 제한이 없어요.' : `정규학기에는 한 학기에 ${limit.perTerm}학점까지예요.`} F 과목과 계절학기는 빼고 세요.`;
+  return <>
+    <section className="metrics retake-summary" aria-live="polite" aria-busy={state.status === 'loading'}>
+      <div className="panel"><h2><Tip text="P 과목은 평점에 들어가지 않고, F 과목은 들어가요.">평점</Tip></h2>
+        <p><Change now={gpaText(current.gpa)} next={gpaText((after ?? current).gpa)} diff={changeText(gpaChange)} /></p></div>
+      <div className="panel"><h2>취득 학점</h2>
+        <p><Change now={current.earnedCredits} next={(after ?? current).earnedCredits} diff={changeText((after ?? current).earnedCredits - current.earnedCredits, 0)} /></p></div>
+      <div className="panel"><h2><Tip text={limitHelp}>재수강 한도</Tip></h2>
+        <p>{retakeLimit ? retakeLimit.used + retakeLimit.selected : limit.used} / {limit.total}</p></div>
+    </section>
+    {state.status === 'error' && <p role="alert" className="form-error">{state.message}</p>}
+    {warnings.map(w => <p className="callout" role="alert" key={w.code}>{w.message}</p>)}
+  </>;
 }
 
 // 재수강 과목을 로드맵 학기에 재수강 카드로 넣기. 대상 로드맵 기본값은 대표 로드맵
@@ -59,13 +48,6 @@ function AddToRoadmap({ auth, course, close }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const heading = useRef(null);
-
-  // 패널이 표 아래에 열리므로 보이도록 옮기고 제목에 초점
-  useEffect(() => {
-    heading.current?.scrollIntoView({ block: 'nearest' });
-    heading.current?.focus();
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -117,33 +99,44 @@ function AddToRoadmap({ auth, course, close }) {
     }
   }
 
-  return <section className="panel" aria-labelledby="retake-add">
-    <div className="split">
-      <h2 id="retake-add" ref={heading} tabIndex={-1}>{course.name} 로드맵에 넣기</h2>
-      <button type="button" className="close" aria-label="닫기" disabled={busy} onClick={close}>×</button>
+  if (saved) return <SharingDialog onClose={close}>
+    <h2 id="sharing-title">로드맵에 추가했어요</h2>
+    <p role="status">{course.name}</p>
+    <div className="actions">
+      <button type="button" className="button secondary" onClick={close}>닫기</button>
+      <Link className="button" to={`/roadmaps/${roadmapId}/edit`} state={{ focusTerm: termId }}>로드맵에서 보기</Link>
     </div>
-    {saved ? <p role="status">재수강 카드를 추가했습니다. <Link to={`/roadmaps/${roadmapId}/edit`}>로드맵에서 확인 →</Link></p> : <>
-      {maps?.length === 0 && <p>먼저 <Link to="/roadmaps">로드맵을 만들어 주세요</Link>.</p>}
+  </SharingDialog>;
+  if (maps?.length === 0) return <SharingDialog onClose={close}>
+    <h2 id="sharing-title">아직 로드맵이 없어요</h2>
+    <div className="actions">
+      <button type="button" className="button secondary" onClick={close}>닫기</button>
+      <Link className="button" to={'/roadmaps' + NEW_ROADMAP_LINK}>로드맵 만들기</Link>
+    </div>
+  </SharingDialog>;
+  return <SharingDialog busy={busy} onClose={close}>
+      <h2 id="sharing-title">로드맵에 추가</h2>
+      <p>{course.name} (재수강)</p>
       <div className="course-fields">
-        <label className="field">대상 로드맵<select value={roadmapId} disabled={busy || !maps?.length} onChange={e => setRoadmap(e.target.value)}>
+        <label className="field">로드맵<select value={roadmapId} disabled={busy || !maps?.length} onChange={e => setRoadmap(e.target.value)}>
           {maps?.map(m => <option key={m.id} value={m.id}>{m.title}{m.isRepresentative ? ' (대표)' : ''}</option>)}
         </select></label>
-        <label className="field">대상 학기<select value={termId} disabled={busy || !terms.length} onChange={e => setTerm(e.target.value)}>
+        <label className="field">학기<select value={termId} disabled={busy || !terms.length} onChange={e => setTerm(e.target.value)}>
           <option value="">학기 선택</option>
           {terms.map(t => <option key={t.id} value={t.id}>{t.planYear}학년 {TERM_LABELS[t.termCode]}</option>)}
         </select></label>
       </div>
-      {termId && (!check ? <p role="status">배치 확인 중…</p> : check.error ? <p role="alert">{check.error}</p> : <>
+      {termId && (!check ? <p role="status">확인 중…</p> : check.error ? <p role="alert">{check.error}</p> : <>
         {check.blockingIssues.map(i => <p className="form-error" role="alert" key={i.code}>{i.message}</p>)}
-        {check.warnings.map((w, n) => <p className="callout" key={w.code + n}>주의 · {w.message}</p>)}
-        {canAdd(check) && <p role="status">넣을 수 있음 · 추가 후 이 학기 계획 {check.plannedCredits}학점</p>}
+        {check.warnings.map((w, n) => <p className="callout" key={w.code + n}>{w.message}</p>)}
+        {canAdd(check) && <p role="status">추가하면 이 학기는 {check.plannedCredits}학점이에요.</p>}
       </>)}
       {error && <p role="alert" className="form-error">{error}</p>}
-      <button type="button" className="button" disabled={busy || !canAdd(check)} onClick={save}>
-        {busy ? '추가 중…' : check?.warnings?.length ? '주의 확인 후 재수강 카드 추가' : '재수강 카드 추가'}
-      </button>
-    </>}
-  </section>;
+      <div className="actions">
+        <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
+        <button type="button" className="button" disabled={busy || !canAdd(check)} onClick={save}>{busy ? '추가 중…' : '추가'}</button>
+      </div>
+  </SharingDialog>;
 }
 
 export default function Retake({ token, onUnauthenticated }) {
@@ -174,7 +167,7 @@ export default function Retake({ token, onUnauthenticated }) {
     const list = JSON.parse(request);
     if (!list.length) { setResult({ status: 'idle' }); return undefined; }
     const controller = new AbortController();
-    setResult({ status: 'loading' });
+    setResult(r => ({ status: 'loading', data: r.data })); // 계산하는 동안 이전 값을 남겨 숫자가 깜빡이지 않게 함
     const timer = setTimeout(() => {
       simulateRetakes(auth, list, controller.signal)
         .then(data => { if (!controller.signal.aborted) setResult({ status: 'ready', data }); })
@@ -185,38 +178,39 @@ export default function Retake({ token, onUnauthenticated }) {
 
   return <>
     <PageTitle title="재수강 시뮬레이션" />
-    <p className="sample-notice">공식 이수 기록을 기준으로 예상 평점을 계산해요. 실제 성적은 바뀌지 않아요.</p>
-    {options.status === 'loading' && <p role="status">재수강 정보를 불러오는 중입니다.</p>}
-    {options.status === 'error' && <section className="panel" role="alert">
-      <h2>재수강 정보를 불러오지 못했습니다</h2><p>{options.message}</p>
+    {options.status === 'loading' && <p role="status">불러오는 중…</p>}
+    {options.status === 'error' && <section className="panel split" role="alert">
+      <p>{options.message}</p>
       <button type="button" className="button secondary" onClick={() => setAttempt(n => n + 1)}>다시 시도</button>
     </section>}
     {options.status === 'ready' && <>
-      <Summary current={options.data.current} limit={options.data.retakeLimit} />
-      {items.length === 0 ? <section className="panel"><h2>재수강할 수 있는 과목이 없습니다</h2>
-        <p>C+ 이하로 받은 과목이 없거나, 이미 재수강 중입니다.</p></section> : <>
+      <Summary current={options.data.current} limit={options.data.retakeLimit} state={result} />
+      {items.length === 0 ? <section className="panel"><h2>재수강할 수 있는 과목이 없어요</h2>
+        <p>C+ 이하로 받은 과목만 재수강할 수 있어요.</p></section> : <>
         <section className="panel">
-          <h2>재수강할 수 있는 과목</h2>
-          <p>C+ 이하로 받은 과목입니다. 재수강 최고 성적은 {options.data.maxGrade}이고, 재수강한 마지막 성적만 인정됩니다(학업이수가이드 기준).</p>
+          <div className="split">
+            <h2><Tip text={`C+ 이하로 받은 과목이에요. 재수강하면 ${options.data.maxGrade}까지 받을 수 있고, 마지막 성적만 인정돼요.`}>재수강할 수 있는 과목</Tip></h2>
+            {retakes.length > 0 && <button type="button" className="button secondary" onClick={() => setSelection({})}>초기화</button>}
+          </div>
           <div className="table-scroll"><table className="retake-table">
-            <thead><tr><th>과목</th><th>학점</th><th>받은 성적</th><th>이수 구분</th><th>예상 성적</th><th><span className="sr-only">로드맵</span></th></tr></thead>
+            <thead><tr><th>과목</th><th>학점</th><th>받은 성적</th><th>이수구분</th><th>예상 성적</th><th><span className="sr-only">로드맵</span></th></tr></thead>
             <tbody>{items.map(item => <tr key={item.courseId}>
               <td><strong>{item.name}</strong><br /><small>{item.code}</small></td>
               <td>{item.credits}</td>
               <td>{item.gradeLetter} <small>({termText(item.takenYear, item.termCode)})</small>
-                {!item.countsTowardLimit && <><br /><span className="badge amber">한도 밖(F)</span></>}</td>
+                {!item.countsTowardLimit && <span className="badge"><Tip text="F 과목은 재수강 한도에 들어가지 않아요.">한도 제외</Tip></span>}</td>
               <td>{CATEGORY_LABELS[item.recordCategory] ?? '교양·일반'}</td>
               <td><label className="field"><span className="sr-only">{item.name} 예상 성적</span>
                 <select value={selection[item.courseId] ?? ''}
                   onChange={e => setSelection(s => ({ ...s, [item.courseId]: e.target.value }))}>
-                  <option value="">고르지 않음</option>
+                  <option value="">선택</option>
                   {options.data.gradeOptions.map(g => <option key={g} value={g}>{g}</option>)}
                 </select></label></td>
-              <td><button type="button" className="button secondary" onClick={() => setAdding(item)}>로드맵에 넣기</button></td>
+              <td><button type="button" className="button secondary" aria-label={`${item.name} 로드맵에 추가`} onClick={() => setAdding(item)}>로드맵에 추가</button></td>
             </tr>)}</tbody>
           </table></div>
         </section>
-        <Result state={result} reset={() => setSelection({})} />
+
         {adding && <AddToRoadmap key={adding.courseId} auth={auth} course={adding} close={() => setAdding(null)} />}
       </>}
     </>}

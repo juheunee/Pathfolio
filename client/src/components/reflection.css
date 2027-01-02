@@ -20,6 +20,9 @@
   .reflection .ledger-summary div + div { border: none; padding: 0; }
 }
 
+.reflection-title { display: grid; gap: .2rem; justify-items: start; }
+.reflection-title .cm-back { border: 0; background: none; cursor: pointer; font-family: inherit; }
+.reflection-terms [data-state="작성 완료"] { background: #e3f5ec; color: #146643; }
 .reflection-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: .75rem; }
 .reflection-terms button { font: inherit; color: inherit; cursor: pointer; }
 .reflection-terms button:hover, .reflection-terms button:focus-visible { border-color: var(--blue); color: var(--blue); }

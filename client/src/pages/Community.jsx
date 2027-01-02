@@ -65,7 +65,7 @@ function TrackDialog({ tracks, selected, select, close }) {
   const items = tracks.data?.items.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <dialog className="cm-dialog" ref={ref} onCancel={close} aria-labelledby="cm-tracks">
     <div className="split"><h2 id="cm-tracks">트랙 둘러보기</h2>
-      <button type="button" className="button secondary" onClick={close}>닫기</button></div>
+      <button type="button" className="close" aria-label="닫기" onClick={close}>×</button></div>
     <input type="search" aria-label="트랙명 검색" placeholder="트랙명 검색" value={query}
       onChange={e => setQuery(e.target.value)} />
     <Feedback result={tracks} loading="트랙을 불러오는 중…" />
@@ -144,7 +144,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
   const write = '/community/write' + search;
   return <>
     <PageTitle title="게시판">
-      <Link className="button secondary" to="/community/friends" state={{ boardSearch: search }}>친구 관리</Link>
+
       {!restricted && <Link className="button" to={write}>글쓰기</Link>}
     </PageTitle>
     <div className="cm-switch" role="group" aria-label="게시판 선택">
@@ -167,7 +167,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
           <TrackOptions tracks={options} exclude={selected} />
         </select>
         <Search key={search} initial={query} change={change} />
-        {filtered && <button type="button" className="button secondary" onClick={reset}>조건 초기화</button>}
+        {filtered && <button type="button" className="button secondary" onClick={reset}>초기화</button>}
       </div>
       {tracks.error && <Feedback result={tracks} />}
       <Feedback result={feed} loading={loading} />
@@ -197,7 +197,7 @@ function Feed({ auth, profile, tracks, position, restricted }) {
         </article>;
       })}
       {page?.items.length === 0 && <div className="cm-message">
-        <h2>{empty ? '아직 작성된 게시글이 없어요.' : '조건에 맞는 게시글이 없어요.'}</h2>
+        <h2>{empty ? '아직 게시글이 없어요.' : '조건에 맞는 게시글이 없어요.'}</h2>
         {empty && !restricted && <Link className="button secondary" to={write}>첫 글 쓰기</Link>}
       </div>}
       {candidate && related && board.error && <Feedback result={board} />}
