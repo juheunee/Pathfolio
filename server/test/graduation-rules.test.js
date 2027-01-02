@@ -409,6 +409,13 @@ test("전공기초 과목이 다른 조합(모바일+웹공학)과 과목 정보
   assert.ok(!unknown.requirements.some((x) => x.exemption));
 });
 
+test("인정 트랙 바꿔 보기: 전공기초가 같은 조합에서 그 과목을 옮기면 전공기초 부족이 아니라 트랙 합계 변화만 알림", () => {
+  const input = { requirements, tracks: tracksOf(MOBILE, BIGDATA), records: mobileFull(), plannedCourses: [], basicCourses: SHARED_BASIC };
+  const { changes } = compareRecognition(input, [{ courseId: 500, to: { trackId: BIGDATA, category: "MAJOR_BASIC" } }]);
+  assert.deepEqual(changes.map((c) => [c.key, c.before.withPlan, c.after.withPlan]),
+    [[`TRACK_TOTAL:${MOBILE}`, 39, 36], [`TRACK_TOTAL:${BIGDATA}`, 0, 3]]);
+});
+
 test("트랙 변경: 바꾼 조합의 전공기초가 같은 과목이면 새 트랙 전공기초 필요 학점을 0으로 보여 줌", () => {
   const r = compareTrackChange({
     requirements, currentTracks: tracksOf(MOBILE, WEB), newTracks: tracksOf(MOBILE, BIGDATA),

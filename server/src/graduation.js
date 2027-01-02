@@ -310,6 +310,8 @@ export function compareRecognition(input, moved) {
     after: verdict(after),
     changes: before.requirements.flatMap(({ key, label, required, trackId, ...b }, i) => {
       const a = after.requirements[i];
+      // 전공기초가 같은 조합에서 그 과목을 옮기면 예외를 받는 트랙만 바뀌고 두 트랙 모두 충족 상태라 제외
+      if (a.required !== required) return [];
       if (a.actual === b.actual && a.withPlan === b.withPlan) return [];
       return [{ key, label, required, trackId, before: pick(b), after: pick(a) }];
     }),
