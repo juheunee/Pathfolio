@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { writtenAt } from '../communityApi.js';
 import FriendInvite from '../components/FriendInvite.jsx';
+import PageTitle from '../components/PageTitle.jsx';
+import Tip from '../components/Tip.jsx';
 import { changeRelation, countLabel, friendError, friendGone, listFriends, refreshOnFocus, sharing, sharingSummary } from '../friendsApi.js';
-import { friendMapsPath } from '../friendRoadmaps.js';
+import { friendMapsPath, friendsPath } from '../friendRoadmaps.js';
 import './friends.css';
 
 const views = { friends: '내 친구', received: '받은 요청', sent: '보낸 요청', add: '친구 추가' };
@@ -15,7 +18,7 @@ const done = {
 // 목록을 새로 불러온 뒤 보이므로 다시 확인하라는 안내는 제외
 const goneText = view => view === 'friends' ? '이미 삭제된 친구예요.' : '이미 처리된 요청이에요.';
 const empty = { items: [], nextCursor: null, loading: true, error: '' };
-const date = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' });
+
 
 function Confirm({ item, remove, close, confirm, busy, error }) {
   const ref = useRef(null);
@@ -34,8 +37,8 @@ function Confirm({ item, remove, close, confirm, busy, error }) {
       {error && <p role="alert" className="cm-danger">{error}</p>}
       <div className="friend-actions friend-dialog-actions">
         <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
-        <button type="button" className={'button' + (remove ? ' friend-remove' : '')} disabled={busy} onClick={confirm}>
-          {busy ? '처리 중…' : remove ? '삭제' : '공유 허용'}
+        <button type="button" className={'button' + (remove ? ' danger' : '')} disabled={busy} onClick={confirm}>
+          {busy ? '처리 중…' : remove ? '삭제' : '공유'}
         </button>
       </div>
     </div>
@@ -50,16 +53,16 @@ export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {
     <div className="friend-info">
       <div className="friend-title-line">
         <strong>{user.label}</strong>
-        <span className={'friend-state ' + summary.key}>{summary.badge}</span>
+        <span className={'friend-state ' + summary.key}>{state.canCompare ? summary.badge
+          : <Tip text={summary.hint}>{summary.badge}</Tip>}</span>
       </div>
-      {!state.canCompare && <p className="friend-hint">{summary.hint}</p>}
     </div>
     <div className="friend-controls">
       <div className="friend-actions friend-primary-actions">
         {state.canView && !disabled && <Link className="button secondary"
           onClick={select} aria-label={user.label + (state.canCompare ? '님과 시간표 비교' : '님의 시간표 보기')}
           to={'/community/friends/' + item.id + '/timetable'}>
-          {state.canCompare ? '시간표 비교' : '친구 시간표'}
+          {state.canCompare ? '시간표 비교' : '시간표 보기'}
         </Link>}
         {!disabled && <Link className="button secondary" to={friendMapsPath(item.id)}
           aria-label={user.label + '님의 로드맵 보기'}
@@ -71,7 +74,7 @@ export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {
           onClick={() => act(item, state.sharingWithFriend ? 'OFF' : 'ON')}>
           {busy ? '변경 중…' : '내 시간표 공유'}<span />
         </button>
-        <button type="button" className="cm-link cm-danger" aria-label={user.label + ' 친구 삭제'} disabled={disabled}
+        <button type="button" className="button secondary danger" aria-label={user.label + ' 친구 삭제'} disabled={disabled}
           onClick={() => act(item, 'REMOVE')}>삭제</button>
       </div>
     </div>
@@ -83,11 +86,8 @@ export function RequestRow({ item, disabled, busy, act }) {
     <div className="friend-info">
       <div className="friend-title-line">
         <strong>{item.user.label}</strong>
-        {item.canCancel && <span className="friend-state sent">수락 대기 중</span>}
+        <time className="friend-time" dateTime={item.requestedAt}>{writtenAt(item.requestedAt)}</time>
       </div>
-      <p className="friend-directions">
-        <time dateTime={item.requestedAt}>{date.format(new Date(item.requestedAt))}</time> 요청
-      </p>
     </div>
     <div className="friend-actions friend-request-actions">
       {item.canAccept && <button type="button" className="button" disabled={disabled}
@@ -102,7 +102,6 @@ export function RequestRow({ item, disabled, busy, act }) {
 
 export default function Friends({ auth, viewerId, onSelect }) {
   const [params, setParams] = useSearchParams();
-  const { state } = useLocation();
   const tab = params.get('view');
   const view = Object.hasOwn(views, tab) ? tab : 'friends';
   const [lists, setLists] = useState({});
@@ -186,7 +185,7 @@ export default function Friends({ auth, viewerId, onSelect }) {
       if (name !== 'add') load(name);
       return;
     }
-    setParams({ view: name }, { state });
+    setParams({ view: name });
   }
 
   async function act(item, action, confirmed = false) {
@@ -247,55 +246,50 @@ export default function Friends({ auth, viewerId, onSelect }) {
     }
   }
 
+  // 친구 추가 화면을 오갈 때 사라진 버튼 대신 새 제목으로 초점 이동
+  const adding = view === 'add';
+  const wasAdding = useRef(adding);
+  useEffect(() => {
+    if (wasAdding.current !== adding) document.querySelector('main h1')?.focus();
+    wasAdding.current = adding;
+  }, [adding]);
+
   const receivedCount = countLabel(lists.received);
   const Row = view === 'friends' ? FriendRow : RequestRow;
   return <>
-    <header className="cm-head friend-head">
-      <div>
-        <Link className="cm-back" to={{ pathname: '/community', search: state?.boardSearch }}>← 게시판</Link>
-        <h1 tabIndex={-1}>친구 관리</h1>
-      </div>
-      <div className="friend-actions">
-        <Link className="button secondary" to="/community/friends/timetable">내 시간표</Link>
-        <button type="button" className={'button' + (view === 'received' || view === 'add' ? ' secondary' : '')} disabled={busy} aria-pressed={view === 'add'} onClick={() => openList('add')}>친구 추가</button>
-      </div>
-    </header>
-    <div className="friend-tabs" role="group" aria-label="친구 목록 선택">
+    {adding && <Link className="cm-back" to={friendsPath}>← 친구</Link>}
+    <PageTitle title={adding ? '친구 추가' : '친구'}>
+      {!adding && <button type="button" className={'button' + (view === 'received' ? ' secondary' : '')} disabled={busy} onClick={() => openList('add')}>친구 추가</button>}
+    </PageTitle>
+    {!adding && <div className="friend-tabs" role="group" aria-label="친구 목록 선택">
       {['friends', 'received', 'sent'].map(name => <button key={name} type="button" disabled={busy}
         aria-pressed={name === view} onClick={() => openList(name)}>{views[name]}{name === 'received' && receivedCount && <span
           className="friend-tab-count is-alert" aria-label={receivedCount + '건'}>{receivedCount}</span>}</button>)}
-    </div>
-    {view === 'friends' && receivedCount && !notice && <div className="friend-pending-banner" role="status">
-      <span>확인할 받은 친구 요청이 <strong>{receivedCount}건</strong> 있어요.</span>
-      <button type="button" className="cm-link" disabled={busy} onClick={() => openList('received')}>받은 요청 보기 →</button>
     </div>}
+
     {notice && <p role="status" className="callout friend-notice">{notice}</p>}
     {problem && !dialog && <p role="alert" className="cm-danger friend-alert">{problem}</p>}
-    {view === 'add' ? <FriendInvite auth={auth} openList={openList} invalidate={invalidate} />
+    {adding ? <FriendInvite auth={auth} openList={openList} invalidate={invalidate} />
       : <section className="panel friend-stack" aria-label={views[view]}>
-        {view === 'received' && current.items.length > 0 && <p className="friend-policy">수락하면 서로의 이름이 보여요. 비공개 로드맵은 볼 수 없고, 시간표는 따로 공유해야 해요.</p>}
+        {view === 'received' && current.items.length > 0 && <p className="friend-policy">수락하면 서로의 이름과 친구 공개 로드맵을 볼 수 있어요.</p>}
         {current.items.length > 0 && <ul className="friend-list">
           {current.items.map(item => <Row key={item.id} viewerId={viewerId} onSelect={onSelect} item={item}
             disabled={busy || current.loading} busy={busyId === item.id} act={act} />)}
         </ul>}
-        {current.loading ? <p role="status">목록을 불러오는 중…</p>
+        {current.loading ? <p role="status">불러오는 중…</p>
           : current.error ? <div role="alert" className="friend-empty">
             <p>{current.error}</p>
             <button type="button" className="button secondary" onClick={() => load(view, current.nextCursor)}>다시 시도</button>
           </div>
           : !current.items.length ? <div className="friend-empty">
             {view === 'friends' ? <>
-              <strong>아직 등록된 친구가 없어요.</strong>
+              <strong>아직 친구가 없어요.</strong>
               <p>친구를 추가하면 시간표를 비교하고 친구 공개 로드맵을 볼 수 있어요.</p>
               <button type="button" className="button secondary" onClick={() => openList('add')}>친구 추가</button>
             </> : view === 'received' ? <>
               <strong>받은 친구 요청이 없어요.</strong>
-              <p>내 초대 코드를 공유하면 친구가 요청을 보낼 수 있어요.</p>
-              <button type="button" className="button secondary" onClick={() => openList('add')}>내 초대 코드 보기</button>
             </> : <>
               <strong>보낸 친구 요청이 없어요.</strong>
-              <p>친구에게 받은 초대 코드로 요청을 보낼 수 있어요.</p>
-              <button type="button" className="button secondary" onClick={() => openList('add')}>초대 코드 입력</button>
             </>}
           </div> : current.nextCursor && <button type="button" className="button secondary" disabled={busy}
             onClick={() => load(view, current.nextCursor)}>더보기</button>}

@@ -17,7 +17,7 @@ export function lessonInfo(item, other) {
   const sections = other
     ? [mine && '나 ' + mine, peer && '친구 ' + peer].filter(Boolean).join(' / ')
     : mine;
-  return { code, sections, text: [code, sections].filter(Boolean).join(' · ') };
+  return { code, sections, text: [code, sections].filter(Boolean).join(' ') };
 }
 
 export function minutes(value) {

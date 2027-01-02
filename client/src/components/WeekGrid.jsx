@@ -4,7 +4,7 @@ import { clock, days, lanes, lessonInfo, range, windowRule } from '../timetable.
 const ownerText = {
   나: '내 수업',
   친구: '친구 수업',
-  함께: '함께 듣는 수업 (같은 분반)',
+  함께: '함께 듣는 수업',
 };
 
 function Lesson({ block, close }) {
@@ -23,7 +23,7 @@ function Lesson({ block, close }) {
       {text && <span className="tt-detail-code">{text}</span>}
     </div>
     <h2 id="lesson-title">{item.courseName}</h2>
-    {owner === '함께' && <p className="tt-detail-note">두 사람 모두 같은 분반으로 수강 중인 수업이에요.</p>}
+
     <ul className="tt-detail-times">
       {item.times.map((time, i) => time && <li key={i}>
         <strong>{days[time.dayOfWeek - 1]}요일</strong>
@@ -50,8 +50,8 @@ function Day({ day, blocks, gaps, selected, start, inspect, showOwner }) {
       const { item, owner } = b;
       const overlap = b.columns > 1;
       const { code, sections, text } = lessonInfo(item);
-      const label = (ownerText[owner] ?? owner) + ' · ' + item.courseName + (text ? ' · ' + text : '') + ' · ' +
-        days[day - 1] + ' ' + range(b) + (overlap ? ' · 동시간대 겹침' : '');
+      const label = [ownerText[owner] ?? owner, item.courseName, text, days[day - 1] + ' ' + range(b),
+        overlap && '같은 시간에 겹침'].filter(Boolean).join(', ');
       const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
       const durationMin = b.end - b.start;
       const short = durationMin < 65;

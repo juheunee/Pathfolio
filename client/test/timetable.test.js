@@ -5,7 +5,7 @@ import { loadTimetable } from '../src/timetableApi.js';
 
 test('수업 표시는 코드와 분반 원문을 보존하고 누락된 값과 내부 ID를 제외한다', () => {
   const info = (courseCode, sectionNo) => lessonInfo({ courseCode, sectionNo, courseId: '9', sectionId: '7' }).text;
-  assert.equal(info('GEN0736', '01'), 'GEN0736 · 01분반');
+  assert.equal(info('GEN0736', '01'), 'GEN0736 01분반');
   assert.equal(info('GEN0736', null), 'GEN0736');
   assert.equal(info(undefined, '01분반'), '01분반');
   assert.equal(info(' ', 'A'), 'A분반');

@@ -43,39 +43,36 @@ function MyCode({ auth }) {
     } catch {
       field.current?.focus();
       field.current?.select();
-      setFeedback({ type: 'error', text: '자동 복사가 안 돼요. 코드를 선택해 직접 복사해 주세요.' });
+      setFeedback({ type: 'error', text: '복사하지 못했어요. 코드를 직접 복사해 주세요.' });
     }
   }
 
   return <section className="panel friend-stack friend-invite-card">
     <div className="friend-card-head">
       <h2>내 초대 코드</h2>
-      <p>발급 후 15분 동안 유효해요. 초대할 친구에게만 알려 주세요.</p>
+      {active ? <span role="timer" className={'friend-timer' + (expiring ? ' is-warn' : '')}>
+        남은 시간 {Math.floor(left / 60)}분 {String(left % 60).padStart(2, '0')}초
+      </span> : <p>{invite ? '코드가 만료됐어요.' : '친구에게 코드를 알려 주면 나에게 요청을 보낼 수 있어요.'}</p>}
     </div>
-    {active ? <div className="friend-code-box">
-      <div className="friend-code-meta">
-        <span role="timer" className={'friend-timer' + (expiring ? ' is-warn' : '')}>
-          남은 시간 {Math.floor(left / 60)}분 {String(left % 60).padStart(2, '0')}초
-        </span>
-      </div>
+    {active ? <div className="friend-code-row">
       <input aria-label="내 초대 코드" readOnly ref={field} value={invite.inviteCode}
         onFocus={e => e.target.select()} />
-    </div> : invite && <p className="friend-code-expired">코드가 만료됐어요. 새 코드를 발급해 주세요.</p>}
-    <div className="friend-actions">
-      {active && <button type="button" className="button secondary" disabled={busy} onClick={copy}>코드 복사</button>}
+      <button type="button" className="button secondary" onClick={copy}>복사</button>
+    </div> : <div className="friend-actions">
       <button type="button" className="button secondary" disabled={busy} onClick={issue}>
-        {busy ? '확인 중…' : active ? '코드 재확인' : invite ? '새 코드 발급' : '초대 코드 발급'}
+        {busy ? '발급 중…' : invite ? '새 코드 발급' : '코드 발급'}
       </button>
-    </div>
+    </div>}
     {feedback && <p role={feedback.type === 'error' ? 'alert' : 'status'}
       className={feedback.type === 'error' ? 'cm-danger friend-alert' : 'callout friend-notice'}>{feedback.text}</p>}
   </section>;
 }
 
+// 이미 관계가 있는 상대의 안내, 이동 버튼, 이동할 탭
 const destinations = {
-  SENT: ['보낸 요청 있음', '이미 친구 요청을 보냈어요.', '보낸 요청 확인', 'sent'],
-  RECEIVED: ['받은 요청 있음', '먼저 받은 친구 요청이 있어요.', '받은 요청 확인', 'received'],
-  FRIENDS: ['이미 친구', '이미 등록된 친구예요.', '내 친구 확인', 'friends'],
+  SENT: ['이미 친구 요청을 보냈어요.', '보낸 요청', 'sent'],
+  RECEIVED: ['이 친구가 먼저 요청을 보냈어요.', '받은 요청', 'received'],
+  FRIENDS: ['이미 친구예요.', '내 친구', 'friends'],
 };
 
 export default function FriendInvite({ auth, openList, invalidate }) {
@@ -87,12 +84,11 @@ export default function FriendInvite({ auth, openList, invalidate }) {
   useEffect(() => () => pending.current?.abort(), []);
   const target = destinations[preview?.relation];
   const trimmed = code.trim();
-  const ready = validCode(code);
 
   async function submit(send) {
     if (pending.current) return;
     setError('');
-    if (!validCode(code)) return setError('영문, 숫자, - 또는 _로 된 22자 코드를 입력해 주세요.');
+    if (!validCode(code)) return setError('초대 코드는 22자예요. 다시 확인해 주세요.');
     setBusy(true);
     const controller = new AbortController();
     pending.current = controller;
@@ -100,7 +96,7 @@ export default function FriendInvite({ auth, openList, invalidate }) {
     try {
       if (send) {
         await sendRequest(options, trimmed);
-        if (!controller.signal.aborted) openList('sent', '친구 요청을 보냈어요. 상대방이 수락하면 내 친구에 표시돼요.');
+        if (!controller.signal.aborted) openList('sent', '친구 요청을 보냈어요.');
       } else {
         setPreview(await previewInvite(options, trimmed));
       }
@@ -119,43 +115,27 @@ export default function FriendInvite({ auth, openList, invalidate }) {
     <MyCode auth={auth} />
     <section className="panel friend-stack friend-invite-card">
       <div className="friend-card-head">
-        <h2>초대 코드로 친구 추가</h2>
+        <h2>친구의 초대 코드</h2>
         <p>친구에게 받은 코드를 입력해 주세요.</p>
       </div>
-      <form className="friend-stack" onSubmit={e => { e.preventDefault(); submit(false); }}>
-        <div className="friend-input-wrap">
-          <div className="friend-code-meta">
-            <label htmlFor="friend-invite-input">초대 코드</label>
-            <span className={'friend-char-count' + (ready ? ' is-ready' : '')}>{trimmed.length}/22자</span>
-          </div>
-          <input id="friend-invite-input" aria-label="친구 초대 코드"
-            autoComplete="off" spellCheck={false} autoCapitalize="none" value={code} readOnly={busy}
-            onChange={e => { setCode(e.target.value); setPreview(null); setError(''); }} />
-        </div>
-        <div className="friend-actions">
-          <button type="submit" className={preview ? 'button secondary' : 'button'} disabled={busy}>
-            {busy ? '확인 중…' : '상대방 확인'}
-          </button>
-          {code && !busy && <button type="button" className="cm-link" onClick={() => {
-            setCode(''); setPreview(null); setError('');
-          }}>지우기</button>}
-        </div>
+      <form className="friend-code-row" onSubmit={e => { e.preventDefault(); submit(false); }}>
+        <input aria-label="친구 초대 코드"
+          autoComplete="off" spellCheck={false} autoCapitalize="none" value={code} readOnly={busy}
+          onChange={e => { setCode(e.target.value); setPreview(null); setError(''); }} />
+        <button type="submit" className={preview ? 'button secondary' : 'button'} disabled={busy || !trimmed}>확인</button>
       </form>
       {error && <p className="cm-danger friend-alert" role="alert">{error}</p>}
       {preview && <div className="friend-preview-card" aria-live="polite">
         <div className="friend-title-line">
           <strong>{preview.user.label}</strong>
-          <span className={'friend-state ' + (target ? 'mineOnly' : preview.requestable ? 'mutual' : 'none')}>
-            {target ? target[0] : preview.requestable ? '요청 가능' : '요청 불가'}
-          </span>
         </div>
         {target ? <>
-          <p>{target[1]}</p>
+          <p>{target[0]}</p>
           <div className="friend-actions">
-            <button type="button" className="button secondary" onClick={() => openList(target[3])}>{target[2]}</button>
+            <button type="button" className="button secondary" onClick={() => openList(target[2])}>{target[1]}</button>
           </div>
         </> : preview.relation === 'NONE' && preview.requestable ? <>
-          <p>상대방이 수락하면 서로의 이름이 보이고, 친구 공개 로드맵과 시간표 공유를 이용할 수 있어요.</p>
+          <p>상대가 수락하면 서로의 이름과 친구 공개 로드맵을 볼 수 있어요.</p>
           <div className="friend-actions">
             <button type="button" className="button" disabled={busy} onClick={() => submit(true)}>
               {busy ? '전송 중…' : '친구 요청'}
