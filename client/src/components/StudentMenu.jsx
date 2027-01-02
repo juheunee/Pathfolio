@@ -1,6 +1,7 @@
 // 학생 왼쪽 메뉴: 큰 메뉴 6개와 하위 메뉴. 하위 메뉴가 있는 항목은 누르면 이동하지 않고 펼침
 import React, { Fragment } from 'react';
 import { Link, useLocation } from 'react-router';
+import { hiddenScreens } from '../screenSearch.js';
 import Icon from './Icon.jsx';
 
 // here: 이 메뉴로 표시할 주소. 상세 화면(로드맵 편집, 트랙 분석, 친구 로드맵 등)도 해당 메뉴에 포함
@@ -26,11 +27,10 @@ const menus = [
     { label: '시간표', to: '/community/friends/timetable', here: /^\/community\/friends\/(.+\/)?timetable\/?$/ },
   ] },
 ];
-// 졸업생에게 해당하지 않는 메뉴
-const studentOnly = ['/track-change', '/retake'];
 
-export default function StudentMenu({ role }) {
+export default function StudentMenu({ profile }) {
   const path = useLocation().pathname;
+  const hidden = hiddenScreens(profile);
   const current = item => (item.here.test(path) ? 'page' : undefined);
   // 화면을 옮길 때마다 새로 그려 지금 화면이 속한 메뉴만 펼친 상태로 맞춤
   return <Fragment key={path}>{menus.map(({ icon, label, items, ...menu }) => {
@@ -40,7 +40,7 @@ export default function StudentMenu({ role }) {
     // name이 같은 details는 브라우저가 한 번에 하나만 펼침
     return <details key={label} name="student-menu" open={here} className={here ? 'here' : undefined}>
       <summary>{name}</summary>
-      {items.filter(item => role === 'STUDENT' || !studentOnly.includes(item.to))
+      {items.filter(item => !hidden.includes(item.to))
         .map(item => <Link key={item.to} to={item.to} aria-current={current(item)}>{item.label}</Link>)}
     </details>;
   })}</Fragment>;

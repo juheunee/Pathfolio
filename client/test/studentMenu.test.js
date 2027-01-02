@@ -12,8 +12,9 @@ test('학생 메뉴', async t => {
   });
   t.after(() => server.close());
   const { default: StudentMenu } = await server.ssrLoadModule('/src/components/StudentMenu.jsx');
-  const menu = (path, role = 'STUDENT') => renderToStaticMarkup(
-    h(MemoryRouter, { initialEntries: [path] }, h(StudentMenu, { role })));
+  const student = { role: 'STUDENT', gradeLevel: 3, currentTermCode: '2', actualPrimaryTrack: { id: '1' }, actualSecondaryTrack: { id: '2' } };
+  const menu = (path, profile = student) => renderToStaticMarkup(
+    h(MemoryRouter, { initialEntries: [path] }, h(StudentMenu, { profile })));
   const currents = html => [...html.matchAll(/aria-current="page"[^>]*>(?:<svg.*?<\/svg>)?([^<]+)/g)].map(m => m[1]);
   const opened = html => [...html.matchAll(/<details[^>]*open=""[^>]*><summary><svg.*?<\/svg>([^<]+)/g)].map(m => m[1]);
 
@@ -40,9 +41,17 @@ test('학생 메뉴', async t => {
     assert.deepEqual(opened(menu(path)), group ? [group] : []);
   });
 
-  await t.test('졸업생 메뉴에는 트랙 변경과 재수강이 없고 나머지는 같음', () => {
-    const hrefs = role => [...menu('/', role).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-    assert.deepEqual(hrefs('ALUMNI'), hrefs('STUDENT').filter(to => !['/track-change', '/retake'].includes(to)));
-    assert.equal(hrefs('STUDENT').length, 14);
+  await t.test('졸업생 메뉴에는 트랙 변경과 재수강이, 신입생 메뉴에는 트랙 변경이 없고 나머지는 같음', () => {
+    const hrefs = profile => [...menu('/', profile).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(hrefs({ role: 'ALUMNI' }), hrefs().filter(to => !['/track-change', '/retake'].includes(to)));
+    assert.deepEqual(hrefs({ role: 'STUDENT', gradeLevel: 1, currentTermCode: '1' }), hrefs().filter(to => to !== '/track-change'));
+    assert.equal(hrefs().length, 14);
+  });
+
+  await t.test('화면 검색칸은 학생과 관리자에게 다른 예시를 보여 줌', async () => {
+    const { default: ScreenSearch } = await server.ssrLoadModule('/src/components/ScreenSearch.jsx');
+    const search = profile => renderToStaticMarkup(h(MemoryRouter, null, h(ScreenSearch, { profile })));
+    assert.match(search(student), /예: 트랙 비교/);
+    assert.match(search({ role: 'ADMIN' }), /예: 신고 관리/);
   });
 });
