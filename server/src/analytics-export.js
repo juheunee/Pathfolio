@@ -4,12 +4,11 @@ import writeExcelFile from "write-excel-file/node";
 const GRADES = { 1: "1학년", 2: "2학년", 3: "3학년", 4: "4학년", ALUMNI: "졸업생" };
 const VISIBILITY = { PUBLIC: "전체 공개", ANONYMOUS: "익명 공개", FRIENDS: "친구 공개", PRIVATE: "비공개" };
 
-const conditionRows = ({ departmentName, gradeLevel }) => [
-  // 서버 시간대와 관계없이 한국 날짜(YYYY-MM-DD)
-  ["기준일", new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date())],
-  ["학부", departmentName ?? "전체"],
-  ["학년", GRADES[gradeLevel] ?? "전체"],
-];
+// 서버 시간대와 관계없이 한국 날짜(YYYY-MM-DD)
+const dateRow = () => ["기준일", new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date())];
+const gradeRow = (gradeLevel) => ["학년", GRADES[gradeLevel] ?? "전체"];
+const conditionRows = ({ departmentName, gradeLevel }) => [dateRow(), ["학부", departmentName ?? "전체"], gradeRow(gradeLevel)];
+const usageConditionRows = ({ days, gradeLevel }) => [dateRow(), ["기간", `최근 ${days}일`], gradeRow(gradeLevel)];
 const summaryRows = (a) => [
   ["대상 계정", a.accountCount],
   ["로드맵을 만든 계정", a.ownerCount],
@@ -22,19 +21,20 @@ const SAMPLE_ROW = ["시연용 가상 데이터", "포함"];
 
 const csvCell = (value) => (/[",\r\n]/.test(value) ? `"${String(value).replaceAll('"', '""')}"` : value);
 
-// 표 하나에 모든 집계를 담음. Excel 이 한글을 UTF-8 로 읽도록 맨 앞에 BOM 추가
+const section = (name, rows) => rows.map(([label, value]) => [name, label, "", value]);
+// Excel 이 한글을 UTF-8 로 읽도록 맨 앞에 BOM 추가
+const toCsv = (rows) => "\uFEFF" + [["구분", "항목", "세부", "값"], ...rows].map((row) => row.map(csvCell).join(",") + "\r\n").join("");
+
+// 표 하나에 모든 집계를 담음
 export function analyticsCsv(analytics, condition) {
-  const section = (name, rows) => rows.map(([label, value]) => [name, label, "", value]);
-  const rows = [
-    ["구분", "항목", "세부", "값"],
+  return toCsv([
     ...section("조건", conditionRows(condition)),
     ...(analytics.isSample ? section("안내", [SAMPLE_ROW]) : []),
     ...section("요약", summaryRows(analytics)),
     ...analytics.tracks.flatMap((t) => [["트랙별", t.name, "1트랙", t.primaryCount], ["트랙별", t.name, "2트랙", t.secondaryCount]]),
     ...section("트랙 조합", combinationRows(analytics)),
     ...section("공개 범위", visibilityRows(analytics)),
-  ];
-  return "\uFEFF" + rows.map((row) => row.map(csvCell).join(",") + "\r\n").join("");
+  ]);
 }
 
 const header = (labels) => labels.map((value) => ({ value, fontWeight: "bold", backgroundColor: "#E8EEF7" }));
@@ -76,5 +76,42 @@ export function analyticsXlsx(analytics, condition) {
         ...withShare(visibilityRows(analytics)),
       ],
     },
+  ]).toBuffer();
+}
+
+// 이용 현황의 표 3개: 화면별, 날짜별, 시간대별 횟수
+const usageTables = (usage) => [
+  ["화면별", "화면", usage.screens.map((s) => [s.name, s.count])],
+  ["날짜별", "날짜", usage.daily.map((d) => [d.date, d.count])],
+  ["시간대별", "시간대", usage.hourly.map((h) => [`${h.hour}시`, h.count])],
+];
+
+export function usageCsv(usage, condition) {
+  return toCsv([
+    ...section("조건", usageConditionRows(condition)),
+    ...section("요약", [["전체 이용 횟수", usage.totalCount]]),
+    ...usageTables(usage).flatMap(([name, , rows]) => section(name, rows)),
+  ]);
+}
+
+export function usageXlsx(usage, condition) {
+  return writeExcelFile([
+    {
+      sheet: "요약",
+      columns: [{ width: 24 }, { width: 24 }],
+      data: [
+        header(["조건", "내용"]),
+        ...usageConditionRows(condition).map(([label, value]) => [label, { value, align: "right" }]),
+        [],
+        header(["항목", "값"]),
+        ["전체 이용 횟수", usage.totalCount],
+      ],
+    },
+    ...usageTables(usage).map(([sheet, label, rows]) => ({
+      sheet,
+      stickyRowsCount: 1,
+      columns: [{ width: 24 }, { width: 12 }],
+      data: [header([label, "이용 횟수"]), ...rows],
+    })),
   ]).toBuffer();
 }

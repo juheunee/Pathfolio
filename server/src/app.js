@@ -14,6 +14,7 @@ import { communityRouter } from "./routes/community.js";
 import { friendsRouter } from "./routes/friends.js";
 import { adminRouter } from "./routes/admin.js";
 import { insightsRouter } from "./routes/insights.js";
+import { usageRouter } from "./routes/usage.js";
 import { query } from "./db.js";
 import { HttpError, notFoundHandler, errorHandler } from "./errors.js";
 import { requestLog } from "./request-log.js";
@@ -68,6 +69,8 @@ app.use("/api/v1", recommendationsRouter);
 app.use("/api/v1", insightsRouter);
 // 학사일정 조회(/academic-events)
 app.use("/api/v1", academicEventsRouter);
+// 화면 이용 기록(/usage)
+app.use("/api/v1", usageRouter);
 // 관리자 전용. 학생 토큰은 403, 토큰 없으면 401
 app.use("/api/v1/admin", adminRouter);
 

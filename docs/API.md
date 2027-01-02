@@ -855,6 +855,40 @@ POST 요청(종류별로 대상 칸 하나만):
 - 422 `TOO_FEW_ACCOUNTS`: 조건에 맞는 계정이 5명 미만(파일을 만들지 않음).
 - 400: `format` 이 없거나 다른 값, 학부 ID 형식 오류, 없는 학년 값.
 
+### POST /api/v1/usage
+
+```json
+{ "screen": "graduation" }
+```
+
+- 로그인한 학생, 졸업생이 화면을 연 횟수를 1 더한다. 화면은 다른 메뉴로 옮길 때 한 번 보내고, 같은 메뉴 안의 탭이나 목록과 상세 이동은 보내지 않는다.
+- `screen`: `home`, `departments`, `recommend`, `track-compare`, `track-change`, `roadmaps`, `academic`, `graduation`, `retake`, `courses`, `public-roadmaps`, `community`, `friends`, `timetable`, `mypage`. 이름은 `server/src/usage.js` 에 있다.
+- 날짜, 시간대(한국 시각), 화면, 학년별 횟수만 저장한다. 계정 번호, IP, 정확한 시각은 저장하지 않아 같은 학생이 여러 번 연 것과 여러 학생이 연 것을 구분할 수 없다.
+- 204: 내용 없음. 관리자가 보내면 204 이지만 세지 않는다. 400: 없는 화면.
+
+### GET /api/v1/admin/analytics/usage?days=&gradeLevel=
+
+- 오늘을 포함한 최근 `days`(`7`, `30`, `90`, 기본 30)일의 화면 이용 횟수. `gradeLevel` 은 로드맵 집계와 같다. 학부는 저장하지 않아 고를 수 없다.
+- 200:
+
+```json
+{
+  "isHidden": false, "days": 30, "totalCount": 120,
+  "screens": [{ "id": "home", "name": "홈", "count": 52 }],
+  "daily": [{ "date": "2027-01-03", "count": 14 }],
+  "hourly": [{ "hour": 19, "count": 9 }]
+}
+```
+
+- `screens` 는 횟수가 많은 순, `daily` 는 오래된 순, `hourly` 는 0~23시이며 기록이 없는 화면, 날짜, 시간대도 0으로 보낸다.
+- 그 학년의 계정이 5명 미만이면 `{ "isHidden": true, "minAccounts": 5 }` 만 보낸다.
+- 400: 없는 기간이나 학년 값.
+
+### GET /api/v1/admin/analytics/usage/export?format=&days=&gradeLevel=
+
+- 위 이용 횟수를 `csv` 또는 `xlsx` 로 내려받는다. 기준일, 기간, 학년과 화면별, 날짜별, 시간대별 횟수를 담는다(`xlsx` 는 `요약`, `화면별`, `날짜별`, `시간대별` 시트).
+- 422 `TOO_FEW_ACCOUNTS`, 400 은 로드맵 집계 파일과 같다.
+
 
 ## 학기 회고 · PROG-04
 

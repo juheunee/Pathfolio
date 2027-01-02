@@ -119,6 +119,19 @@ erDiagram
 
 0005_semester_reflections.sql의 semester_reflections는 accounts 1:N 개인 기록이다. account_id(FK), academic_year, term_code 복합 PK로 로드맵 수와 관계없이 공식 학기별 한 행을 저장한다. satisfaction(1~5), went_well·next_change(각 500 CHAR), created_at·updated_at(TIMESTAMP WITH TIME ZONE)은 필수다. 원장과 로드맵에는 쓰지 않는다.
 
+## 화면 이용 횟수, ADMIN-01
+
+[0014_usage_counts.sql](../server/db/migrations/0014_usage_counts.sql)의 `usage_counts`는 날짜, 시간대, 화면, 학년이 같은 이용을 한 행에 더한다. 네 칸이 복합 PK다.
+
+| 칸 | 자료형 및 용도 |
+| --- | --- |
+| used_on, used_hour | DATE, NUMBER(2). 한국 시각 기준 날짜와 시(0~23) |
+| screen | VARCHAR2(40). 화면 구분값. 허용 값은 `server/src/usage.js` |
+| grade_level | VARCHAR2(10). 1~4, ALUMNI(졸업생), NONE(학년 정보 없음) |
+| use_count | NUMBER(10). 화면을 연 횟수 |
+
+누가 열었는지 알 수 없도록 다른 테이블을 참조하지 않는다. 시드를 다시 넣어도 지우지 않는다.
+
 ## 트랙별 커뮤니티 · COMM-01
 
 [0011_community_post_courses.sql](../server/db/migrations/0011_community_post_courses.sql)의 `community_post_courses`가 글과 과목을 다대다로 연결한다.
