@@ -21,8 +21,8 @@ test('교과 내역은 재수강 성적 보존과 학점 반영 기준을 구분
   const { default: CourseRecords } = await server.ssrLoadModule('/src/components/CourseRecords.jsx');
   const { rows } = academicView({ items: [first, repeat], courses: [current] });
   const html = renderToStaticMarkup(createElement(CourseRecords, { rows }));
-  assert.match(html, /재수강 전 성적도 성적 기록에 남습니다/);
-  assert.match(html, /과목별로 확정된 학점만 한 번 반영/);
+  assert.match(html, /재수강해도 예전 성적은 그대로 남아요/);
+  assert.match(html, /같은 과목의 학점은 한 번만 세요/);
   assert.match(html, /aria-describedby="[^"]+">인정 트랙<\/button>/);
   assert.doesNotMatch(html, /원장|원본 읽기 전용/);
 });

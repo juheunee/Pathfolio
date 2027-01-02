@@ -47,10 +47,10 @@ test('공식 학기별 한 건만 표시하고 빈 목록에서 미래 학기를
   assert.equal(reflectionState(list[0]), '미작성');
 });
 
-test('결과 미확정과 서버 쓰기 제한은 저장하지 않고 기존 글은 표시한다', () => {
+test('성적 확정 전과 서버 쓰기 제한은 저장하지 않고 기존 글은 표시한다', () => {
   const [pending] = terms({ ...term, resultsPosted: false });
   const [old] = terms({ ...term, canWrite: false, reflection: input });
-  assert.equal(reflectionState(pending), '결과 미확정');
+  assert.equal(reflectionState(pending), '성적 확정 전');
   assert.equal(reflectionState(old), '작성 완료');
   for (const item of [pending, old]) assert.throws(() => saveReflection({}, item, input));
 });
