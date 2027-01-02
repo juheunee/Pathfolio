@@ -114,7 +114,7 @@
 .cm-dialog { max-height: 85dvh; }
 .cm-dialog input { margin: .5rem 0; }
 .cm-options { overflow: auto; max-height: 50dvh; }
-.cm-options button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; border: 0; background: white; padding: .85rem .55rem; color: inherit; }
+.cm-options button { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; width: 100%; border: 0; background: white; padding: .6rem .55rem; color: inherit; }
 .cm-options button[aria-pressed=true] { background: var(--light); color: var(--blue); font-weight: 700; }
 .cm-article .cm-title { flex-wrap: nowrap; align-items: flex-start; }
 .cm-title h1 { min-width: 0; overflow-wrap: anywhere; }
@@ -371,12 +371,7 @@
 /* 커뮤니티 교과목 상세 모달 */
 .cm-course-dialog .course-target { margin: 0; }
 .cm-course-dialog .cm-dialog-notice { padding: .6rem 1rem 0; color: #9b1c1c; font-size: .9rem; }
-.cm-course-dialog .cm-added-callout {
-  margin: .75rem 1rem 0;
-  display: grid;
-  gap: .55rem;
-}
-.cm-course-dialog .cm-added-callout .actions { justify-content: flex-start; }
+.cm-course-dialog .detail > .actions { justify-content: flex-end; }
 .cm-course-dialog .detail { margin-top: 0; }
 
 @media (max-width: 620px) {

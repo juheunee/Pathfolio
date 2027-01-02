@@ -83,11 +83,20 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
       roadmapTitle: savedMap?.title || '선택한 로드맵',
       termLabel: savedTerm ? `${savedTerm.planYear}학년 ${TERM_LABELS[savedTerm.termCode]}` : '선택한 학기',
     });
-    map.reload();
   }
 
   const course = courseState.data;
   const status = course ? courseStatus(course, history, planned) : null;
+
+  if (added) return <div className="panel detail">
+    <h2>{tag.name}</h2>
+    <p role="status"><strong>{added.roadmapTitle}</strong>의 {added.termLabel}에 추가했어요.</p>
+    <div className="actions">
+      <button type="button" className="button secondary" autoFocus onClick={close}>닫기</button>
+      <Link className="button" to={`/roadmaps/${added.roadmapId}/edit`}
+        state={{ courseSaved: true, focusTerm: added.termId }}>로드맵 보기</Link>
+    </div>
+  </div>;
 
   return <>
     {maps.error && <p role="alert" className="cm-dialog-notice">{maps.error}{' '}
@@ -95,14 +104,6 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
     {map.error && <p role="alert" className="cm-dialog-notice">{map.error}{' '}
       <button type="button" className="button secondary" onClick={map.reload}>다시 시도</button></p>}
     {historyNotice}
-    {added && <div role="status" className="callout cm-added-callout">
-      <p><strong>{added.roadmapTitle}</strong>의 {added.termLabel} 계획에 추가했어요.</p>
-      <div className="actions">
-        <Link className="button" to={`/roadmaps/${added.roadmapId}/edit`}
-          state={{ courseSaved: true, focusTerm: added.termId }}>로드맵에서 보기</Link>
-        <button type="button" className="button secondary" onClick={close}>닫기</button>
-      </div>
-    </div>}
     {courseState.loading ? <div className="panel detail">
       <div className="split">
         <h2>{tag.name}</h2>
@@ -127,7 +128,7 @@ function CourseTagDialogBody({ tag, auth, busy, setBusy, close }) {
       <p role="alert">교과목 정보를 찾을 수 없어요.</p>
     </div> : <CourseDetail key={course.id} status={status} loading={historyLoading}
       target={{ maps: maps.data?.items, terms,
-        setMap(id) { setTarget(id); setTerm(''); setAdded(null); }, setTerm(id) { setTerm(id); setAdded(null); } }}
+        setMap(id) { setTarget(id); setTerm(''); }, setTerm }}
       course={course} auth={credentials} roadmapId={roadmapId} termId={termId}
       busy={busy} setBusy={setBusy} close={close} onAdded={handleAdded} />}
   </>;

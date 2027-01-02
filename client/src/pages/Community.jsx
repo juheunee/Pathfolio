@@ -65,7 +65,7 @@ function TrackDialog({ tracks, selected, select, close }) {
   const items = tracks.data?.items.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <dialog className="cm-dialog" ref={ref} onCancel={close} aria-labelledby="cm-tracks">
     <div className="split"><h2 id="cm-tracks">트랙 둘러보기</h2>
-      <button type="button" className="button secondary" onClick={close}>닫기</button></div>
+      <button type="button" className="close" aria-label="닫기" onClick={close}>×</button></div>
     <input type="search" aria-label="트랙명 검색" placeholder="트랙명 검색" value={query}
       onChange={e => setQuery(e.target.value)} />
     <Feedback result={tracks} loading="트랙을 불러오는 중…" />

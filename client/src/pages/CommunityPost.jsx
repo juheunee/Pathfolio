@@ -76,7 +76,7 @@ export default function CommunityPost({ auth, back, restricted }) {
           restricted={restricted} report={commentId => setReporting({ commentId })} />}
       </section>}
       {reporting && <ReportDialog target={reporting} auth={auth} onClose={() => setReporting(null)} />}
-      {deleting && post && <DeleteDialog name="게시글" text={post.title} note="댓글도 함께 삭제되며 복구할 수 없어요." action={remove}
+      {deleting && post && <DeleteDialog name="게시글" text={post.title} note={(post.commentCount > 0 ? '댓글도 함께 삭제되며 ' : '') + '복구할 수 없어요.'} action={remove}
         onClose={() => setDeleting(false)}
         onDelete={() => remove.send(path, 'DELETE', null, () => navigate(back, { replace: true, state }), refresh)} />}
       {selectedTag && <CourseTagDialog tag={selectedTag} auth={auth} close={() => setSelectedTag(null)} />}
@@ -154,7 +154,7 @@ function Comments({ items, auth, path, refresh, restricted, report }) {
         <><p className="cm-body">{item.content}</p>{failure(item.id)}</>}
     </article>)}
     {!editing && !restricted && form(null, draft, setDraft)}
-    {deleting && <DeleteDialog name="댓글" text={deleting.content} note="삭제하면 복구할 수 없어요." action={action}
+    {deleting && <DeleteDialog name="댓글" text={deleting.content} note="복구할 수 없어요." action={action}
       onClose={() => { action.clear(); setDeleting(null); }} onDelete={() => change(deleting.id, 'DELETE')} />}
   </>;
 }
