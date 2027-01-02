@@ -23,6 +23,7 @@ import AdminRoadmaps from './pages/AdminRoadmaps.jsx';
 import Retake from './pages/Retake.jsx';
 import TrackChange from './pages/TrackChange.jsx';
 import Recommend from './pages/Recommend.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Icon from './components/Icon.jsx';
 import Logo from './components/Logo.jsx';
 import StudentMenu from './components/StudentMenu.jsx';
@@ -86,6 +87,8 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
         </> : <StudentMenu profile={profile} />}
       </nav>
       <main ref={main}>
+        {/* 화면 하나에서 오류가 나도 메뉴는 그대로 사용 */}
+        <ErrorBoundary path={path}>
         <Routes>
           <Route path="/" element={admin ? <Navigate to="/admin" replace /> : <Dashboard profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="/admin" element={admin
@@ -132,6 +135,7 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
             : <TrackDetail profile={profile} token={token} onUnauthenticated={onUnauthenticated} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
         <SiteNotice />
       </main>
     </div>
