@@ -21,13 +21,20 @@ export function simulateTrackChange(auth, selection, signal) {
   });
 }
 
+// 지금 학적으로 계산할 수 없는 이유. 계산할 수 있으면 null. 학기 세는 기준은 서버와 같음
+export function trackChangeBlock({ role, gradeLevel, currentTermCode, actualPrimaryTrack, actualSecondaryTrack }) {
+  const term = role === 'STUDENT' && gradeLevel ? (gradeLevel - 1) * 2 + (currentTermCode === '2' ? 2 : 1) : null;
+  if (!(term >= 3 && term <= 7)) return trackChangeError({ code: 'TRACK_CHANGE_NOT_ALLOWED', details: { currentTermOrdinal: term } });
+  return actualPrimaryTrack && actualSecondaryTrack ? null : trackChangeError({ code: 'NO_CURRENT_TRACKS' });
+}
+
 // 422 오류를 학생이 이해할 문장으로. 나머지는 서버 메시지 그대로
 export function trackChangeError(error) {
   if (error?.code === 'TRACK_CHANGE_NOT_ALLOWED') {
     const term = error.details?.currentTermOrdinal;
-    return '트랙 변경은 3~7학기 재학생만 신청할 수 있어요' + (Number.isInteger(term) ? ` (지금 ${term}학기)` : '') + '(학업이수가이드 기준).';
+    return '트랙은 3~7학기 재학생만 바꿀 수 있어요' + (Number.isInteger(term) ? `(지금 ${term}학기).` : '.');
   }
-  if (error?.code === 'NO_CURRENT_TRACKS') return '학적에 지금 1·2트랙 정보가 없어 계산할 수 없어요.';
+  if (error?.code === 'NO_CURRENT_TRACKS') return '등록된 내 트랙이 없어 계산할 수 없어요.';
   if (error?.code === 'SAME_TRACKS') return '지금과 같은 조합이에요. 다른 트랙을 골라 주세요.';
   return error?.message ?? '계산하지 못했어요.';
 }
@@ -44,9 +51,9 @@ export function trackChangeSummary({ currentTracks, newTracks, convertedCredits,
   const currentIds = new Set(currentTracks.map(t => t.trackId));
   const added = newTracks.filter(t => !currentIds.has(t.trackId)).map(t => t.name);
   const removed = currentTracks.filter(t => !newIds.has(t.trackId)).map(t => t.name);
-  const lead = added.length ? `${added.join('·')}으로 바꾸면 ` : '트랙을 바꾸면 ';
+  const lead = added.length ? `${added.join(', ')}으로 바꾸면 ` : '트랙을 바꾸면 ';
   const convert = convertedCredits > 0
-    ? `${removed.join('·') || '빠지는 트랙'}에서 인정받던 ${convertedCredits}학점이 일반선택으로 바뀌고, `
+    ? `${removed.join(', ') || '빠지는 트랙'}에서 인정받던 ${convertedCredits}학점이 일반선택으로 바뀌고, `
     : '일반선택으로 바뀌는 학점은 없고, ';
   // 트랙별 부족 학점은 구분(전공기초·전필·전선)별 부족분의 합. 합계의 shortBy 만 쓰면 전필을 넘게 들은 학점이
   // 전선 부족분을 가려 실제보다 적게 나옴(전필 초과분은 전선으로 인정되지 않음, 학업이수가이드 24쪽)
