@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { writtenAt } from '../communityApi.js';
 import FriendInvite from '../components/FriendInvite.jsx';
 import PageTitle from '../components/PageTitle.jsx';
+import SharingDialog from '../components/SharingDialog.jsx';
 import Tip from '../components/Tip.jsx';
 import { changeRelation, countLabel, friendError, friendGone, listFriends, refreshOnFocus, sharing, sharingSummary } from '../friendsApi.js';
 import { friendMapsPath, friendsPath } from '../friendRoadmaps.js';
@@ -21,28 +22,19 @@ const empty = { items: [], nextCursor: null, loading: true, error: '' };
 
 
 function Confirm({ item, remove, close, confirm, busy, error }) {
-  const ref = useRef(null);
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-  return <dialog className="cm-dialog friend-confirm-dialog" ref={ref} aria-labelledby="friend-confirm"
-    onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
-    <div className="friend-stack">
-      <h2 id="friend-confirm">{item.user.label + (remove ? '님을 친구에서 삭제할까요?' : '님에게 시간표를 공유할까요?')}</h2>
-      <p>{remove
-        ? '서로의 시간표와 친구 공개 로드맵을 볼 수 없게 돼요. 이미 가져온 로드맵은 그대로 남아요.'
-        : '2026학년도 2학기 시간표가 이 친구에게만 보여요. 언제든 끌 수 있어요.'}</p>
-      {error && <p role="alert" className="cm-danger">{error}</p>}
-      <div className="friend-actions friend-dialog-actions">
-        <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
-        <button type="button" className={'button' + (remove ? ' danger' : '')} disabled={busy} onClick={confirm}>
-          {busy ? '처리 중…' : remove ? '삭제' : '공유'}
-        </button>
-      </div>
+  return <SharingDialog busy={busy} onClose={close}>
+    <h2 id="sharing-title">{item.user.label + (remove ? '님을 친구에서 삭제할까요?' : '님에게 시간표를 공유할까요?')}</h2>
+    <p>{remove
+      ? '서로의 시간표와 친구 공개 로드맵을 볼 수 없게 돼요. 이미 가져온 로드맵은 그대로 남아요.'
+      : '2026학년도 2학기 시간표가 이 친구에게만 보여요. 언제든 끌 수 있어요.'}</p>
+    {error && <p role="alert">{error}</p>}
+    <div className="actions">
+      <button type="button" className="button secondary" disabled={busy} onClick={close}>취소</button>
+      <button type="button" className={'button' + (remove ? ' danger' : '')} disabled={busy} onClick={confirm}>
+        {busy ? '처리 중…' : remove ? '삭제' : '공유'}
+      </button>
     </div>
-  </dialog>;
+  </SharingDialog>;
 }
 
 export function FriendRow({ item, disabled, busy, act, viewerId, onSelect }) {

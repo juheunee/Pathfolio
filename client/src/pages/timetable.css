@@ -153,6 +153,8 @@
 .tt-course-badge.diff { background: #eef2f7; color: #475675; }
 
 .tt-detail { width: min(420px, calc(100vw - 1.5rem)); display: grid; gap: .65rem; line-height: 1.55; }
+.tt-detail > .split { flex-wrap: nowrap; }
+.tt-detail .close { margin-block: -.6rem; }
 .tt-detail-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .55rem; }
 .tt-owner-badge {
   display: inline-flex; align-items: center; padding: .16rem .55rem; border-radius: 999px;

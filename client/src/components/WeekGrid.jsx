@@ -18,21 +18,20 @@ function Lesson({ block, close }) {
   const { text } = lessonInfo(item);
   const kind = owner === '함께' ? 'together' : owner === '나' ? 'mine' : 'peer';
   return <dialog ref={ref} className="tt-detail" aria-labelledby="lesson-title" onCancel={close}>
+    <div className="split">
+      <h2 id="lesson-title">{item.courseName}</h2>
+      <button type="button" className="close" aria-label="닫기" onClick={close}>×</button>
+    </div>
     <div className="tt-detail-meta">
       <span className={'tt-owner-badge ' + kind}>{ownerText[owner] ?? owner + ' 수업'}</span>
       {text && <span className="tt-detail-code">{text}</span>}
     </div>
-    <h2 id="lesson-title">{item.courseName}</h2>
-
     <ul className="tt-detail-times">
       {item.times.map((time, i) => time && <li key={i}>
         <strong>{days[time.dayOfWeek - 1]}요일</strong>
         <span>{time.startTime}–{time.endTime}</span>
       </li>)}
     </ul>
-    <div className="friend-actions friend-dialog-actions">
-      <button type="button" className="button" onClick={close}>닫기</button>
-    </div>
   </dialog>;
 }
 
