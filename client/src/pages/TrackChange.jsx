@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Tip from '../components/Tip.jsx';
+import { GENERAL_ELECTIVE_HELP, WITH_PLAN_HELP } from '../terms.js';
 import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getMyRoadmaps, getTracks } from '../api.js';
@@ -36,7 +38,7 @@ function Result({ data }) {
       <p className="tc-basis">{withPlan ? '고른 로드맵의 계획 과목까지 넣은 값' : '확정 성적과 수강 중 과목만 넣은 값'}
         {' · '}8학기까지 남은 정규학기 {remainingTerms}학기</p>
       <div className="metrics tc-metrics">
-        <div><h3>일반선택으로 바뀌는 학점</h3><p><b>{convertedCredits}학점</b></p><small>빠지는 트랙에서 인정받던 전공 학점</small></div>
+        <div><h3><Tip text={GENERAL_ELECTIVE_HELP}>일반선택</Tip>으로 바뀌는 학점</h3><p><b>{convertedCredits}학점</b></p><small>빠지는 트랙에서 인정받던 전공 학점</small></div>
         <Change label="전공 학점" before={pick(majorCredits.before)} after={pick(majorCredits.after)} />
         <Change label="일반선택" before={pick(generalElective.before)} after={pick(generalElective.after)} />
         <div><h3>총 취득 학점</h3><p>{totalCredits.actual}학점</p><small>트랙을 바꿔도 그대로</small></div>
@@ -47,7 +49,7 @@ function Result({ data }) {
     <section className="panel">
       <h2>바꾼 조합의 트랙별 학점</h2>
       <div className="tc-scroll"><table className="tc-table" aria-label="바꾼 조합의 트랙별 학점">
-        <thead><tr>{['트랙', '구분', '필요', '현재', withPlan ? '계획 반영' : null, '부족'].filter(Boolean).map(h => <th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr>{['트랙', '구분', '필요', '현재', withPlan ? '계획 반영' : null, '부족'].filter(Boolean).map(h => <th key={h}>{h === '계획 반영' ? <Tip text={WITH_PLAN_HELP}>{h}</Tip> : h}</th>)}</tr></thead>
         <tbody>{newTrackStatus.flatMap(t => [
           <tr key={t.trackId} className="tc-total">
             <th scope="row">{t.name} {t.isNew && <span className="badge amber">새 트랙</span>}</th><td>합계</td>

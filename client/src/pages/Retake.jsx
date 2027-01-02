@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Tip from '../components/Tip.jsx';
+import { GPA_CREDITS_HELP } from '../terms.js';
 import { Link } from 'react-router';
 import PageTitle from '../components/PageTitle.jsx';
 import { getMyRoadmaps, getRoadmap } from '../api.js';
@@ -14,10 +16,11 @@ const termText = (year, code) => `${year}년 ${TERM_LABELS[code] ?? code}`;
 
 function Summary({ current, limit }) {
   return <section className="metrics">
-    <div className="panel"><h2>지금 평점</h2><p>{gpaText(current.gpa)}</p><small>평점 계산 학점 {current.gpaCredits}</small></div>
+    <div className="panel"><h2>지금 평점</h2><p>{gpaText(current.gpa)}</p><small><Tip text={GPA_CREDITS_HELP}>평점 계산 학점</Tip> {current.gpaCredits}</small></div>
     <div className="panel"><h2>취득 학점</h2><p>{current.earnedCredits}</p><small>P 과목 포함, F 제외</small></div>
     <div className="panel"><h2>재수강 한도</h2><p>{limit.used} / {limit.total}</p>
-      <small>{limit.perTerm == null ? '4학년은 학기 제한 없음' : `정규학기 한 학기 ${limit.perTerm}학점까지`} · F 과목·계절학기 재수강은 한도 밖</small></div>
+      <small>재학 중 {limit.total}학점까지 (F 과목, 계절학기 제외)
+        <br />{limit.perTerm == null ? '4학년은 학기 제한 없음' : `정규학기마다 ${limit.perTerm}학점까지`}</small></div>
   </section>;
 }
 
