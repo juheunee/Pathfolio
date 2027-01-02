@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link, NavLink, Navigate, useNavigate, useLocation } from 'react-router';
-import { ApiError, getMe, login } from './api.js';
+import { ApiError, getMe, login, recordUsage } from './api.js';
 import { clearImports } from './sharing.js';
 import Login from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -26,7 +26,7 @@ import Recommend from './pages/Recommend.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Icon from './components/Icon.jsx';
 import Logo from './components/Logo.jsx';
-import StudentMenu from './components/StudentMenu.jsx';
+import StudentMenu, { screenOf } from './components/StudentMenu.jsx';
 import ScreenSearch from './components/ScreenSearch.jsx';
 import SiteNotice from './components/SiteNotice.jsx';
 import Tip from './components/Tip.jsx';
@@ -61,6 +61,10 @@ function Workspace({ profile, token, onUnauthenticated, onLogout }) {
     if (moved.current) main.current?.querySelector('h1')?.focus();
     moved.current = true;
   }, [path]);
+
+  // 다른 화면으로 옮길 때만 셈. 같은 화면 안의 탭, 목록과 상세 이동은 세지 않음
+  const screen = admin ? undefined : screenOf(path);
+  useEffect(() => { if (screen) recordUsage(token, screen); }, [screen, token]);
 
   return <>
     <header className="site-header">
