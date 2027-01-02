@@ -345,3 +345,19 @@ fieldset.panel { min-width: 0; }
 .retake-table td { vertical-align: middle; }
 .retake-table select { font: inherit; padding: .4rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
 .metrics small { color: var(--muted); }
+
+/* 트랙 분석: 졸업 기준 막대와 로드맵 만들기 안내 */
+.req-bar { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; background: white; border: 1px solid var(--border); border-radius: 12px; }
+.req-bar p { margin: 0 0 .7rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.req-bar-track { display: flex; gap: 3px; min-height: 44px; }
+.req-seg { flex-basis: 0; min-width: 118px; white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+  padding: .45rem .7rem; border: 0; border-radius: 6px; color: white; font-weight: 700; text-align: left; opacity: .72; }
+.req-seg b { font-size: 1.05rem; }
+.req-seg.MAJOR_BASIC { background: #5b8fd6; }
+.req-seg.MAJOR_REQUIRED { background: #0b4ea2; }
+.req-seg.MAJOR_ELECTIVE { background: #2f7f8f; }
+.req-seg[aria-pressed="true"] { opacity: 1; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25); }
+.req-seg:hover { opacity: .92; }
+.track-next { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.track-next h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.track-next p { margin: 0; }
